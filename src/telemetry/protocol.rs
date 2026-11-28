@@ -1,4 +1,5 @@
-//! EA 2026 Season Pack v1.2, packet version 1. Explicit little-endian reads avoid
+//! EA F1 25 and 2026 Season Pack v1.2, packet version 1, plus Swofty tracks.
+//! Explicit little-endian reads avoid
 //! packed references, alignment assumptions and unsafe deserialization.
 
 use std::fmt;
@@ -12,6 +13,9 @@ pub const AERO_SIZE: usize = 269;
 pub const HISTORY_SIZE: usize = 1460;
 pub const LAP_SIZE: usize = 1399;
 pub const PARTICIPANTS_SIZE: usize = 1470;
+pub const SWOFTY_TRACK_SIZE: usize = 98;
+// Standard packet IDs 0..=16, followed by Swofty Track (200).
+pub const PACKET_SLOTS: usize = 18;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CarGap {
@@ -22,9 +26,13 @@ pub struct CarGap {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct LapData {
     pub position: u8,
+    pub race_positions: [u8; CAR_COUNT],
+    pub race_laps: [u8; CAR_COUNT],
     pub result_status: u8,
     pub driver_status: u8,
     pub current_lap: u8,
+    pub distance_m: Option<f32>,
+    pub pit_status: u8,
     pub gap_behind_ms: Option<u32>,
     /// Active race neighbours, ahead then behind, with identity for trend tracking.
     pub race_gaps: [Option<CarGap>; 2],
@@ -72,6 +80,7 @@ pub struct RaceControl {
 pub struct SessionData {
     pub total_laps: u8,
     pub track_length_m: u16,
+    pub track_id: i8,
     pub paused: bool,
     pub formula: u8,
     pub session_type: u8,
@@ -94,6 +103,7 @@ impl LapHistory {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Header {
+    pub format: u16,
     pub game_year: u8,
     pub major: u8,
     pub minor: u8,
@@ -149,6 +159,26 @@ pub struct Aero {
     pub regulations_2026: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SwoftyTrack {
+    pub id: u32,
+    pub game_id: u8,
+    pub key: [u8; 64],
+}
+
+impl SwoftyTrack {
+    pub fn key(&self) -> Option<&str> {
+        let end = self.key.iter().position(|&b| b == 0)?;
+        std::str::from_utf8(&self.key[..end])
+            .ok()
+            .filter(|s| !s.chars().any(char::is_control))
+            .filter(|s| {
+                s.split_once('/')
+                    .is_some_and(|(addon, code)| !addon.is_empty() && !code.is_empty())
+            })
+    }
+}
+
 // Fixed-size wire data keeps parsing and snapshot publication allocation-free.
 #[allow(clippy::large_enum_variant)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -161,7 +191,9 @@ pub enum Packet {
     Lap(Header, LapData),
     History(Header, LapHistory),
     Participants(Header, Participants),
+    SwoftyTrack(Header, SwoftyTrack),
     Event(Header, [u8; 4]),
+    Overtake(Header, u8, u8),
     Ignored(Header),
 }
 
@@ -176,7 +208,9 @@ impl Packet {
             | Self::Lap(h, _)
             | Self::History(h, _)
             | Self::Participants(h, _)
+            | Self::SwoftyTrack(h, _)
             | Self::Event(h, _)
+            | Self::Overtake(h, _, _)
             | Self::Ignored(h) => h,
         }
     }
@@ -200,7 +234,7 @@ impl fmt::Display for ParseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Truncated => write!(f, "incomplete UDP header"),
-            Self::Format(v) => write!(f, "unsupported UDP format {v}; select 2026"),
+            Self::Format(v) => write!(f, "unsupported UDP format {v}; select 2025 or 2026"),
             Self::Version(v) => write!(f, "unsupported packet version {v}; expected 1"),
             Self::Player(v) => write!(f, "invalid player index {v}"),
             Self::Length {
@@ -246,20 +280,31 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
         return Err(ParseError::Truncated);
     }
     let format = u16_at(b, 0);
-    if format != 2026 {
+    if !matches!(format, 2025 | 2026) {
         return Err(ParseError::Format(format));
     }
+    let cars_in_packet = if format == 2025 { 22 } else { CAR_COUNT };
+    let telemetry_stride = if format == 2025 { 60 } else { 59 };
+    let status_stride = if format == 2025 { 55 } else { 59 };
+    let participant_stride = if format == 2025 { 57 } else { 60 };
     let id = b[6];
     let expected = match id {
-        1 => 926,
-        2 => LAP_SIZE,
+        1 => {
+            if format == 2025 {
+                753
+            } else {
+                926
+            }
+        }
+        2 => HEADER_SIZE + 57 * cars_in_packet + 2,
         3 => 45,
-        4 => PARTICIPANTS_SIZE,
-        6 => TELEMETRY_SIZE,
-        7 => STATUS_SIZE,
-        10 => DAMAGE_SIZE,
+        4 => HEADER_SIZE + 1 + participant_stride * cars_in_packet,
+        6 => HEADER_SIZE + telemetry_stride * cars_in_packet + 3,
+        7 => HEADER_SIZE + status_stride * cars_in_packet,
+        10 => HEADER_SIZE + 46 * cars_in_packet,
         11 => HISTORY_SIZE,
-        16 => AERO_SIZE,
+        16 if format == 2026 => AERO_SIZE,
+        200 => SWOFTY_TRACK_SIZE,
         _ => 0,
     };
     if expected != 0 {
@@ -276,10 +321,11 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
     }
     let player = b[27];
     // 255 is used outside a local driving session. No array is indexed in that case.
-    if player as usize >= CAR_COUNT && player != 255 {
+    if player as usize >= cars_in_packet && player != 255 {
         return Err(ParseError::Player(player));
     }
     let h = Header {
+        format,
         game_year: b[2],
         major: b[3],
         minor: b[4],
@@ -296,7 +342,7 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
     let index = player as usize;
     Ok(match id {
         6 => {
-            let c = &b[HEADER_SIZE + 59 * index..][..59];
+            let c = &b[HEADER_SIZE + telemetry_stride * index..][..telemetry_stride];
             let gear = c[15] as i8;
             if !(-1..=8).contains(&gear) {
                 return Err(ParseError::InvalidValue("gear"));
@@ -320,14 +366,20 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
             )
         }
         7 => {
-            let c = &b[HEADER_SIZE + 59 * index..][..59];
+            let c = &b[HEADER_SIZE + status_stride * index..][..status_stride];
             if c[41] > 3 {
                 return Err(ParseError::InvalidValue("ersDeployMode"));
             }
             Packet::Status(
                 h,
                 CarStatus {
-                    visual_compounds: std::array::from_fn(|car| b[HEADER_SIZE + 59 * car + 26]),
+                    visual_compounds: std::array::from_fn(|car| {
+                        if car < cars_in_packet {
+                            b[HEADER_SIZE + status_stride * car + 26]
+                        } else {
+                            0
+                        }
+                    }),
                     fuel_remaining_laps: finite_range(
                         f32_at(c, 13),
                         -f32::MAX,
@@ -343,19 +395,20 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
                         f32::MAX,
                         "ersHarvestedThisLapMGUK",
                     )?,
+                    // The 2025 wire format has no harvest limit; zero means unavailable.
                     harvest_limit_joules: finite_range(
-                        f32_at(c, 50),
+                        if format == 2026 { f32_at(c, 50) } else { 0.0 },
                         0.0,
                         f32::MAX,
                         "ersHarvestLimitPerLap",
                     )?,
                     deployed_joules: finite_range(
-                        f32_at(c, 54),
+                        f32_at(c, status_stride - 5),
                         0.0,
                         f32::MAX,
                         "ersDeployedThisLap",
                     )?,
-                    paused: boolean(c[58], "networkPaused")?,
+                    paused: boolean(c[status_stride - 1], "networkPaused")?,
                     fia_flag: (c[28] <= 3).then_some(c[28]),
                 },
             )
@@ -388,6 +441,7 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
             SessionData {
                 total_laps: b[HEADER_SIZE + 3],
                 track_length_m: u16_at(b, HEADER_SIZE + 4),
+                track_id: b[HEADER_SIZE + 7] as i8,
                 paused: boolean(b[HEADER_SIZE + 14], "gamePaused")?,
                 formula: b[HEADER_SIZE + 8],
                 session_type: b[HEADER_SIZE + 6],
@@ -396,7 +450,7 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
             },
         ),
         2 => {
-            let cars = &b[HEADER_SIZE..HEADER_SIZE + 57 * CAR_COUNT];
+            let cars = &b[HEADER_SIZE..HEADER_SIZE + 57 * cars_in_packet];
             let car = &cars[57 * index..][..57];
             let result = car[45];
             let driver_status = car[44];
@@ -407,11 +461,11 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
                 return Err(ParseError::InvalidValue("resultStatus"));
             }
             let position = car[32];
-            if position as usize > CAR_COUNT {
+            if position as usize > cars_in_packet {
                 return Err(ParseError::InvalidValue("carPosition"));
             }
             let mut gap_behind_ms = None;
-            if result == 2 && (1..CAR_COUNT as u8).contains(&position) {
+            if result == 2 && (1..cars_in_packet as u8).contains(&position) {
                 // The following car's interval to its race predecessor is our rear gap.
                 if let Some(behind) = cars
                     .chunks_exact(57)
@@ -447,7 +501,7 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
                         .then_some(u32::from(car[16]) * 60_000 + u32::from(millis));
                     race_gaps[0] = neighbour(position - 1, interval);
                 }
-                if (1..CAR_COUNT as u8).contains(&position) {
+                if (1..cars_in_packet as u8).contains(&position) {
                     race_gaps[1] = neighbour(position + 1, gap_behind_ms);
                 }
             }
@@ -455,9 +509,32 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
                 h,
                 LapData {
                     position,
+                    race_positions: std::array::from_fn(|index| {
+                        if index >= cars_in_packet {
+                            return 0;
+                        }
+                        let other = &cars[57 * index..][..57];
+                        if other[45] == 2
+                            && (1..=4).contains(&other[44])
+                            && (1..=cars_in_packet as u8).contains(&other[32])
+                        {
+                            other[32]
+                        } else {
+                            0
+                        }
+                    }),
+                    race_laps: std::array::from_fn(|index| {
+                        if index < cars_in_packet {
+                            cars[57 * index + 33]
+                        } else {
+                            0
+                        }
+                    }),
                     result_status: result,
                     driver_status,
                     current_lap: car[33],
+                    distance_m: f32_at(car, 20).is_finite().then(|| f32_at(car, 20)),
+                    pit_status: car[34],
                     gap_behind_ms,
                     race_gaps,
                     race_control: RaceControl {
@@ -473,7 +550,7 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
         }
         11 => {
             let car = b[29];
-            if car as usize >= CAR_COUNT {
+            if car as usize >= cars_in_packet {
                 return Err(ParseError::InvalidValue("historyCarIndex"));
             }
             if car != player {
@@ -512,7 +589,7 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
             Packet::History(h, history)
         }
         4 => {
-            if b[29] > 24 {
+            if b[29] as usize > cars_in_packet {
                 return Err(ParseError::InvalidValue("numActiveCars"));
             }
             Packet::Participants(
@@ -520,12 +597,44 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
                 Participants {
                     active_cars: b[29],
                     names: std::array::from_fn(|i| {
-                        b[30 + 60 * i + 10..30 + 60 * i + 42].try_into().unwrap()
+                        if i >= cars_in_packet {
+                            return [0; 32];
+                        }
+                        let name =
+                            30 + participant_stride * i + if format == 2025 { 7 } else { 10 };
+                        b[name..name + 32].try_into().unwrap()
                     }),
                 },
             )
         }
+        3 if &b[29..33] == b"OVTK" => {
+            let (passing, passed) = (b[33], b[34]);
+            if passing as usize >= cars_in_packet
+                || passed as usize >= cars_in_packet
+                || passing == passed
+            {
+                return Err(ParseError::InvalidValue("overtakeVehicleIdx"));
+            }
+            Packet::Overtake(h, passing, passed)
+        }
         3 => Packet::Event(h, b[29..33].try_into().unwrap()),
+        200 => {
+            let key_length = b[34..98]
+                .iter()
+                .position(|&b| b == 0)
+                .ok_or(ParseError::InvalidValue("swoftyTrack"))?;
+            let mut key = [0; 64];
+            key[..key_length].copy_from_slice(&b[34..34 + key_length]);
+            let track = SwoftyTrack {
+                id: u32_at(b, 29),
+                game_id: b[33],
+                key,
+            };
+            if track.id < 256 || track.key().is_none() {
+                return Err(ParseError::InvalidValue("swoftyTrack"));
+            }
+            Packet::SwoftyTrack(h, track)
+        }
         _ => Packet::Ignored(h),
     })
 }

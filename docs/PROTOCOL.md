@@ -1,4 +1,4 @@
-# Contratto UDP 2026 verificato
+# Contratto UDP 2025 / 2026 e Swofty
 
 Consultazione: **5 novembre 2026**. Pagina EA versione 11.0. Revisione più recente
 allegata: **Data Output from F1 25 2026 Season Pack (Season 8), v1.2**.
@@ -16,13 +16,79 @@ PDF  3F38858C3CA65B2FAA55A90A35277DD2767BB9CEA2911E741B61B370A39365AE
 TXT  4F97867924F5F13F11B7FDE6EB84CCB3AEFCAF69062424BC077E387090647C72
 ```
 
+## F1 25 e Swofty — 28 novembre 2026
+
+Il layout viene scelto da `packetFormat` (2025 o 2026), mantenuto anche
+nell'header dello snapshot e nel JSON diagnostico (`udp_format`). Non dipende
+da `gameYear`, dai nomi delle mod o da una preferenza da configurare nell'app.
+Un cambio formato azzera i valori e i riferimenti della sorgente precedente.
+
+Riferimenti aggiuntivi verificati:
+
+- [Strutture F1 25 ufficiali EA](https://forums.ea.com/t5/s/tghpe58374/attachments/tghpe58374/f1-games-game-info-hub-en/61/5/F1%2025%20Telemetry%20Output%20Structures.txt)
+- [Telemetria Swofty e pacchetto Track](https://f1.swofty.net/reference/std/telemetry.html)
+
+| ID | Pacchetto | Byte 2025 | Byte 2026 | Stride 2025 / 2026 |
+| ---: | --- | ---: | ---: | --- |
+| 1 | Session | 753 | 926 | — |
+| 2 | Lap Data | 1285 | 1399 | 57 / 57 |
+| 3 | Event | 45 | 45 | — |
+| 4 | Participants | 1284 | 1470 | 57 / 60 |
+| 6 | Car Telemetry | 1352 | 1448 | 60 / 59 |
+| 7 | Car Status | 1239 | 1445 | 55 / 59 |
+| 10 | Car Damage | 1041 | 1133 | 46 / 46 |
+| 11 | Session History | 1460 | 1460 | 14 per giro |
+| 16 | Car Telemetry 2 | assente | 269 | — / 10 |
+| 200 | Swofty Track | 98 | 98 se presente | — |
+
+Gli array 2025 contengono **22** slot; quelli 2026 **24**. Le strutture
+interne mantengono 24 slot e azzerano quelli non trasmessi. Indici giocatore,
+History, OVTK e numero partecipanti sono validati rispetto al formato ricevuto.
+Lunghezza e versione vengono verificate prima di qualsiasi accesso al corpo.
+
+In Car Status 2025 `ersDeployedThisLap` è a offset 50 e `networkPaused` a 54.
+Il limite di recupero non è trasmesso: il valore interno zero indica dato
+non disponibile, e l'HUD non calcola una percentuale su quel limite. Gli
+altri offset Car Status letti coincidono con il 2026. In Participants 2025
+il nome UTF-8 inizia a offset 7 nel record, contro 10 nel 2026; gli ID di
+team/pilota aggiunti o riscritti da Swofty non sostituiscono il nome trasmesso.
+
+Swofty Track versione 1 usa l'header da 29 byte della Session corrispondente:
+`u32 id` a 29, `u8 game_id` a 33 e chiave UTF-8 terminata NUL da 64 byte a 34.
+Sono accettati ID almeno 256 e chiavi non vuote nella forma `addon/circuito`.
+Il padding dopo il NUL viene azzerato. Lo snapshot conserva l'identità per
+sessione; duplicati e metadati precedenti alla Session corrente non la cambiano.
+Il contatore `per_packet[17]` del JSON diagnostico corrisponde all'ID 200.
+
+Un cambio identità azzera le tracce TT e la distanza giro; la ripetizione
+della stessa identità le conserva. I circuiti aggiunti non usano le mappe
+curve dei tracciati originali. ID sconosciuti vengono ignorati senza
+interrompere gli altri pacchetti. Nessuna lettura del feed di memoria Swofty
+o modifica all'installazione del gioco è necessaria: UDP deve restare attivo.
+
+Le sezioni successive dettagliano gli offset del formato **2026** già verificato.
+
+## Sorpassi OVTK
+
+Nel pacchetto Event da 45 byte, `OVTK` occupa gli offset assoluti 29–32.
+`overtakingVehicleIdx` si trova a 33 e `beingOvertakenVehicleIdx` a 34;
+gli indici devono essere distinti e compresi fra 0 e 23.
+Fonte: [strutture ufficiali EA](https://forums.ea.com/t5/s/tghpe58374/attachments/tghpe58374/f1-games-game-info-hub-en/61/8/2026%20Season%20Pack%20Telemetry%20Output%20Structures%20%281%29.txt).
+
+L'app applica lo scambio soltanto a vetture attive con posizioni adiacenti,
+numero giro uguale e dati recenti. Le identità aggiornate sono pubblicate
+senza attendere un altro Lap Data; i nuovi distacchi restano assenti finché
+non arrivano intervalli associati alle stesse auto. La classifica confermata
+da Lap Data sostituisce l'anticipo, che scade comunque dopo 500 ms.
+Duplicati, dati ambigui, doppiaggi e sdoppiaggi non producono scambi di posizione.
+
 ## Header
 
 29 byte, packed, Little Endian. Nessun cast a strutture packed in Rust.
 
 | Campo | Offset byte | Tipo |
 | --- | ---: | --- |
-| packetFormat | 0 | u16, deve essere 2026 |
+| packetFormat | 0 | u16, 2025 o 2026 |
 | gameYear / major / minor | 2 / 3 / 4 | u8 |
 | packetVersion / packetId | 5 / 6 | u8 |
 | sessionUID | 7 | u64 |
@@ -33,7 +99,8 @@ TXT  4F97867924F5F13F11B7FDE6EB84CCB3AEFCAF69062424BC077E387090647C72
 
 Il PDF mostra gameYear 25 nell'esempio, mentre il TXT mostra 26. La selezione
 del layout binario usa packetFormat e packetVersion; non viene dedotto dall'anno.
-Player 255 non indicizza gli array e viene ignorato. Indici 24–254 sono invalidi.
+Player 255 non indicizza gli array e viene ignorato. Indici 24–254 sono invalidi
+nel formato 2026; nel 2025 sono invalidi 22–254.
 
 ## Pacchetti letti
 
@@ -55,6 +122,8 @@ Gli array contengono 24 slot. Il parser legge la vettura locale e, in Lap Data,
 posizione e intervallo della vettura subito dietro in classifica.
 Per le gomme di f1 tv acquisisce anche `visualTyreCompound` da tutti i 24
 record di Car Status, associandolo all'indice dell'auto davanti o dietro.
+Lap Data conserva inoltre posizione e numero giro dei 24 slot, usati per
+validare gli scambi di posizione notificati dagli eventi di sorpasso.
 
 Offset relativi all'inizio del record vettura:
 
@@ -109,11 +178,19 @@ mostrano il distacco posteriore da Lap Data, indipendente dalla validità del gi
 
 Session usa totalLaps a offset corpo 3, sessionType a offset corpo 6, formula a offset corpo 8,
 gamePaused a offset corpo 14 e isSpectating a offset corpo 15.
-Il contatore di f1 tv combina totalLaps con currentLapNum della vettura locale
-(offset 33 del record Lap Data). Richiede il contesto attivo in pista,
-Session fresco entro 2 s e giro corrente entro 500 ms. Zero o dato assente
-producono un contatore non disponibile, senza stimare un totale per le
-sessioni che non lo forniscono.
+TURN legge anche `trackId` i8 a offset corpo 7 (`-1` sconosciuto) e
+`trackLength` u16 a offset corpo 4. Lap Data fornisce `lapDistance` f32 a offset
+20 e `pitStatus` u8 a offset 34 del record locale. La distanza viene conservata
+indipendentemente dalla validità dei tempi di settore; NaN e infiniti non
+producono una lettura. Il numero curva non è presente nel protocollo:
+viene ricavato dalle [mappe locali](TURNS.md), con Session entro 2 s e Lap Data
+entro 500 ms. Box, pausa, spettatore e contesto inattivo non producono TURN.
+Il cambio circuito o lunghezza invalida la distanza precedente; cambi
+sessione, sorgente e timeline seguono gli azzeramenti dello snapshot.
+Il contatore di f1 tv mostra solo currentLapNum della vettura locale
+(offset 33 del record Lap Data), per esempio **LAP 1** e **LAP 2**.
+Richiede il contesto attivo in pista, Session fresco entro 2 s e giro corrente
+entro 500 ms. Zero o giro assente producono **LAP --**; totalLaps non è richiesto.
 La visibilità automatica richiede sessionType 1–18 (prove libere, qualifiche,
 Sprint Shootout, gare e Time Trial), nessuna pausa/spettatore, resultStatus 2 e
 driverStatus 1–4 della vettura locale. driverStatus 0 indica il garage;

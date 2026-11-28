@@ -90,6 +90,63 @@ fn actual_udp_receives_latest_snapshot_and_switches_sources() {
 }
 
 #[test]
+fn overtake_event_publishes_new_standings_without_waiting_for_another_lap_packet() {
+    let probe = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let port = probe.local_addr().unwrap().port();
+    drop(probe);
+    let settings = Settings {
+        port,
+        ..Settings::default()
+    };
+    let receiver = Receiver::start(&settings, false, || ()).unwrap();
+    let sender = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let mut buffer = [0; 1470];
+    let start = Instant::now();
+    let mut frame = 120;
+    loop {
+        assert!(start.elapsed() < Duration::from_secs(3));
+        for mut packet in demo::sample(2.0 + (frame - 120) as f32 / 60.0, frame) {
+            if let Packet::Session(_, session) = &mut packet {
+                session.session_type = 15;
+            }
+            let len = demo::encode(packet, &mut buffer);
+            sender.send_to(&buffer[..len], ("127.0.0.1", port)).unwrap();
+        }
+        std::thread::sleep(Duration::from_millis(10));
+        let snapshot = *receiver.shared.read().unwrap();
+        if snapshot.race_standings(Instant::now())[0].is_some_and(|row| row.car_index == 1) {
+            break;
+        }
+        frame += 1;
+    }
+    let before = *receiver.shared.read().unwrap();
+    let mut header = before.header.unwrap();
+    header.packet_id = 3;
+    header.overall_frame += 1;
+    header.frame += 1;
+    header.session_time += 1.0 / 60.0;
+    let len = demo::encode(Packet::Overtake(header, 23, 1), &mut buffer);
+    assert_eq!(len, 45);
+    let sent = Instant::now();
+    sender.send_to(&buffer[..len], ("127.0.0.1", port)).unwrap();
+    loop {
+        let snapshot = *receiver.shared.read().unwrap();
+        let rows = snapshot.race_standings(Instant::now());
+        if rows[0].is_some_and(|row| row.position == 1 && row.car_index == 23) {
+            assert_eq!(rows[1].unwrap().car_index, 1);
+            assert_eq!(
+                snapshot.lap_status.unwrap().received,
+                before.lap_status.unwrap().received
+            );
+            assert_eq!(snapshot.visual_tyre_compound(23, Instant::now()), Some(18));
+            break;
+        }
+        assert!(sent.elapsed() < Duration::from_secs(1));
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+#[test]
 fn busy_port_is_reported_and_retried_automatically() {
     let probe = UdpSocket::bind("127.0.0.1:0").unwrap();
     let settings = Settings {
@@ -129,7 +186,7 @@ fn malformed_and_unsupported_datagrams_do_not_prevent_recovery() {
     }
     let mut buffer = [0u8; 1448];
     let size = demo::encode(demo::sample(1.0, 60)[0], &mut buffer);
-    buffer[0..2].copy_from_slice(&2025u16.to_le_bytes());
+    buffer[0..2].copy_from_slice(&2024u16.to_le_bytes());
     sender
         .send_to(&buffer[..size], ("127.0.0.1", port))
         .unwrap();

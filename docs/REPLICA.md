@@ -19,11 +19,19 @@ A destra, GEARS, numeri delle marce, barra e didascalia RPM hanno
 quattro righe dedicate, con margini separati.
 
 Nello spazio sotto l'arco bianco, a sinistra del quadrante, il contatore
-**LAPS giro/totale** segue la curvatura dell'arco.
-Testo e numeri sono ridotti del 40% rispetto alla prima versione del contatore.
-Il giro corrente proviene da Lap Data della vettura locale e il totale da Session, per esempio
-**LAPS 7/18**. Quando uno dei due dati manca, vale zero o scade, mostra
-**LAPS --/--** in grigio. Il contatore richiede una sessione attiva in pista.
+**LAP 1**, **LAP 2**, ecc. segue la curvatura dell'arco e mostra solo il giro
+corrente della vettura locale da Lap Data. Font e dimensione sono gli stessi
+di TURN; entrambi usano un'unica scala condivisa. Non richiede il totale giri
+di Session. Quando il giro manca, vale zero o scade, mostra **LAP --** in grigio.
+Il contatore richiede una sessione attiva in pista.
+
+A destra del quadrante, **TURN numero** segue l'arco nella posizione speculare
+al contatore LAP, con lo stesso font, scala e margine. Il numero avanza con
+la distanza sul circuito e resta sull'ultima curva percorsa durante i rettilinei,
+anche al passaggio sul traguardo. Dati mancanti o scaduti e corsia box mostrano
+**TURN --** in grigio. Il riferimento è una stima basata su mappe locali di
+24 circuiti standard; Madrid e varianti inverse non hanno ancora una mappa
+calibrata. [Riferimenti, copertura e limiti](TURNS.md).
 
 Il quadrante mostra km/h e mph, convertiti dalla stessa velocità UDP.
 La scritta centrale indica la modalità ERS ricevuta: **NONE**, **MEDIUM**,
@@ -71,11 +79,21 @@ Dati assenti, scaduti o codici non supportati mostrano un anello grigio con `?`.
 I nomi restano validi dieci secondi
 fra gli invii Participants, documentati ogni cinque secondi. Posizioni,
 pedali e stati rapidi scadono dopo 500 ms. Nomi vuoti, UTF-8 non valido,
-caratteri di controllo e dati assenti producono `--`. La riga relativa all'auto
-davanti rimane senza dati quando si è primi; lo stesso vale per quella dietro
-quando si è ultimi. I distacchi mostrano tre decimali sotto 100 secondi,
+caratteri di controllo e dati assenti producono `--`. Quando si è primi, la riga
+superiore mostra posizione **1**, sigla del pilota locale e gomma montata,
+letta da Car Status per `playerCarIndex`; il distacco resta `--`. La riga
+inferiore resta senza dati quando si è ultimi. I distacchi mostrano tre decimali sotto 100 secondi,
 uno sotto 1000 e secondi interi per intervalli maggiori, per mantenere leggibile
 la colonna. Un distacco valido di zero viene mostrato come **0.000s**.
+
+L'evento UDP di sorpasso aggiorna subito l'ordine e le identità dei vicini,
+riutilizzando nomi e mescole già ricevuti. La selezione dei piloti non dipende
+più dalla disponibilità del distacco: un tempo ancora assente lascia `--`
+senza nascondere nome e gomma. I tempi precedenti non vengono attribuiti al
+nuovo avversario. Un Lap Data ancora precedente al sorpasso non annulla il
+cambio; la conferma della classifica ripristina i tempi, con un limite di
+500 ms per l'ordine anticipato. Eventi vecchi, posizioni ambigue e vetture su
+giri diversi non modificano l'ordine; Lap Data resta il riferimento ordinario.
 
 La colonna dei distacchi occupa lo spazio del precedente riquadro TURN.
 ACTIVE AERO mostra due tratti orizzontali in Straight Mode e inclinati in
@@ -114,8 +132,9 @@ vantaggio, rosso un ritardo o un giro invalidato. Un giro invalidato continua
 a mostrare il cronometro e il delta rispetto al riferimento valido.
 
 In modalità TT il mini HUD pneumatici si nasconde automaticamente, lasciando
-solo Halo. La regola segue la modalità automatica della sessione e la selezione
-manuale TT/Race. Tornando a Race, il mini HUD riprende la visibilità salvata;
+solo Halo. La regola segue il tipo di sessione e la forzatura manuale TT:
+selezionare il pannello Race durante una sessione TT mantiene nascoste le gomme.
+Tornando a una sessione Race, il mini HUD riprende la visibilità salvata;
 la sua preferenza non viene modificata dal cambio di modalità.
 
 Il riferimento è il miglior giro valido della sessione per cui è stata acquisita
@@ -127,8 +146,17 @@ lo sostituisce soltanto all'inizio del giro successivo. Un'invalidazione tardiva
 confermata dallo storico elimina il riferimento senza sceglierne un altro
 durante il giro in corso.
 
+La prima cronologia utile allinea gli indici delle tracce con i giri completati
+dal gioco, anche quando il numero giro TT rimane 1. Gli aggiornamenti in ritardo
+non invalidano una traccia usando il numero di un altro giro. Il confronto
+continua oltre il sesto giro, conservando la stessa regola sui giri invalidi.
+
 **TT · NO VALID REF** segnala l'assenza di un giro valido di riferimento;
 **TT · NO LAP TRACE** segnala un miglior tempo noto senza traccia utilizzabile.
 In entrambi i casi il delta è `--`. Dati TT mancanti o scaduti mostrano trattini.
-Fondo, contorno e ingombro dell'ala restano gli stessi. In Race la funzione
-originale che disegna piloti, nomi, gomme e distacchi resta invariata.
+In TT entrambe le ali passano da 80 a 104 unità di altezza radiale (+30%),
+con gli stessi angoli iniziali e finali: lunghezza uguale e sagome speculari.
+Etichette e settori sono più grandi e più distanziati; il pannello destro viene
+ricentrato nello spazio aggiunto. Quadrante, pedali e arco superiore restano
+fermi. In Race la funzione originale che disegna piloti, nomi, gomme e distacchi
+resta invariata. [Anteprima TT](../artifacts/f1-tv-tt-spacious-preview.png).

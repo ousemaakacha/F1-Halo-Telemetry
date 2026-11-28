@@ -1,5 +1,138 @@
 # Local verification
 
+## Compatibilità Swofty / F1 25 — 28 novembre 2026
+
+**171 test automatici passati**, inclusi UDP su localhost. Aggiunti fixture
+indipendenti per il formato 2025 (22 vetture), mescole e nomi dei piloti mod,
+offset ERS 2025, History/OVTK, pacchetto Swofty Track 200, tutte le troncature,
+versioni errate, chiavi non valide e padding dopo il terminatore NUL.
+Verificati cambio formato 2025/2026 a UID invariato, scadenza, reset sorgente,
+metadati duplicati o precedenti alla Session corrente, cambio circuito,
+conservazione del riferimento TT nei flashback sullo stesso circuito mod e
+azzeramento del riferimento quando cambia la sua identità.
+
+Verificato anche il riconoscimento di un'installazione F1 25 base senza il
+pacchetto vetture 2026. Nessuna nuova dipendenza. Passati `cargo fmt --check`,
+Clippy `--all-targets -- -D warnings -A dead_code` (stessa eccezione Classic
+preesistente) e compilazione Release GNU x64 offline.
+
+Eseguito l'eseguibile Release con configurazione temporanea e HUD nascosti,
+inviando UDP 2025 e metadati Swofty simulati: **416 pacchetti accettati**, zero
+malformati/non supportati, stato **LIVE**, sessione in pista, **287 km/h**, marcia
+**7**, circuito `mod.sokol/sokol_gp` con ID stabile `2297057032`.
+[Diagnostica della prova](../artifacts/swofty-udp-release-smoke.json).
+
+Non effettuata una partita reale con Swofty e mod installate. La connessione
+usa UDP; il feed sperimentale di memoria condivisa non viene letto. TURN
+resta non disponibile sui circuiti mod senza mappa curve verificata, così
+come i campi esclusivi del formato 2026 quando si riceve il 2025.
+
+## LAP corrente e dimensione uguale a TURN — 27 novembre 2026
+
+Il contatore mostra **LAP 1**, **LAP 2**, ecc., senza il totale giri.
+LAP e TURN condividono font e scala; lo spazio dei testi sull'arco è stato
+ampliato in modo speculare per evitare la compressione dei caratteri.
+
+**126 test di unità e protocollo** passati. Verificati giro locale negli
+slot 0 e 23, avanzamento 7/8, totale assente, giro zero, dati scaduti e cambio
+sessione. Il contatore continua a funzionare quando `totalLaps` vale zero.
+
+Render Direct2D a 1× e 2× di LAP 1, 2, 99, 255, totale assente e placeholder.
+Verificata la larghezza naturale di ogni testo da LAP 1 a LAP 255 e da TURN 1
+a TURN 27: nessuna compressione rispetto al font condiviso. Modern e Shift
+restano identici al confronto pixel; in f1 tv cambiano solo le aree dei due
+contatori, salvo arrotondamenti antialias fino a due pixel a 2×.
+[Anteprima](../artifacts/f1-tv-lap-current-preview.png).
+
+Build Release e fmt verificati; Clippy `--all-targets -- -D warnings -A dead_code`
+conserva l'eccezione per gli avvisi Classic preesistenti. Non provato in gioco.
+
+## Indicatore TURN speculare a LAPS — 27 novembre 2026
+
+Build Release, `cargo fmt --check` e **161 test automatici** passati, inclusi
+i test UDP reali su localhost. Clippy `--all-targets -- -D warnings -A dead_code`
+passato; l'eccezione riguarda gli avvisi preesistenti del rendering Classic
+inutilizzato. Nessuna nuova dipendenza.
+
+Verificati ID circuito con segno, vettura locale negli slot 0 e 23, passaggio
+TURN 1/2/3, permanenza sui rettilinei e sull'ultima curva al traguardo,
+distanze negative, box, NaN/infiniti, pausa, spettatore, scadenza e cambio
+sessione/circuito. TURN resta disponibile anche senza totale giri o tempi
+di settore validi. Le 24 mappe sono ordinate e la numerazione in Ungheria
+esclude i marcatori supplementari con lettera.
+
+Render nativo Direct2D a 1000 × 300 e 2000 × 600: TURN 2, TURN 3, TURN 27,
+placeholder, dati scaduti, Madrid e pannello Time Trial. Il testo mantiene
+font, scala e margine di LAPS sulla curva speculare, senza sovrapporsi al
+quadrante. Confronto pixel con i sorgenti presenti prima di questa modifica:
+Modern e Shift identici; in f1 tv cambiano solo i pixel della nuova scritta,
+285 a 1× e 916 a 2×. [Anteprima](../artifacts/f1-tv-turn-preview.png).
+
+Smoke test della Release per 18 s in Demo: `current_turn: 2`, 1060 frame,
+una ricreazione risorse e zero errori di presentazione.
+[Report](../artifacts/turn-indicator-smoke.json).
+
+Non verificato in guida reale. Gli ingressi curva sono stimati dalla geometria
+pubblica; Madrid e varianti inverse restano senza numero finché non hanno
+una mappa calibrata. [Fonti, metodo e copertura](TURNS.md).
+
+## Gara: riga del leader e aggiornamento dei sorpassi — 26 novembre 2026
+
+In prima posizione la riga superiore di f1 tv mostra il pilota locale e la
+sua mescola effettiva; il distacco resta assente. Verificati gli indici locali
+0 e 23 e tutte le mescole F1 S/M/H/I/W, comprese pausa e scadenza dei dati.
+[Anteprima del leader su Hard](../artifacts/f1-tv-race-leader-preview.png).
+
+Gli eventi OVTK aggiornano le due identità usando l'ordine attivo già ricevuto,
+prima del successivo Lap Data. Nomi e gomme restano visibili anche quando il
+nuovo distacco non è ancora disponibile. Sono coperti sorpasso al primo posto,
+due sorpassi nello stesso frame, duplicati, classifica non ancora aggiornata,
+conferma dei nuovi intervalli, scadenza dell'anticipo e cambio sessione.
+Gli scambi richiedono posizioni adiacenti e stesso numero giro, per evitare
+di alterare la classifica durante doppiaggi o sdoppiaggi.
+
+Superati **155 test**, rustfmt globale, build Release e Clippy con
+`-D warnings -A dead-code` per il codice Classic inutilizzato preesistente.
+Un test su UDP reale invia il solo evento di sorpasso e verifica le nuove
+righe senza un altro pacchetto Lap Data. Confrontati 48 render Direct2D alle
+scale 1000×300 e 2000×600: Modern e Shift invariati; f1 tv non in testa e TT
+coincidono salvo al massimo un pixel di antialias entro 8/255 per canale.
+Verificati i render delle cinque mescole al primo posto; controllata visivamente
+l'anteprima Hard. Le modifiche sono contenute nell'ala sinistra.
+Nessuna nuova prova nel gioco.
+
+## TT: riferimento oltre il sesto giro, gomme nascoste e ali più ampie — 26 novembre 2026
+
+Riprodotto prima della correzione un `NO LAP TRACE` causato dal disallineamento
+fra il conteggio locale e una cronologia già al sesto giro. La prima cronologia
+utile ora allinea gli indici di tutte le tracce; i dati ancora fuori intervallo
+non possono invalidare il riferimento usando il numero di un altro giro.
+Le regressioni coprono quattro ordini di arrivo della prima cronologia,
+aggiornamenti in ritardo e 30 giri consecutivi con nuovi best e giri invalidi.
+Restano coperti invalidazione tardiva, rewind e cambio sessione.
+
+Il mini HUD pneumatici resta nascosto durante una sessione TT anche scegliendo
+manualmente il pannello Race. Tornando a una sessione Race viene rispettata la
+preferenza di visibilità salvata. Verificate tutte le combinazioni dei tre
+selettori e dei due tipi di sessione.
+
+In TT le due ali hanno altezza radiale 104 anziché 80 (+30%), con lunghezza
+uguale e sagome speculari. Aumentati spazi verticali e dimensioni di etichette
+e settori; pannello destro ricentrato nello spazio aggiunto. Quadrante, pedali
+e arco superiore conservano posizione e dimensioni.
+[Anteprima](../artifacts/f1-tv-tt-spacious-preview.png).
+
+Superati **149 test**, rustfmt globale, build Release e Clippy con
+`-D warnings -A dead-code`; l'esclusione riguarda il codice Classic inutilizzato
+già presente. Confrontati 48 render Direct2D a 1000×300 e 2000×600: Modern e
+Shift invariati; f1 tv Race presenta al massimo un pixel di antialias diverso
+per immagine, entro 8/255 per canale. Verificati sei scenari TT, compresi giro
+invalido, riferimenti assenti e valori massimi; quadrante centrale invariato.
+Demo Release di sei secondi in sessione TT: Halo visibile, finestra pneumatici
+nascosta con preferenza salvata ancora attiva, una ricreazione del dispositivo
+e zero errori di presentazione. [Report](../artifacts/tt-lap6-smoke.json).
+Nessuna nuova prova nel gioco: le sessioni lunghe sono sintetiche.
+
 ## Gara: sigle piloti nel pannello sinistro — 25 novembre 2026
 
 Le due righe degli avversari mostrano le sigle al posto dei nomi estesi:

@@ -121,6 +121,344 @@ fn track_state(now: Instant, player: u8, session_type: u8, driver_status: u8) ->
 }
 
 #[test]
+fn turn_uses_local_distance_and_track_id_even_without_valid_lap_timing() {
+    let now = Instant::now();
+    for player in [0, 23] {
+        let mut state = track_state(now, player, 18, 4);
+        let mut session = wire(1, player, 61);
+        session[29 + 6] = 18;
+        session[29 + 7] = 11;
+        session[29 + 4..29 + 6].copy_from_slice(&5793u16.to_le_bytes());
+        let mut lap = lap_wire(player, 61, 1, None);
+        let local = 29 + 57 * usize::from(player);
+        lap[local + 44] = 4;
+        lap[local + 36] = 255;
+        lap[local + 20..local + 24].copy_from_slice(&900.0f32.to_le_bytes());
+        assert!(state.apply(parse(&session).unwrap(), now));
+        let packet = parse(&lap).unwrap();
+        assert!(
+            matches!(packet, Packet::Lap(_, data) if data.timing.is_none() && data.distance_m == Some(900.0))
+        );
+        assert!(state.apply(packet, now));
+        assert_eq!(state.snapshot.current_turn(now), Some(1));
+        assert_eq!(state.snapshot.lap_counter(now), Some(3));
+
+        for (frame, distance, expected) in [
+            (62u32, 1000.0f32, 2),
+            (63, 1300.0, 2),
+            (64, 1600.0, 3),
+            (65, 900.0, 1),
+        ] {
+            lap[19..23].copy_from_slice(&frame.to_le_bytes());
+            lap[23..27].copy_from_slice(&frame.to_le_bytes());
+            lap[local + 20..local + 24].copy_from_slice(&distance.to_le_bytes());
+            assert!(state.apply(parse(&lap).unwrap(), now));
+            assert_eq!(state.snapshot.current_turn(now), Some(expected));
+        }
+        let mut encoded = [0; 1399];
+        assert_eq!(demo::encode(packet, &mut encoded), 1399);
+        assert_eq!(parse(&encoded).unwrap(), packet);
+    }
+}
+
+#[test]
+fn turn_rejects_pit_lane_unknown_tracks_and_invalid_distance_without_hiding_standings() {
+    let now = Instant::now();
+    for distance in [f32::NAN, f32::INFINITY, -f32::INFINITY, 6000.0] {
+        let mut state = track_state(now, 23, 15, 4);
+        let session = state.snapshot.session.as_mut().unwrap();
+        session.value.track_id = 11;
+        session.value.track_length_m = 5793;
+        let mut lap = lap_wire(23, 61, 1, None);
+        let local = 29 + 57 * 23;
+        lap[local + 44] = 4;
+        lap[local + 20..local + 24].copy_from_slice(&distance.to_le_bytes());
+        assert!(state.apply(parse(&lap).unwrap(), now));
+        assert_eq!(state.snapshot.current_turn(now), None);
+        assert!(state.snapshot.on_track(now));
+        assert_eq!(state.snapshot.race_standings(now)[0].unwrap().position, 1);
+    }
+    for pit_status in [1, 2, 255] {
+        let mut state = track_state(now, 23, 15, 4);
+        let session = state.snapshot.session.as_mut().unwrap();
+        session.value.track_id = 11;
+        session.value.track_length_m = 5793;
+        let mut bytes = lap_wire(23, 61, 1, None);
+        let local = 29 + 57 * 23;
+        bytes[local + 44] = 4;
+        bytes[local + 34] = pit_status;
+        bytes[local + 20..local + 24].copy_from_slice(&900.0f32.to_le_bytes());
+        let packet = parse(&bytes).unwrap();
+        assert!(state.apply(packet, now));
+        assert!(state.snapshot.on_track(now));
+        assert_eq!(state.snapshot.current_turn(now), None);
+        let mut encoded = [0; 1399];
+        assert_eq!(demo::encode(packet, &mut encoded), 1399);
+        assert_eq!(parse(&encoded).unwrap(), packet);
+    }
+    let mut session = wire(1, 23, 61);
+    session[29 + 7] = 255;
+    assert!(matches!(parse(&session), Ok(Packet::Session(_, data)) if data.track_id == -1));
+}
+
+#[test]
+fn turn_expires_and_resets_with_session_context() {
+    let now = Instant::now();
+    let mut state = TelemetryState::default();
+    for packet in demo::sample(16.0, 960) {
+        assert!(state.apply(packet, now));
+    }
+    let valid = state.snapshot;
+    assert_eq!(valid.current_turn(now), Some(2));
+    let mut stale = valid;
+    stale.lap_distance_m.as_mut().unwrap().received = now - FAST_TTL - Duration::from_millis(1);
+    assert!(stale.on_track(now));
+    assert_eq!(stale.current_turn(now), None);
+    let mut stale_session = valid;
+    stale_session.session.as_mut().unwrap().received = now - DAMAGE_TTL - Duration::from_millis(1);
+    assert_eq!(stale_session.current_turn(now), None);
+    for (paused, spectating) in [(true, false), (false, true)] {
+        let mut inactive = valid;
+        let session = &mut inactive.session.as_mut().unwrap().value;
+        session.paused = paused;
+        session.spectating = spectating;
+        assert_eq!(inactive.current_turn(now), None);
+    }
+    let mut changed_track = wire(1, 23, 961);
+    changed_track[29 + 6] = 18;
+    changed_track[29 + 7] = 7;
+    changed_track[29 + 4..29 + 6].copy_from_slice(&5891u16.to_le_bytes());
+    assert!(state.apply(parse(&changed_track).unwrap(), now));
+    assert!(state.snapshot.lap_distance_m.is_none());
+    assert_eq!(state.snapshot.current_turn(now), None);
+    state.snapshot = valid;
+    let mut new_session = wire(6, 23, 962);
+    new_session[7..15].copy_from_slice(&43u64.to_le_bytes());
+    assert!(state.apply(parse(&new_session).unwrap(), now));
+    assert!(state.snapshot.lap_distance_m.is_none());
+    assert_eq!(state.snapshot.current_turn(now), None);
+}
+
+#[test]
+fn overtake_events_decode_vehicle_indices_and_reject_invalid_payloads() {
+    for player in [0, 23] {
+        let mut bytes = wire(3, player, 601);
+        bytes[29..33].copy_from_slice(b"OVTK");
+        bytes[33] = 23;
+        bytes[34] = 0;
+        let packet = parse(&bytes).unwrap();
+        assert!(matches!(packet, Packet::Overtake(header, 23, 0) if header.player == player));
+        let mut encoded = [0; 45];
+        assert_eq!(demo::encode(packet, &mut encoded), 45);
+        assert_eq!(parse(&encoded).unwrap(), packet);
+        for (passing, passed) in [(24, 0), (0, 255), (7, 7)] {
+            bytes[33] = passing;
+            bytes[34] = passed;
+            assert!(matches!(
+                parse(&bytes),
+                Err(ParseError::InvalidValue("overtakeVehicleIdx"))
+            ));
+        }
+    }
+}
+
+fn ordered_race_wire(player: u8, frame: u32, positions: &[(u8, u8, u8)]) -> Vec<u8> {
+    let mut bytes = wire(2, player, frame);
+    for &(index, position, lap) in positions {
+        let car = 29 + 57 * usize::from(index);
+        bytes[car + 32] = position;
+        bytes[car + 33] = lap;
+        bytes[car + 44] = 4;
+        bytes[car + 45] = 2;
+        bytes[car + 14..car + 16].copy_from_slice(&(u16::from(index) * 100).to_le_bytes());
+    }
+    bytes
+}
+
+fn overtake_wire(player: u8, frame: u32, passing: u8, passed: u8) -> Vec<u8> {
+    let mut bytes = wire(3, player, frame);
+    bytes[29..33].copy_from_slice(b"OVTK");
+    bytes[33] = passing;
+    bytes[34] = passed;
+    bytes
+}
+
+#[test]
+fn race_leader_shows_the_player_and_actual_compound_without_a_fictitious_gap() {
+    for player in [0, 23] {
+        for compound in [16, 17, 18, 7, 8] {
+            let now = Instant::now();
+            let mut state = track_state(now, player, 15, 4);
+            let follower = if player == 0 { 23 } else { 0 };
+            state.apply(
+                parse(&ordered_race_wire(
+                    player,
+                    61,
+                    &[(player, 1, 3), (follower, 2, 3)],
+                ))
+                .unwrap(),
+                now,
+            );
+            let mut names = wire(4, player, 61);
+            names[29] = 2;
+            let offset = 30 + 60 * usize::from(player) + 10;
+            names[offset..offset + 6].copy_from_slice(b"NORRIS");
+            state.apply(parse(&names).unwrap(), now);
+            let mut status = wire(7, player, 61);
+            status[29 + 59 * usize::from(player) + 26] = compound;
+            state.apply(parse(&status).unwrap(), now);
+            let rows = state.snapshot.race_standings(now);
+            assert_eq!(
+                rows[0],
+                Some(RaceStanding {
+                    car_index: player,
+                    position: 1,
+                    gap_ms: None
+                })
+            );
+            assert_eq!(rows[1].unwrap().car_index, follower);
+            assert_eq!(
+                state
+                    .snapshot
+                    .participant_name(rows[0].unwrap().car_index, now),
+                Some("NORRIS")
+            );
+            assert_eq!(
+                state
+                    .snapshot
+                    .visual_tyre_compound(rows[0].unwrap().car_index, now),
+                Some(compound)
+            );
+            assert_eq!(
+                state
+                    .snapshot
+                    .race_standings(now + FAST_TTL + Duration::from_millis(1)),
+                [None; 2]
+            );
+            state.snapshot.session.as_mut().unwrap().value.paused = true;
+            assert_eq!(state.snapshot.race_standings(now), [None; 2]);
+        }
+    }
+}
+
+#[test]
+fn overtakes_update_both_neighbours_before_lap_data_and_accept_multiple_events_per_frame() {
+    let start = Instant::now();
+    let mut state = track_state(start, 23, 15, 4);
+    let before = [(8, 3, 3), (7, 4, 3), (0, 5, 3), (23, 6, 3), (4, 7, 3)];
+    state.apply(parse(&ordered_race_wire(23, 61, &before)).unwrap(), start);
+    let now = start + Duration::from_millis(17);
+    let event = parse(&overtake_wire(23, 62, 23, 0)).unwrap();
+    assert!(state.apply(event, now));
+    assert_eq!(
+        state
+            .snapshot
+            .race_standings(now)
+            .map(|row| row.map(|row| row.car_index)),
+        [Some(7), Some(0)]
+    );
+    assert_eq!(state.snapshot.race_position.unwrap().value, 5);
+    assert_eq!(state.snapshot.race_gaps(now), [None; 2]);
+    assert!(!state.apply(event, now));
+    assert!(state.apply(parse(&overtake_wire(23, 62, 23, 7)).unwrap(), now));
+    assert_eq!(
+        state
+            .snapshot
+            .race_standings(now)
+            .map(|row| row.map(|row| row.car_index)),
+        [Some(8), Some(7)]
+    );
+    let now = start + Duration::from_millis(34);
+    state.apply(parse(&ordered_race_wire(23, 63, &before)).unwrap(), now);
+    assert_eq!(state.snapshot.race_position.unwrap().value, 4);
+    assert_eq!(
+        state
+            .snapshot
+            .race_standings(now)
+            .map(|row| row.map(|row| row.car_index)),
+        [Some(8), Some(7)]
+    );
+    assert_eq!(state.snapshot.gap_behind_ms(now), None);
+    let after = [(8, 3, 3), (23, 4, 3), (7, 5, 3), (0, 6, 3), (4, 7, 3)];
+    state.apply(parse(&ordered_race_wire(23, 64, &after)).unwrap(), now);
+    assert_eq!(
+        state.snapshot.race_standings(now),
+        [
+            Some(RaceStanding {
+                car_index: 8,
+                position: 3,
+                gap_ms: Some(2300)
+            }),
+            Some(RaceStanding {
+                car_index: 7,
+                position: 5,
+                gap_ms: Some(700)
+            }),
+        ]
+    );
+}
+
+#[test]
+fn overtake_to_first_place_shows_self_and_unlapping_does_not_reorder_the_race() {
+    let start = Instant::now();
+    for (player_lap, rival_lap) in [(3, 3), (3, 4), (4, 3)] {
+        let mut state = track_state(start, 23, 15, 4);
+        state.apply(
+            parse(&ordered_race_wire(
+                23,
+                61,
+                &[(0, 1, rival_lap), (23, 2, player_lap), (4, 3, player_lap)],
+            ))
+            .unwrap(),
+            start,
+        );
+        let now = start + Duration::from_millis(17);
+        state.apply(parse(&overtake_wire(23, 62, 23, 0)).unwrap(), now);
+        let rows = state.snapshot.race_standings(now);
+        if player_lap == rival_lap {
+            assert_eq!(
+                rows[0],
+                Some(RaceStanding {
+                    car_index: 23,
+                    position: 1,
+                    gap_ms: None
+                })
+            );
+            assert_eq!(rows[1].unwrap().car_index, 0);
+        } else {
+            assert_eq!(state.snapshot.race_position.unwrap().value, 2);
+            assert_eq!(rows[0].unwrap().car_index, 0);
+        }
+    }
+}
+
+#[test]
+fn unconfirmed_overtake_order_expires_and_does_not_survive_a_session_change() {
+    let start = Instant::now();
+    let mut state = track_state(start, 23, 15, 4);
+    let before = [(0, 1, 3), (23, 2, 3), (4, 3, 3)];
+    state.apply(parse(&ordered_race_wire(23, 61, &before)).unwrap(), start);
+    state.apply(
+        parse(&overtake_wire(23, 62, 23, 0)).unwrap(),
+        start + Duration::from_millis(17),
+    );
+    state.apply(
+        parse(&ordered_race_wire(23, 80, &before)).unwrap(),
+        start + Duration::from_millis(300),
+    );
+    assert_eq!(state.snapshot.race_position.unwrap().value, 1);
+    let now = start + Duration::from_millis(520);
+    state.apply(parse(&wire(6, 23, 95)).unwrap(), now);
+    state.apply(parse(&ordered_race_wire(23, 95, &before)).unwrap(), now);
+    assert_eq!(state.snapshot.race_position.unwrap().value, 2);
+    assert_eq!(state.snapshot.race_standings(now)[0].unwrap().car_index, 0);
+    let mut next_session = wire(6, 23, 1);
+    next_session[7..15].copy_from_slice(&43u64.to_le_bytes());
+    state.apply(parse(&next_session).unwrap(), now);
+    assert_eq!(state.snapshot.race_standings(now), [None; 2]);
+}
+
+#[test]
 fn race_gaps_read_both_neighbours_with_their_identity_and_millisecond_precision() {
     for (player, ahead, behind) in [(0, 15, 23), (23, 0, 4), (10, 20, 0)] {
         for millis in [0, 1_234, 61_567, 15_359_999] {
@@ -300,7 +638,7 @@ fn race_gap_trends_do_not_use_duplicate_frames_frozen_time_or_old_timelines() {
 }
 
 #[test]
-fn lap_counter_pairs_the_local_current_lap_with_a_fresh_session_total() {
+fn lap_counter_shows_only_the_fresh_local_lap_without_requiring_a_total() {
     let now = Instant::now();
     for player in [0, 23] {
         let mut state = track_state(now, player, 10, 4);
@@ -314,15 +652,15 @@ fn lap_counter_pairs_the_local_current_lap_with_a_fresh_session_total() {
         for bytes in [session, lap, wire(6, player, 61)] {
             assert!(state.apply(parse(&bytes).unwrap(), now));
         }
-        assert_eq!(state.snapshot.lap_counter(now), Some((7, 18)));
+        assert_eq!(state.snapshot.lap_counter(now), Some(7));
         let mut next_lap = lap_wire(player, 62, 1, None);
         next_lap[29 + 57 * player as usize + 33] = 8;
         next_lap[29 + 57 * player as usize + 44] = 4;
         assert!(state.apply(parse(&next_lap).unwrap(), now));
-        assert_eq!(state.snapshot.lap_counter(now), Some((8, 18)));
+        assert_eq!(state.snapshot.lap_counter(now), Some(8));
         let mut unknown_total = state.snapshot;
         unknown_total.session.as_mut().unwrap().value.total_laps = 0;
-        assert_eq!(unknown_total.lap_counter(now), None);
+        assert_eq!(unknown_total.lap_counter(now), Some(8));
         let mut unknown_lap = state.snapshot;
         unknown_lap.current_lap.as_mut().unwrap().value = 0;
         assert_eq!(unknown_lap.lap_counter(now), None);
@@ -362,6 +700,7 @@ fn visibility_reads_session_and_local_driver_fields_and_validates_booleans() {
             SessionData {
                 total_laps: 0,
                 track_length_m: 0,
+                track_id: 0,
                 paused: true,
                 formula: 13,
                 session_type: 18,
@@ -981,8 +1320,8 @@ fn rejects_every_truncation_and_trailing_bytes() {
 #[test]
 fn rejects_wrong_format_version_and_player() {
     let mut b = wire(6, 0, 1);
-    b[0..2].copy_from_slice(&2025u16.to_le_bytes());
-    assert_eq!(parse(&b), Err(ParseError::Format(2025)));
+    b[0..2].copy_from_slice(&2024u16.to_le_bytes());
+    assert_eq!(parse(&b), Err(ParseError::Format(2024)));
     b[0..2].copy_from_slice(&2026u16.to_le_bytes());
     b[5] = 2;
     assert_eq!(parse(&b), Err(ParseError::Version(2)));

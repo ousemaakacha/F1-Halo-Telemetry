@@ -55,6 +55,7 @@ pub(crate) struct TimeTrialTracker {
     reference: Option<RecordedLap>,
     session_best_ms: Option<u32>,
     previous: Option<(u8, LapTiming, Instant)>,
+    history_aligned: bool,
 }
 
 impl TimeTrialTracker {
@@ -69,13 +70,35 @@ impl TimeTrialTracker {
     }
 
     pub fn history(&mut self, history: LapHistory) {
+        if !self.history_aligned
+            && history.completed_laps > 0
+            && self
+                .previous
+                .is_none_or(|(_, timing, _)| history.last_lap_ms == Some(timing.last_ms))
+        {
+            // TT can keep lap number 1 when joining a session with completed laps.
+            let offset = history
+                .completed_laps
+                .saturating_add(1)
+                .saturating_sub(self.current.number);
+            for lap in std::iter::once(&mut self.current)
+                .chain(self.best.iter_mut())
+                .chain(self.previous_best.iter_mut())
+                .chain(self.reference.iter_mut())
+            {
+                lap.number = lap.number.saturating_add(offset);
+            }
+            self.history_aligned = true;
+        }
         let history_best = [history.best_before_last_ms, history.last_lap_ms]
             .into_iter()
             .flatten()
             .min();
         // History can invalidate a finish whose final invalidation packet was lost.
+        let history_in_range = self.history_aligned || history.completed_laps < self.current.number;
         let contradicted = |lap: &RecordedLap| {
-            lap.number <= history.completed_laps
+            history_in_range
+                && lap.number <= history.completed_laps
                 && ((lap.number == history.completed_laps
                     && history.last_lap_ms != Some(lap.total_ms))
                     || history_best.is_none_or(|best| lap.total_ms < best))

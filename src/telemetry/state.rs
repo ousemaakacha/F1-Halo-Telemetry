@@ -1,7 +1,10 @@
 use super::{
     Aero, CarGap, CarStatus, CarTelemetry, Damage, ErsCapacity, GapReading, Header, LapHistory,
-    Packet, Participants, RaceAlert, SessionData, TimeTrialReading, alerts::AlertTracker,
-    gaps::GapTracker, time_trial::TimeTrialTracker,
+    Packet, Participants, RaceAlert, SessionData, SwoftyTrack, TimeTrialReading,
+    alerts::AlertTracker,
+    gaps::GapTracker,
+    protocol::{CAR_COUNT, PACKET_SLOTS},
+    time_trial::TimeTrialTracker,
 };
 use std::time::{Duration, Instant};
 
@@ -63,7 +66,14 @@ pub struct NetworkCounters {
     pub sessions: u64,
     pub flashbacks: u64,
     pub restarts: u64,
-    pub per_packet: [u64; 17],
+    pub per_packet: [u64; PACKET_SLOTS],
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RaceStanding {
+    pub car_index: u8,
+    pub position: u8,
+    pub gap_ms: Option<u32>,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -80,12 +90,14 @@ pub struct Snapshot {
     pub lap_status: Option<Timed<u8>>,
     pub driver_status: Option<Timed<u8>>,
     pub current_lap: Option<Timed<u8>>,
+    pub lap_distance_m: Option<Timed<f32>>,
     pub lap_history: Option<Timed<LapHistory>>,
     pub time_trial: Option<Timed<TimeTrialReading>>,
     pub gap_behind: Option<Timed<u32>>,
     pub race_gaps: Option<Timed<[Option<GapReading>; 2]>>,
     pub race_alerts: [Option<Timed<RaceAlert>>; 5],
     pub session: Option<Timed<SessionData>>,
+    pub swofty_track: Option<SwoftyTrack>,
     pub formula: Option<u8>,
     pub participants: Option<u8>,
     pub driver_names: Option<Timed<Participants>>,
@@ -169,7 +181,7 @@ impl Snapshot {
                 .is_some_and(|s| s.fresh(now, FAST_TTL) && (1..=4).contains(&s.value))
     }
 
-    pub fn lap_counter(&self, now: Instant) -> Option<(u8, u8)> {
+    pub fn lap_counter(&self, now: Instant) -> Option<u8> {
         if !self.on_track(now) {
             return None;
         }
@@ -177,8 +189,19 @@ impl Snapshot {
             .current_lap
             .filter(|lap| lap.fresh(now, FAST_TTL))?
             .value;
-        let total = self.session?.value.total_laps;
-        (current > 0 && total > 0).then_some((current, total))
+        (current > 0).then_some(current)
+    }
+
+    pub fn current_turn(&self, now: Instant) -> Option<u8> {
+        if !self.on_track(now) {
+            return None;
+        }
+        let distance = self.lap_distance_m.filter(|d| d.fresh(now, FAST_TTL))?;
+        let session = self.session?.value;
+        if self.swofty_track.is_some() {
+            return None;
+        }
+        super::turns::at_distance(session.track_id, session.track_length_m, distance.value)
     }
 
     pub fn lap_delta_ms(&self, now: Instant) -> Option<i64> {
@@ -217,6 +240,41 @@ impl Snapshot {
         })
     }
 
+    pub fn race_standings(&self, now: Instant) -> [Option<RaceStanding>; 2] {
+        let Some(position) = self.race_position.filter(|position| {
+            self.on_track(now)
+                && position.fresh(now, FAST_TTL)
+                && (1..=CAR_COUNT as u8).contains(&position.value)
+        }) else {
+            return [None; 2];
+        };
+        let cars = [self.preceding_car, self.following_car];
+        let gaps = self.race_gaps(now);
+        std::array::from_fn(|i| {
+            let leader = i == 0 && position.value == 1;
+            let car_index = if leader {
+                self.header?.player
+            } else {
+                cars[i].filter(|car| car.fresh(now, FAST_TTL))?.value
+            };
+            Some(RaceStanding {
+                car_index,
+                position: if leader {
+                    1
+                } else if i == 0 {
+                    position.value - 1
+                } else {
+                    position.value + 1
+                },
+                gap_ms: if leader {
+                    None
+                } else {
+                    gaps[i].map(|gap| gap.millis)
+                },
+            })
+        })
+    }
+
     pub fn time_trial(&self, now: Instant) -> Option<TimeTrialReading> {
         self.time_trial
             .filter(|reading| self.on_track(now) && reading.fresh(now, FAST_TTL))
@@ -245,7 +303,7 @@ pub fn serial_newer(new: u32, old: u32) -> bool {
 #[derive(Default)]
 pub struct TelemetryState {
     pub snapshot: Snapshot,
-    sequence: [Option<u32>; 17],
+    sequence: [Option<u32>; PACKET_SLOTS],
     high: Option<Header>,
     boundary: Option<u32>,
     retired: [Option<u64>; 8],
@@ -254,6 +312,9 @@ pub struct TelemetryState {
     gap_trackers: [GapTracker; 2],
     alert_tracker: AlertTracker,
     time_trial_tracker: TimeTrialTracker,
+    race_order: Option<Timed<[u8; CAR_COUNT]>>,
+    race_laps: [u8; CAR_COUNT],
+    pending_race_order: Option<Timed<[u8; CAR_COUNT]>>,
 }
 
 impl TelemetryState {
@@ -272,6 +333,102 @@ impl TelemetryState {
         self.snapshot.preceding_car = None;
         self.snapshot.following_car = None;
         self.gap_trackers = Default::default();
+        self.race_order = None;
+        self.race_laps = [0; CAR_COUNT];
+        self.pending_race_order = None;
+    }
+
+    fn update_race_order(
+        &mut self,
+        positions: [u8; CAR_COUNT],
+        position: u8,
+        gaps: [Option<CarGap>; 2],
+        h: Header,
+        now: Instant,
+    ) {
+        let cars = std::array::from_fn::<_, 2, _>(|i| {
+            let target = if i == 0 {
+                position.checked_sub(1)?
+            } else {
+                position.checked_add(1)?
+            };
+            if !(1..=CAR_COUNT as u8).contains(&target) {
+                return None;
+            }
+            let mut matches = positions
+                .iter()
+                .enumerate()
+                .filter(|&(index, &rank)| index != usize::from(h.player) && rank == target);
+            let (index, _) = matches.next()?;
+            matches.next().is_none().then_some(index as u8)
+        });
+        let timed = |value| Timed {
+            value,
+            received: now,
+            overall_frame: h.overall_frame,
+        };
+        self.snapshot.race_position = Some(timed(position));
+        self.snapshot.preceding_car = cars[0].map(timed);
+        self.snapshot.following_car = cars[1].map(timed);
+        self.snapshot.race_gaps = Some(Timed {
+            value: std::array::from_fn(|i| {
+                let gap = gaps[i].filter(|gap| Some(gap.car_index) == cars[i]);
+                self.gap_trackers[i].update(gap, h.session_time, now)
+            }),
+            received: now,
+            overall_frame: h.overall_frame,
+        });
+        self.race_order = Some(Timed {
+            value: positions,
+            received: now,
+            overall_frame: h.overall_frame,
+        });
+    }
+
+    fn overtake(&mut self, h: Header, passing: u8, passed: u8, now: Instant) -> bool {
+        if self.ended
+            || !self.snapshot.on_track(now)
+            || self
+                .high
+                .is_some_and(|high| high.session_time - h.session_time > FAST_TTL.as_secs_f32())
+        {
+            return false;
+        }
+        let Some(order) = self.race_order.filter(|order| order.fresh(now, FAST_TTL)) else {
+            return false;
+        };
+        let mut positions = order.value;
+        let (Some(&a), Some(&b)) = (
+            positions.get(usize::from(passing)),
+            positions.get(usize::from(passed)),
+        ) else {
+            return false;
+        };
+        // Lapping another car must not change the race classification.
+        if !(1..CAR_COUNT as u8).contains(&b)
+            || self.race_laps[usize::from(passing)] == 0
+            || self.race_laps[usize::from(passing)] != self.race_laps[usize::from(passed)]
+            || a != b + 1
+            || positions.iter().filter(|&&rank| rank == a).count() != 1
+            || positions.iter().filter(|&&rank| rank == b).count() != 1
+        {
+            return false;
+        }
+        positions.swap(usize::from(passing), usize::from(passed));
+        self.pending_race_order = Some(Timed {
+            value: positions,
+            received: now,
+            overall_frame: h.overall_frame,
+        });
+        self.update_race_order(
+            positions,
+            positions[usize::from(h.player)],
+            [None; 2],
+            h,
+            now,
+        );
+        self.snapshot.gap_behind = None;
+        true
     }
 
     fn clear_values(&mut self) {
@@ -289,14 +446,16 @@ impl TelemetryState {
         self.snapshot.lap_status = None;
         self.snapshot.driver_status = None;
         self.snapshot.current_lap = None;
+        self.snapshot.lap_distance_m = None;
         self.snapshot.lap_history = None;
         self.snapshot.gap_behind = None;
         self.snapshot.session = None;
+        self.snapshot.swofty_track = None;
         self.snapshot.formula = None;
         self.snapshot.participants = None;
         self.snapshot.driver_names = None;
         self.snapshot.race_position = None;
-        self.sequence = [None; 17];
+        self.sequence = [None; PACKET_SLOTS];
     }
 
     pub fn apply(&mut self, packet: Packet, now: Instant) -> bool {
@@ -305,6 +464,16 @@ impl TelemetryState {
         }
         let h = packet.header();
         let old = self.high;
+        if matches!(packet, Packet::SwoftyTrack(..))
+            && old.is_some_and(|v| v.session_uid == h.session_uid && v.format == h.format)
+            && self
+                .snapshot
+                .session
+                .is_some_and(|s| serial_newer(s.overall_frame, h.overall_frame))
+        {
+            self.snapshot.counters.reordered += 1;
+            return false;
+        }
         if matches!(packet, Packet::Event(_, code) if &code == b"SSTA" || &code == b"SEND")
             && old.is_some_and(|v| {
                 v.session_uid == h.session_uid && serial_newer(v.overall_frame, h.overall_frame)
@@ -313,8 +482,9 @@ impl TelemetryState {
             self.snapshot.counters.reordered += 1;
             return false;
         }
-        let session_changed =
-            old.is_none_or(|v| v.session_uid != h.session_uid || v.player != h.player);
+        let session_changed = old.is_none_or(|v| {
+            v.session_uid != h.session_uid || v.player != h.player || v.format != h.format
+        });
         if session_changed {
             if self.retired.contains(&Some(h.session_uid)) {
                 self.snapshot.counters.reordered += 1;
@@ -350,8 +520,10 @@ impl TelemetryState {
             {
                 // A rewind interrupts the active trace, not completed reference laps.
                 let time_trial_tracker = std::mem::take(&mut self.time_trial_tracker);
+                let swofty_track = self.snapshot.swofty_track;
                 self.clear_values();
                 self.time_trial_tracker = time_trial_tracker;
+                self.snapshot.swofty_track = swofty_track;
                 self.invalidate_time_trial();
                 self.boundary = Some(h.overall_frame);
                 self.snapshot.counters.flashbacks += 1;
@@ -364,10 +536,17 @@ impl TelemetryState {
             self.snapshot.counters.reordered += 1;
             return false;
         }
-        let id = h.packet_id as usize;
+        let id = if h.packet_id == 200 {
+            17
+        } else {
+            h.packet_id as usize
+        };
         if let Some(previous) = self.sequence[id] {
             if h.overall_frame == previous {
                 self.snapshot.counters.duplicates += 1;
+                if let Packet::Overtake(_, passing, passed) = packet {
+                    return self.overtake(h, passing, passed, now);
+                }
                 // Different event codes can share a frame; deduplicate new notices separately.
                 if let Packet::Event(_, code) = packet {
                     if !self.ended
@@ -433,6 +612,16 @@ impl TelemetryState {
             Packet::Damage(_, v) => self.snapshot.damage = timed!(v),
             Packet::Aero(_, v) => self.snapshot.aero = timed!(v),
             Packet::Session(_, session) => {
+                if self.snapshot.session.is_some_and(|previous| {
+                    previous.value.track_id != session.track_id
+                        || previous.value.track_length_m != session.track_length_m
+                }) {
+                    self.snapshot.lap_distance_m = None;
+                    self.snapshot.swofty_track = None;
+                    self.time_trial_tracker = TimeTrialTracker::default();
+                    self.snapshot.time_trial = None;
+                    self.snapshot.lap_history = None;
+                }
                 self.snapshot.session = timed!(session);
                 self.snapshot.formula = Some(session.formula);
                 if alert_lag <= DAMAGE_TTL.as_secs_f32() {
@@ -447,6 +636,14 @@ impl TelemetryState {
                 }
             }
             Packet::Lap(_, lap) if !self.ended => {
+                self.snapshot.lap_distance_m = lap
+                    .distance_m
+                    .filter(|_| lap.pit_status == 0 && alert_lag <= FAST_TTL.as_secs_f32())
+                    .map(|value| Timed {
+                        value,
+                        received: now,
+                        overall_frame: h.overall_frame,
+                    });
                 if let Some(session) = self.snapshot.session.filter(|session| {
                     alert_lag <= FAST_TTL.as_secs_f32()
                         && session.fresh(now, DAMAGE_TTL)
@@ -464,29 +661,31 @@ impl TelemetryState {
                 } else {
                     self.invalidate_time_trial();
                 }
-                self.snapshot.race_position = timed!(lap.position);
-                self.snapshot.preceding_car = lap.race_gaps[0].map(|gap| Timed {
-                    value: gap.car_index,
-                    received: now,
-                    overall_frame: h.overall_frame,
+                let pending = self.pending_race_order.filter(|pending| {
+                    pending.fresh(now, FAST_TTL) && pending.value != lap.race_positions
                 });
-                self.snapshot.following_car = lap.race_gaps[1].map(|gap| Timed {
-                    value: gap.car_index,
-                    received: now,
-                    overall_frame: h.overall_frame,
-                });
+                self.pending_race_order = pending;
+                self.race_laps = lap.race_laps;
+                let positions = pending.map_or(lap.race_positions, |pending| pending.value);
+                let position = if pending.is_some() {
+                    positions[usize::from(h.player)]
+                } else {
+                    lap.position
+                };
+                self.update_race_order(positions, position, lap.race_gaps, h, now);
                 self.snapshot.lap_status = timed!(lap.result_status);
                 self.snapshot.driver_status = timed!(lap.driver_status);
                 self.snapshot.current_lap = timed!(lap.current_lap);
-                self.snapshot.gap_behind = lap.gap_behind_ms.map(|gap| Timed {
+                let rear_gap = lap.gap_behind_ms.filter(|_| {
+                    pending.is_none()
+                        || lap.race_gaps[1].map(|gap| gap.car_index)
+                            == self.snapshot.following_car.map(|car| car.value)
+                });
+                self.snapshot.gap_behind = rear_gap.map(|gap| Timed {
                     value: gap,
                     received: now,
                     overall_frame: h.overall_frame,
                 });
-                let readings = std::array::from_fn(|i| {
-                    self.gap_trackers[i].update(lap.race_gaps[i], h.session_time, now)
-                });
-                self.snapshot.race_gaps = timed!(readings);
                 if alert_lag <= FAST_TTL.as_secs_f32() {
                     self.alert_tracker.control(
                         lap.race_control,
@@ -505,6 +704,18 @@ impl TelemetryState {
             Packet::Participants(_, names) => {
                 self.snapshot.participants = Some(names.active_cars);
                 self.snapshot.driver_names = timed!(names);
+            }
+            Packet::SwoftyTrack(_, track) if !self.ended => {
+                if self.snapshot.swofty_track != Some(track) {
+                    self.time_trial_tracker = TimeTrialTracker::default();
+                    self.snapshot.time_trial = None;
+                    self.snapshot.lap_history = None;
+                    self.snapshot.lap_distance_m = None;
+                }
+                self.snapshot.swofty_track = Some(track);
+            }
+            Packet::Overtake(_, passing, passed) => {
+                self.overtake(h, passing, passed, now);
             }
             Packet::Event(_, code) => match &code {
                 b"SEND" => {

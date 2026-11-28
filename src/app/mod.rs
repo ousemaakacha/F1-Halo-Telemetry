@@ -12,7 +12,7 @@ use crate::{
     },
     overlay::{self, Action, FrameTimer, Overlay, Wake},
     settings::{self, FpsLimit, Settings},
-    telemetry::Snapshot,
+    telemetry::{Snapshot, protocol::PACKET_SLOTS},
     udp::Receiver,
 };
 use std::{
@@ -172,8 +172,8 @@ pub fn run(options: Options) -> Result<(), String> {
         options,
         usage: ProcessUsage::new(),
         last_status: Instant::now(),
-        last_counters: [0; 17],
-        rates: [0.0; 17],
+        last_counters: [0; PACKET_SLOTS],
+        rates: [0.0; PACKET_SLOTS],
         peak_memory: 0,
         first_memory: 0,
         previous_live: false,
@@ -272,8 +272,8 @@ struct App {
     options: Options,
     usage: ProcessUsage,
     last_status: Instant,
-    last_counters: [u64; 17],
-    rates: [f64; 17],
+    last_counters: [u64; PACKET_SLOTS],
+    rates: [f64; PACKET_SLOTS],
     peak_memory: u64,
     first_memory: u64,
     previous_live: bool,
@@ -568,7 +568,7 @@ impl App {
         let time_trial = self
             .f1_tv_panel
             .mode(&self.snapshot)
-            .shows_time_trial(&self.snapshot);
+            .hides_tyres(&self.snapshot);
         if active != self.session_active || time_trial != self.time_trial {
             self.session_active = active;
             self.time_trial = time_trial;
@@ -1023,7 +1023,7 @@ impl App {
             self.first_memory = self.usage.memory;
         }
         let elapsed = now.duration_since(self.last_status).as_secs_f64();
-        for i in 0..17 {
+        for i in 0..PACKET_SLOTS {
             self.rates[i] = self.snapshot.counters.per_packet[i]
                 .saturating_sub(self.last_counters[i]) as f64
                 / elapsed;
@@ -1192,9 +1192,15 @@ impl App {
             }).collect::<Vec<_>>(),
         });
         report["side_view_enabled"] = self.settings.hide_halo_side_view.into();
+        report["current_turn"] = serde_json::json!(self.snapshot.current_turn(now));
         report["engine_rpm"] = serde_json::json!(self.snapshot.telemetry.map(|t| t.value.rpm));
         report["ers_harvested_this_lap_mguk_joules"] =
             serde_json::json!(self.snapshot.status.map(|s| s.value.harvested_mguk_joules));
+        report["udp_format"] = serde_json::json!(self.snapshot.header.map(|h| h.format));
+        report["swofty_track"] =
+            serde_json::json!(self.snapshot.swofty_track.map(|track| serde_json::json!({
+                "id": track.id, "game_id": track.game_id, "key": track.key(),
+            })));
         report["ers_harvest_limit_per_lap_joules"] =
             serde_json::json!(self.snapshot.status.map(|s| s.value.harvest_limit_joules));
         report["ers_deployed_this_lap_joules"] =

@@ -202,6 +202,7 @@ fn receive_loop(
                         state.snapshot.source = Connection::Unsupported;
                         state.invalidate_time_trial();
                         state.invalidate_race_gaps();
+                        state.snapshot.lap_distance_m = None;
                         for id in [1, 2, 3, 7] {
                             state.invalidate_race_alerts(id);
                         }
@@ -212,6 +213,7 @@ fn receive_loop(
                         if size > 6 && buffer[6] == 2 {
                             state.invalidate_time_trial();
                             state.invalidate_race_gaps();
+                            state.snapshot.lap_distance_m = None;
                         }
                         if size > 6 {
                             state.invalidate_race_alerts(buffer[6]);

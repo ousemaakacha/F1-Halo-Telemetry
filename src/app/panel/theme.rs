@@ -54,7 +54,7 @@ impl Page {
             Self::Layout => "Background: 0% transparent, 100% opaque. Text stays sharp.",
             Self::Tyres => "Set the temperature window and wear alerts.",
             Self::Colours => "Give every telemetry channel its own colour.",
-            Self::Connection => "Connect to the UDP telemetry sent by F1 25.",
+            Self::Connection => "F1 25, Swofty mods and 2026 Season Pack telemetry.",
             Self::Shortcuts => "Keep overlay controls within reach while you drive.",
             Self::Diagnostics => "Live receiver, rendering and battery information.",
         }
@@ -513,7 +513,7 @@ impl Theme {
                 DT_SINGLELINE,
             );
             p.text(
-                "Native overlays\nUDP format 2026",
+                "Native overlays\nUDP 2025 / 2026",
                 (26, 645, 170, 43),
                 1,
                 MUTED,
@@ -614,7 +614,7 @@ impl Theme {
                         ("UDP telemetry", "On"),
                         ("Broadcast mode", "Off"),
                         ("Send rate", "60 Hz"),
-                        ("UDP format", "2026"),
+                        ("UDP format", "2025 / 2026 (auto)"),
                     ]
                     .into_iter()
                     .enumerate()

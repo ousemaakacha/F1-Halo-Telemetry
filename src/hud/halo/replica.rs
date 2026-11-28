@@ -15,11 +15,18 @@ const WINGS: [(f32, f32); 2] = [(-31.5, -13.0), (13.0, 31.5)];
 const WING_LIFT: f32 = 20.0;
 const WING_TOP: f32 = -66.0;
 const WING_BOTTOM: f32 = 14.0;
+const TT_WING_BOTTOM: f32 = WING_BOTTOM + 24.0;
+const TT_HEADING_ROW: f32 = WING_TOP + 13.0;
+const TT_VALUE_ROW: f32 = WING_TOP + 37.0;
+const TT_SPLIT_ROW: f32 = -12.0;
+const TT_SECTOR_LABEL_ROW: f32 = 8.0;
+const TT_SECTOR_VALUE_ROW: f32 = 26.0;
 const NAME_ROWS: [f32; 2] = [WING_TOP + 20.0, WING_BOTTOM - 20.0];
 const NAME_ANGLES: (f32, f32) = (-28.1, -22.1);
 const TYRE_ANGLE: f32 = -20.3;
 const TYRE_DIAMETER: f32 = 24.0;
 const DETAIL_TEXT_SCALE: f32 = 0.75;
+const COUNTER_TEXT_SCALE: f32 = 0.6;
 const SPLIT_ROW: f32 = (WING_TOP + WING_BOTTOM) / 2.0;
 const META_ROW: f32 = WING_TOP + 13.0;
 const GEAR_ROW: f32 = WING_TOP + 34.0;
@@ -56,6 +63,10 @@ impl LeftPanel {
             Self::Race => false,
             Self::TimeTrial => true,
         }
+    }
+
+    pub(crate) fn hides_tyres(self, snapshot: &Snapshot) -> bool {
+        Self::Auto.shows_time_trial(snapshot) || self == Self::TimeTrial
     }
 }
 
@@ -353,8 +364,10 @@ impl Pedal {
 pub(super) struct Replica {
     left: ID2D1PathGeometry,
     right: ID2D1PathGeometry,
+    tt_wings: [ID2D1PathGeometry; 2],
     brow: ID2D1PathGeometry,
     laps: TextCurve,
+    turn: TextCurve,
     dividers: [ID2D1PathGeometry; 3],
     ring: ID2D1PathGeometry,
     inner_ring: ID2D1PathGeometry,
@@ -364,6 +377,7 @@ pub(super) struct Replica {
     positions: [TextCurve; 2],
     gaps: [TextCurve; 2],
     tt_divider: ID2D1PathGeometry,
+    tt_right_divider: ID2D1PathGeometry,
     tt_headings: [TextCurve; 2],
     tt_values: [TextCurve; 2],
     tt_sector_labels: [TextCurve; 3],
@@ -381,10 +395,19 @@ impl Replica {
         Ok(Self {
             left: modern::panel(factory, WINGS[0].0, WINGS[0].1, WING_TOP, WING_BOTTOM)?,
             right: modern::panel(factory, WINGS[1].0, WINGS[1].1, WING_TOP, WING_BOTTOM)?,
+            tt_wings: [
+                modern::panel(factory, WINGS[0].0, WINGS[0].1, WING_TOP, TT_WING_BOTTOM)?,
+                modern::panel(factory, WINGS[1].0, WINGS[1].1, WING_TOP, TT_WING_BOTTOM)?,
+            ],
             brow: modern::brow(factory)?,
+            // Keep both counters wide enough to preserve the shared font size.
             laps: TextCurve::new((0..=96).map(|i| {
-                let (x, y) = classic::curve_point(&modern::BROW, 0.3 + 0.45 * i as f32 / 96.0);
+                let (x, y) = classic::curve_point(&modern::BROW, 0.25 + 0.55 * i as f32 / 96.0);
                 (x, y + 12.0)
+            })),
+            turn: TextCurve::new((0..=96).map(|i| {
+                let (x, y) = classic::curve_point(&modern::BROW, 0.8 - 0.55 * i as f32 / 96.0);
+                (2.0 * CENTER_X - x, y + 12.0)
             })),
             dividers: [
                 path(
@@ -426,22 +449,30 @@ impl Replica {
                 (0..=96).map(|i| {
                     wing_point(
                         WINGS[0].0 + (WINGS[0].1 - WINGS[0].0) * i as f32 / 96.0,
-                        -17.0,
+                        TT_SPLIT_ROW,
                     )
                 }),
                 false,
             )?,
+            tt_right_divider: path(
+                factory,
+                [
+                    wing_point(18.5, WING_TOP + 5.0),
+                    wing_point(18.5, TT_WING_BOTTOM - 5.0),
+                ],
+                false,
+            )?,
             tt_headings: [(-30.4, -22.8), (-21.7, -14.0)]
-                .map(|(start, end)| text_curve(start, end, WING_TOP + 11.0)),
+                .map(|(start, end)| text_curve(start, end, TT_HEADING_ROW)),
             tt_values: [(-30.4, -22.8), (-21.7, -14.0)]
-                .map(|(start, end)| text_curve(start, end, WING_TOP + 33.0)),
+                .map(|(start, end)| text_curve(start, end, TT_VALUE_ROW)),
             tt_sector_labels: std::array::from_fn(|i| {
                 let start = -30.5 + i as f32 * 5.7;
-                text_curve(start, start + 4.9, -8.0)
+                text_curve(start, start + 4.9, TT_SECTOR_LABEL_ROW)
             }),
             tt_sectors: std::array::from_fn(|i| {
                 let start = -30.5 + i as f32 * 5.7;
-                text_curve(start, start + 4.9, 5.0)
+                text_curve(start, start + 4.9, TT_SECTOR_VALUE_ROW)
             }),
             aero: [META_ROW, META_ROW + 15.0].map(|offset| text_curve(13.7, 18.0, offset)),
             gears: std::array::from_fn(|i| {
@@ -464,6 +495,7 @@ impl Replica {
         now: Instant,
     ) {
         p.translated(ORIGIN, |p| {
+            let time_trial = panel.shows_time_trial(snapshot);
             let active = snapshot.driving(now);
             let tel = snapshot.telemetry.filter(|_| active).map(|t| t.value);
             let status = snapshot
@@ -483,31 +515,38 @@ impl Replica {
 
             p.stroke_geometry(&self.brow, [15, 25, 28], 3.0, 0.2);
             p.stroke_geometry(&self.brow, [220, 232, 231], 1.2, 0.85);
-            p.scaled(self.laps.centre(), 0.6, |p| {
-                if let Some((current, total)) = snapshot.lap_counter(now) {
-                    p.curved_textf(
-                        format_args!("LAPS {current}/{total}"),
-                        &self.laps,
-                        HudFuel,
-                        WHITE,
-                    );
+            p.scaled(self.laps.centre(), COUNTER_TEXT_SCALE, |p| {
+                if let Some(current) = snapshot.lap_counter(now) {
+                    p.curved_textf(format_args!("LAP {current}"), &self.laps, HudFuel, WHITE);
                 } else {
-                    p.curved_text("LAPS --/--", &self.laps, HudFuel, MUTED);
+                    p.curved_text("LAP --", &self.laps, HudFuel, MUTED);
+                }
+            });
+            p.scaled(self.turn.centre(), COUNTER_TEXT_SCALE, |p| {
+                if let Some(turn) = snapshot.current_turn(now) {
+                    p.curved_textf(format_args!("TURN {turn}"), &self.turn, HudFuel, WHITE);
+                } else {
+                    p.curved_text("TURN --", &self.turn, HudFuel, MUTED);
                 }
             });
             p.translated((0.0, -WING_LIFT), |p| {
-                for panel in [&self.left, &self.right] {
+                let wings = if time_trial {
+                    [&self.tt_wings[0], &self.tt_wings[1]]
+                } else {
+                    [&self.left, &self.right]
+                };
+                for panel in wings {
                     p.material_geometry(panel, opacity);
                     p.stroke_geometry(panel, accent, 1.0, 0.85);
                 }
-                let time_trial = panel.shows_time_trial(snapshot);
-                for divider in self.dividers.iter().skip(if time_trial { 2 } else { 0 }) {
-                    p.stroke_geometry(divider, accent, 0.8, 0.5);
-                }
                 if time_trial {
                     p.stroke_geometry(&self.tt_divider, accent, 0.8, 0.5);
+                    p.stroke_geometry(&self.tt_right_divider, accent, 0.8, 0.5);
                     self.draw_time_trial(p, snapshot, now);
                 } else {
+                    for divider in &self.dividers {
+                        p.stroke_geometry(divider, accent, 0.8, 0.5);
+                    }
                     self.draw_standings(p, snapshot, now);
                 }
             });
@@ -540,7 +579,17 @@ impl Replica {
             );
             self.pedals[1].draw(p, tel.map(|t| t.throttle), throttle, opacity, budgets[1]);
             p.translated((0.0, -WING_LIFT), |p| {
-                self.draw_gears(p, tel, status, aero, accent, throttle);
+                let offset = if time_trial {
+                    let angle = (WINGS[1].0 + WINGS[1].1) / 2.0;
+                    let top = wing_point(angle, 0.0);
+                    let centre = wing_point(angle, (TT_WING_BOTTOM - WING_BOTTOM) / 2.0);
+                    (centre.0 - top.0, centre.1 - top.1)
+                } else {
+                    (0.0, 0.0)
+                };
+                p.translated(offset, |p| {
+                    self.draw_gears(p, tel, status, aero, accent, throttle);
+                });
             });
 
             let connection = snapshot.connection(now);
@@ -577,7 +626,7 @@ impl Replica {
             (&self.tt_headings[0], caption, MUTED),
             (&self.tt_headings[1], validity, colour),
         ] {
-            p.scaled(curve.centre(), DETAIL_TEXT_SCALE, |p| {
+            p.scaled(curve.centre(), 0.85, |p| {
                 p.curved_text(label, curve, HudLabel, colour);
             });
         }
@@ -614,7 +663,7 @@ impl Replica {
         for i in 0..3 {
             let split = reading.and_then(|reading| reading.sector_deltas_ms[i]);
             let label = &self.tt_sector_labels[i];
-            p.scaled(label.centre(), 0.65, |p| {
+            p.scaled(label.centre(), 0.8, |p| {
                 if let Some(delta) = split {
                     p.curved_textf(
                         format_args!(
@@ -633,7 +682,7 @@ impl Replica {
                 }
             });
             let curve = &self.tt_sectors[i];
-            p.scaled(curve.centre(), DETAIL_TEXT_SCALE, |p| {
+            p.scaled(curve.centre(), 0.9, |p| {
                 if let Some(millis) = reading.and_then(|reading| reading.sectors_ms[i]) {
                     p.curved_textf(
                         format_args!("{}.{:03}", millis / 1000, millis % 1000),
@@ -649,21 +698,9 @@ impl Replica {
     }
 
     fn draw_standings(&self, p: &Painter<'_>, snapshot: &Snapshot, now: Instant) {
-        let active = snapshot.driving(now);
-        let position = snapshot
-            .race_position
-            .filter(|s| active && s.fresh(now, FAST_TTL) && s.value > 0)
-            .map(|s| s.value);
-        for (i, opponent) in snapshot.race_opponents(now).into_iter().enumerate() {
-            let name =
-                opponent.and_then(|opponent| snapshot.participant_name(opponent.car_index, now));
-            let number = opponent.and(position).and_then(|n| {
-                if i == 0 {
-                    n.checked_sub(1).filter(|&n| n > 0)
-                } else {
-                    n.checked_add(1)
-                }
-            });
+        for (i, row) in snapshot.race_standings(now).into_iter().enumerate() {
+            let name = row.and_then(|row| snapshot.participant_name(row.car_index, now));
+            let number = row.map(|row| row.position);
             if let Some(number) = number {
                 p.curved_textf(
                     format_args!("{number}"),
@@ -682,8 +719,7 @@ impl Replica {
                 HudDriver,
                 if name == "--" { MUTED } else { WHITE },
             );
-            let compound = opponent
-                .and_then(|opponent| snapshot.visual_tyre_compound(opponent.car_index, now));
+            let compound = row.and_then(|row| snapshot.visual_tyre_compound(row.car_index, now));
             let (letter, colour) = tyre_style(compound);
             let (x, y) = wing_point(TYRE_ANGLE, NAME_ROWS[i]);
             for (radius, width) in [(0.465, 0.055), (0.36, 0.06)] {
@@ -700,17 +736,17 @@ impl Replica {
                 // Centre the capital's visible ink rather than its font line box.
                 p.text(letter, rect(x - 9.0, y - 9.5, 18.0, 18.0), HudLabel, WHITE);
             });
-            if let Some(gap) = opponent {
+            if let Some(millis) = row.and_then(|row| row.gap_ms) {
                 // Long intervals keep a readable size in the same fixed-width column.
-                let decimals = if gap.millis < 100_000 {
+                let decimals = if millis < 100_000 {
                     3
-                } else if gap.millis < 1_000_000 {
+                } else if millis < 1_000_000 {
                     1
                 } else {
                     0
                 };
                 p.curved_textf(
-                    format_args!("{:.*}s", decimals, f64::from(gap.millis) / 1000.0),
+                    format_args!("{:.*}s", decimals, f64::from(millis) / 1000.0),
                     &self.gaps[i],
                     HudFuel,
                     WHITE,
@@ -1014,6 +1050,52 @@ mod tests {
         assert_eq!(selection.mode(&snapshot), LeftPanel::Auto);
         snapshot.session = None;
         assert!(!selection.mode(&snapshot).shows_time_trial(&snapshot));
+    }
+
+    #[test]
+    fn time_trial_hides_tyres_even_when_the_race_panel_is_selected() {
+        let now = Instant::now();
+        for session_type in [10, 18] {
+            let snapshot = Snapshot {
+                session: Some(Timed {
+                    value: SessionData {
+                        session_type,
+                        ..SessionData::default()
+                    },
+                    received: now,
+                    overall_frame: 1,
+                }),
+                ..Snapshot::default()
+            };
+            for mode in [LeftPanel::Auto, LeftPanel::Race, LeftPanel::TimeTrial] {
+                assert_eq!(
+                    mode.hides_tyres(&snapshot),
+                    session_type == 18 || mode == LeftPanel::TimeTrial
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn time_trial_wings_stay_mirrored_and_leave_space_between_text_rows() {
+        assert_eq!(TT_WING_BOTTOM - WING_TOP, 1.3 * (WING_BOTTOM - WING_TOP));
+        const {
+            assert!(TT_VALUE_ROW - TT_HEADING_ROW >= 24.0);
+            assert!(TT_SPLIT_ROW - TT_VALUE_ROW >= 17.0);
+            assert!(TT_SECTOR_LABEL_ROW - TT_SPLIT_ROW >= 20.0);
+            assert!(TT_SECTOR_VALUE_ROW - TT_SECTOR_LABEL_ROW >= 18.0);
+            assert!(TT_WING_BOTTOM - TT_SECTOR_VALUE_ROW >= 12.0);
+        }
+        for i in 0..=74 {
+            let angle = WINGS[1].0 + i as f32 / 4.0;
+            for offset in [WING_TOP, TT_WING_BOTTOM] {
+                let (x, y) = wing_point(angle, offset);
+                let (left, left_y) = wing_point(-angle, offset);
+                assert!((x + left - 2.0 * DIAL.0).abs() < 0.001);
+                assert!((y - left_y).abs() < 0.001);
+                assert!((0.0..HEIGHT).contains(&(y - WING_LIFT)));
+            }
+        }
     }
 
     #[test]

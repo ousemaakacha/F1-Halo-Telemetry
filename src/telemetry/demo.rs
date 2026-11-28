@@ -13,6 +13,7 @@ pub fn sample(seconds: f32, frame: u32) -> [Packet; 8] {
     let gap_behind_ms = (1_800.0 + phase * 1_200.0).round() as u32;
     let lights = ((rpm as f32 - 7500.0) / 350.0).clamp(0.0, 15.0) as u32;
     let h = Header {
+        format: 2026,
         game_year: 25,
         major: 1,
         minor: 0,
@@ -94,9 +95,18 @@ pub fn sample(seconds: f32, frame: u32) -> [Packet; 8] {
             Header { packet_id: 2, ..h },
             LapData {
                 position: 2,
+                race_positions: std::array::from_fn(|car| match car {
+                    0 => 3,
+                    1 => 1,
+                    23 => 2,
+                    _ => 0,
+                }),
+                race_laps: std::array::from_fn(|car| if matches!(car, 0 | 1 | 23) { 3 } else { 0 }),
                 result_status: 2,
                 driver_status: 4,
                 current_lap: 3,
+                distance_m: Some((seconds / 90.0).fract() * 5793.0),
+                pit_status: 0,
                 gap_behind_ms: Some(gap_behind_ms),
                 race_gaps: [
                     Some(CarGap {
@@ -116,6 +126,8 @@ pub fn sample(seconds: f32, frame: u32) -> [Packet; 8] {
             Header { packet_id: 1, ..h },
             SessionData {
                 total_laps: 18,
+                track_id: 11,
+                track_length_m: 5793,
                 formula: 13,
                 session_type: 18,
                 ..SessionData::default()
@@ -154,6 +166,7 @@ pub fn encode(packet: Packet, buffer: &mut [u8]) -> usize {
         Packet::Lap(..) => LAP_SIZE,
         Packet::Session(..) => 926,
         Packet::Participants(..) => PARTICIPANTS_SIZE,
+        Packet::Overtake(..) => 45,
         _ => return 0,
     };
     if buffer.len() < size {
@@ -185,6 +198,7 @@ pub fn encode(packet: Packet, buffer: &mut [u8]) -> usize {
         b[HEADER_SIZE + 3] = session.total_laps;
         b[HEADER_SIZE + 4..HEADER_SIZE + 6].copy_from_slice(&session.track_length_m.to_le_bytes());
         b[HEADER_SIZE + 6] = session.session_type;
+        b[HEADER_SIZE + 7] = session.track_id as u8;
         b[HEADER_SIZE + 8] = session.formula;
         b[HEADER_SIZE + 14] = session.paused as u8;
         b[HEADER_SIZE + 15] = session.spectating as u8;
@@ -192,6 +206,18 @@ pub fn encode(packet: Packet, buffer: &mut [u8]) -> usize {
         return size;
     }
     if let Packet::Lap(_, lap) = packet {
+        for (car_index, position) in lap.race_positions.into_iter().enumerate() {
+            if car_index != usize::from(h.player) && position > 0 {
+                if usize::from(position) > CAR_COUNT {
+                    return 0;
+                }
+                let car = HEADER_SIZE + 57 * car_index;
+                b[car + 32] = position;
+                b[car + 33] = lap.race_laps[car_index];
+                b[car + 44] = 4;
+                b[car + 45] = 2;
+            }
+        }
         let offset = HEADER_SIZE + 57 * h.player as usize;
         let position = if lap.position == 0 {
             if lap.race_gaps[0].is_some() { 2 } else { 1 }
@@ -200,6 +226,9 @@ pub fn encode(packet: Packet, buffer: &mut [u8]) -> usize {
         };
         b[offset + 32] = position;
         b[offset + 33] = lap.current_lap;
+        b[offset + 34] = lap.pit_status;
+        b[offset + 20..offset + 24]
+            .copy_from_slice(&lap.distance_m.unwrap_or(f32::NAN).to_le_bytes());
         b[offset + 44] = lap.driver_status;
         b[offset + 45] = lap.result_status;
         b[offset + 38] = lap.race_control.penalty_seconds;
@@ -281,6 +310,18 @@ pub fn encode(packet: Packet, buffer: &mut [u8]) -> usize {
             b[offset..offset + 4].copy_from_slice(&last.to_le_bytes());
             b[offset + 13] = 0x0f;
         }
+        return size;
+    }
+    if let Packet::Overtake(_, passing, passed) = packet {
+        if usize::from(passing) >= CAR_COUNT
+            || usize::from(passed) >= CAR_COUNT
+            || passing == passed
+        {
+            return 0;
+        }
+        b[29..33].copy_from_slice(b"OVTK");
+        b[33] = passing;
+        b[34] = passed;
         return size;
     }
     let stride = match packet {

@@ -25,6 +25,7 @@ impl Session {
     fn header(&self, id: u8) -> Header {
         let frame = self.frame - self.rewound_frames;
         Header {
+            format: 2026,
             packet_id: id,
             session_uid: 42,
             player: 23,
@@ -108,13 +109,19 @@ fn local_udp_timing_uses_milliseconds_minutes_and_keeps_race_data_when_timing_is
     for player in [0, 23] {
         let packet = Packet::Lap(
             Header {
+                format: 2026,
                 packet_id: 2,
                 player,
                 ..Header::default()
             },
             LapData {
                 current_lap: 3,
+                distance_m: Some(2345.5),
                 position: 1,
+                race_positions: std::array::from_fn(|index| u8::from(index == usize::from(player))),
+                race_laps: std::array::from_fn(
+                    |index| if index == usize::from(player) { 3 } else { 0 },
+                ),
                 result_status: 2,
                 driver_status: 1,
                 timing: Some(LapTiming {
@@ -171,6 +178,64 @@ fn delta_waits_for_a_complete_valid_lap_and_compares_equal_distances() {
     assert_eq!(reading.delta_ms, Some(-1_800));
     assert_eq!(reading.sectors_ms, [Some(9_000), Some(9_200), Some(0)]);
     assert_eq!(reading.sector_deltas_ms, [Some(-1_000), Some(-800), None]);
+}
+
+#[test]
+fn custom_track_identity_preserves_repeated_metadata_and_resets_the_lap_reference_on_change() {
+    let mut session = Session::new();
+    session.sample(0, 0.0, 0, [None; 2], false);
+    let mut key = [0; 64];
+    key[..11].copy_from_slice(b"addon/track");
+    let mut track = SwoftyTrack {
+        id: 256,
+        game_id: 250,
+        key,
+    };
+    let metadata = Packet::SwoftyTrack(session.header(200), track);
+    assert!(session.state.apply(metadata, session.now()));
+    assert_eq!(session.finish_lap(30_000, false).reference_ms, Some(30_000));
+    let reading = session.sample(9_500, 100.0, 1, [Some(9_500), None], false);
+    assert_eq!(reading.reference_ms, Some(30_000));
+    let metadata = Packet::SwoftyTrack(session.header(200), track);
+    assert!(session.state.apply(metadata, session.now()));
+    assert_eq!(
+        session.state.snapshot.time_trial(session.now()),
+        Some(reading)
+    );
+    session.rewind();
+    assert_eq!(session.state.snapshot.swofty_track, Some(track));
+    assert_eq!(
+        session
+            .sample(10_000, 100.0, 1, [Some(10_000), None], false)
+            .reference_ms,
+        Some(30_000)
+    );
+    let metadata = Packet::SwoftyTrack(session.header(200), track);
+    assert!(session.state.apply(metadata, session.now()));
+    assert_eq!(
+        session
+            .state
+            .snapshot
+            .time_trial(session.now())
+            .unwrap()
+            .reference_ms,
+        Some(30_000)
+    );
+    track.id = 257;
+    let mut header = session.header(200);
+    header.overall_frame += 1;
+    assert!(
+        session
+            .state
+            .apply(Packet::SwoftyTrack(header, track), session.now())
+    );
+    assert!(session.state.snapshot.time_trial.is_none());
+    assert_eq!(
+        session
+            .sample(10_000, 100.0, 1, [Some(10_000), None], false)
+            .reference_ms,
+        None
+    );
 }
 
 #[test]
@@ -311,6 +376,96 @@ fn unchanged_tt_lap_number_does_not_apply_previous_laps_history_to_a_new_best() 
         session.sample(100, 1.0, 0, [None; 2], false).reference_ms,
         Some(27_000)
     );
+}
+
+#[test]
+fn joining_tt_after_six_laps_keeps_new_best_when_history_catches_up() {
+    for history_at in 0..4 {
+        let mut session = Session::new();
+        session.last_ms = 33_000;
+        let history = LapHistory {
+            completed_laps: 6,
+            best_before_last_ms: Some(33_000),
+            last_lap_ms: Some(33_000),
+        };
+        if history_at == 3 {
+            session.apply(Packet::History(session.header(11), LapHistory::default()));
+        }
+        if history_at == 0 {
+            session.apply(Packet::History(session.header(11), history));
+        }
+        session.sample(0, 0.0, 0, [None; 2], false);
+        if history_at == 1 || history_at == 3 {
+            session.apply(Packet::History(session.header(11), history));
+        }
+        session.sample(10_000, 100.0, 1, [Some(10_000), None], false);
+        session.sample(29_900, 299.0, 2, [Some(10_000); 2], false);
+        session.last_ms = 30_000;
+        assert_eq!(
+            session.sample(0, 0.0, 0, [None; 2], false).reference_ms,
+            Some(30_000)
+        );
+        session.frame += 1;
+        session.apply(Packet::History(session.header(11), history));
+        let reading = session.sample(9_500, 100.0, 1, [Some(9_500), None], false);
+        assert_eq!(
+            (reading.reference_ms, reading.delta_ms),
+            (Some(30_000), Some(-500))
+        );
+        session.apply(Packet::History(
+            session.header(11),
+            LapHistory {
+                completed_laps: 7,
+                last_lap_ms: Some(30_000),
+                ..history
+            },
+        ));
+        assert_eq!(
+            session
+                .sample(19_000, 200.0, 2, [Some(9_500); 2], false)
+                .reference_ms,
+            Some(30_000)
+        );
+    }
+}
+
+#[test]
+fn thirty_tt_laps_keep_the_session_best_through_late_history_and_invalid_laps() {
+    let mut session = Session::new();
+    session.sample(0, 0.0, 0, [None; 2], false);
+    let mut history = LapHistory::default();
+    let mut best = None;
+    for completed in 1..=30 {
+        let total = 30_000 - u32::from(completed / 4) * 300;
+        let sector = total / 3;
+        let invalid = completed % 7 == 0;
+        session.sample(sector, 100.0, 1, [Some(sector), None], invalid);
+        session.sample(2 * sector, 200.0, 2, [Some(sector); 2], false);
+        session.sample(total - 100, 299.0, 2, [Some(sector); 2], false);
+        session.last_ms = total;
+        let previous_best = best;
+        if !invalid {
+            best = Some(best.map_or(total, |old: u32| old.min(total)));
+        }
+        assert_eq!(
+            session.sample(0, 0.0, 0, [None; 2], false).reference_ms,
+            best
+        );
+        session.apply(Packet::History(session.header(11), history));
+        let reading = session.sample(1_000, 5.0, 0, [None; 2], false);
+        assert_eq!(reading.reference_ms, best, "lap {completed}: late history");
+        assert!(reading.delta_ms.is_some(), "lap {completed}: missing delta");
+        history = LapHistory {
+            completed_laps: completed,
+            best_before_last_ms: previous_best,
+            last_lap_ms: (!invalid).then_some(total),
+        };
+        session.apply(Packet::History(session.header(11), history));
+        assert_eq!(
+            session.sample(1_100, 6.0, 0, [None; 2], false).reference_ms,
+            best
+        );
+    }
 }
 
 #[test]

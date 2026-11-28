@@ -1,6 +1,7 @@
 # F1 Halo Telemetry
 
-Overlay Windows nativo per **EA SPORTS F1 25 — 2026 Season Pack**. Rust, Win32,
+Overlay Windows nativo per **EA SPORTS F1 25**, anche con **Swofty Launcher e mod**,
+e per il **2026 Season Pack**. Rust, Win32,
 Direct3D 11, Direct2D, DirectWrite e DirectComposition. Due finestre indipendenti:
 Halo e pneumatici. Nessun browser engine, injection, hook del gioco o lettura
 della memoria di F1 25.
@@ -56,11 +57,12 @@ esatta delle voci può dipendere dalla lingua e dalla versione del gioco.
 | UDP IP Address | `127.0.0.1` |
 | UDP Port | `20777` |
 | UDP Send Rate | `60 Hz` |
-| UDP Format | **`2026`**, non `2025` |
+| UDP Format | **`2025`** per F1 25 / Swofty; **`2026`** per il Season Pack |
 
-Disattivare Demo nell'app e applicare. Entrare in una sessione di guida. Se si
-usava già F1 25 prima del Season Pack, il formato UDP può essere rimasto su 2025:
-va selezionato manualmente 2026. La specifica EA chiarisce che i dati della
+Disattivare Demo nell'app e applicare. Entrare in una sessione di guida.
+L'app riconosce automaticamente il formato 2025 o 2026 da ogni pacchetto;
+per i dati specifici del Season Pack, come l'aerodinamica attiva, selezionare
+2026 nel gioco. La specifica EA chiarisce che i dati della
 propria vettura sono disponibili anche con **Your Telemetry = Restricted**.
 L'app seleziona sempre `m_playerCarIndex`, senza sostituirlo con la vettura osservata.
 
@@ -69,6 +71,31 @@ dell'interfaccia di rete o `0.0.0.0`, e nel gioco l'indirizzo del PC ricevente.
 Le eventuali autorizzazioni di rete di Windows restano sotto il controllo dell'utente.
 
 Fonte: [pagina ufficiale EA e revisioni della specifica](https://forums.ea.com/blog/f1-games-game-info-hub-en/ea-sports%E2%84%A2-f1%C2%AE25-2026-season-pack-udp-specification/12187347).
+
+## Swofty Launcher e F1 25 moddato
+
+Avviare il gioco da Swofty con le mod desiderate e usare le impostazioni UDP
+della tabella sopra, con formato **2025** per il gioco base. Non occorre un
+addon aggiuntivo per collegare l'overlay. La ricezione resta UDP anche quando
+Swofty modifica team, piloti o circuiti; i nomi vengono letti dal pacchetto
+Participants, senza dipendere dagli ID dei piloti originali.
+
+Il pacchetto **Swofty Track (200)** identifica i circuiti aggiunti tramite ID
+stabile e chiave della mod, riportati nel JSON diagnostico (`swofty_track`).
+Senza una mappa curve verificata per il circuito, TURN mostra `--`;
+telemetria, classifica e tempi continuano a funzionare. I riferimenti dei giri
+vengono azzerati quando cambia l'identità del circuito o il formato UDP.
+
+Il formato 2025 non trasmette l'aerodinamica attiva e il limite di recupero
+ERS del formato 2026: i relativi indicatori restano non disponibili. La
+capacità della batteria continua a provenire dai file del gioco individuato,
+anche senza il Season Pack; capacità non determinabile o diversa tra vetture
+non viene sostituita con un valore presunto.
+
+Questa integrazione usa l'uscita UDP del gioco. Il feed di memoria condivisa
+di Swofty è sperimentale, richiede un addon che lo abiliti e non espone tutti
+i dati usati dagli HUD; non è necessario attivarlo. Lasciare **UDP Telemetry On**.
+Fonte: [telemetria e pacchetti Swofty](https://f1.swofty.net/reference/std/telemetry.html).
 
 ## Uso degli HUD
 
@@ -82,7 +109,7 @@ La visibilità durante il gioco è **automatica**: entrambi gli HUD compaiono
 quando la propria vettura è in pista in prove libere, qualifiche (anche Sprint),
 gara. In modalità Time Trial resta visibile solo Halo: il mini HUD pneumatici
 si nasconde automaticamente e torna in modalità Race secondo la visibilità
-salvata. La regola segue anche la scelta manuale del pannello TT/Race.
+salvata. Resta nascosto anche selezionando il pannello Race durante una sessione TT.
 Gli HUD si nascondono nei menu, in pausa, nel garage, in modalità
 spettatore, a fine sessione e quando i dati smettono di arrivare. Non serve
 premere la scorciatoia a ogni cambio menu. Il rilevamento non dipende dalla
@@ -172,15 +199,25 @@ Shift, ali speculari, arco e quadrante centrati: km/h e mph, modalità ERS attua
 OVERTAKE e batteria con percentuale, fasce blu RCH/DPL con residuo per giro, pedali segmentati,
 classifica curva a sinistra e ACTIVE AERO, marce e RPM su righe separate a destra.
 La scritta **RPM** mostra i giri attuali per intero, per esempio **RPM 10000**.
-Il contatore **LAPS giro/totale** segue l'arco a sinistra del quadrante;
-senza dati validi mostra **LAPS --/--**.
+Il contatore **LAP 1**, **LAP 2**, ecc. segue l'arco a sinistra del quadrante
+e mostra solo il giro corrente, con lo stesso font e dimensione di TURN;
+senza dati validi mostra **LAP --**. Non richiede il totale giri.
+Sul lato opposto, in posizione speculare, **TURN 2**, **TURN 3**, ecc. segue
+la posizione sul circuito e mantiene l'ultima curva sui rettilinei.
+Il riferimento è stimato da mappe locali di 24 circuiti standard: dati mancanti,
+box, Madrid e tracciati inversi mostrano **TURN --**. [Dettagli e copertura](docs/TURNS.md).
 Ogni lineetta ACTIVE AERO ha un bordo verde quando è attivo, rosso quando è inattivo.
 La riga sinistra superiore mostra il pilota immediatamente davanti, quella
 inferiore il pilota dietro: posizione, sigla di tre lettere (per esempio
 **NOR**, **LEC**, **VER**) e distacco in secondi, per esempio **1.234s**,
 con una colonna dedicata ai tempi. Tra sigla e distacco, un simbolo
 a doppio anello mostra la gomma montata da ciascun avversario.
-Solo l'ala sinistra cambia automaticamente in **Time Trial**: delta live rispetto
+Quando sei primo, la riga superiore mostra **1**, la sigla del pilota che guidi
+e la sua gomma reale; il distacco resta `--`. I nomi e le gomme degli avversari
+si aggiornano anche all'arrivo dell'evento di sorpasso, senza attendere un nuovo
+pacchetto classifica. I distacchi ricompaiono quando arrivano i tempi associati
+ai nuovi avversari.
+In **Time Trial**, l'ala sinistra mostra delta live rispetto
 al miglior giro valido registrato nella sessione, cronometro del giro, settori
 S1/S2/S3 e stato **VALID / INVALID**. Il riferimento resta fisso durante il giro;
 un giro valido migliore viene usato dal giro successivo. Senza riferimento
@@ -188,11 +225,15 @@ compare **NO VALID REF**; se il miglior tempo è noto ma manca la sua traccia
 completa, compare **NO LAP TRACE** e il delta resta `--`.
 Il rewind conserva i giri validi già registrati e scarta la traccia interrotta
 del giro corrente.
+La cronologia allinea il conteggio dei giri anche entrando in una sessione già
+avviata: gli aggiornamenti in ritardo non eliminano la traccia del nuovo best.
+In TT entrambe le ali hanno il **30% di altezza in più**, mantenendo lunghezza
+uguale e simmetria. Etichette e settori più grandi hanno più spazio tra le righe.
 Nel menu rapido (clic destro su Halo in Edit Mode o sull'icona nell'area di
 notifica), **F1 TV left panel** offre **Automatic (session)**, **Race** e
 **Time Trial**. La scelta manuale vale per la sessione corrente; nuova sessione
-o cambio sorgente ripristinano Automatic. Il pannello piloti gara, quadrante,
-pedali, pannello destro e mini HUD pneumatici mantengono il proprio layout.
+o cambio sorgente ripristinano Automatic. In Race i pannelli mantengono il
+layout originale; quadrante e pedali conservano posizione e dimensioni anche in TT.
 Selezionare il modello e premere
 **Apply and save**, poi regolare posizione e scala in Edit Mode sulla propria
 visuale. [Anteprima e dettagli f1 tv](docs/REPLICA.md).
@@ -355,7 +396,7 @@ Dettagli e comando di verifica: [lettura batteria](docs/BATTERY.md).
 | VETTURA NON ATTIVA | Lap Data indica Invalid o Inactive |
 | PAUSA | Pausa dichiarata nei pacchetti Session / Car Status |
 | ERRORE PORTA UDP | Bind o socket fallito; codice Windows nella diagnostica esportata; retry automatico |
-| FORMATO NON SUPPORTATO | Formato diverso da 2026 o versione diversa da 1 per i pacchetti letti |
+| FORMATO NON SUPPORTATO | Formato diverso da 2025/2026 o versione diversa da 1 per i pacchetti letti |
 
 Telemetria, stato e Aero scadono dopo 500 ms. Usura scade dopo 2 s. Il PDF indica
 10 Hz per Car Damage; un esempio nella FAQ dello stesso PDF riporta ancora 2 Hz.

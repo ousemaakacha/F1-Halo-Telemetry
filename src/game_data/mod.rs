@@ -414,9 +414,12 @@ impl BatteryCatalog {
 
 fn is_game(path: &Path) -> bool {
     path.join("F1_25.exe").is_file()
-        && path
-            .join("2025_asset_groups/f1_2026_vehicle_package/teams/common.erp")
+        && [2025, 2026].into_iter().any(|year| {
+            path.join(format!(
+                "2025_asset_groups/f1_{year}_vehicle_package/teams/common.erp"
+            ))
             .is_file()
+        })
 }
 
 pub fn discover_game() -> Option<PathBuf> {
@@ -571,6 +574,33 @@ mod windows_paths {
             }
             let _ = CloseHandle(snapshot);
             found
+        }
+    }
+}
+
+#[cfg(test)]
+mod installation_tests {
+    use super::*;
+
+    #[test]
+    fn base_f1_25_installation_does_not_require_the_2026_pack() {
+        let root =
+            std::env::temp_dir().join(format!("f1-halo-base-install-{}", std::process::id()));
+        let teams = root.join("2025_asset_groups/f1_2025_vehicle_package/teams");
+        fs::create_dir_all(&teams).unwrap();
+        fs::write(root.join("F1_25.exe"), []).unwrap();
+        assert!(!is_game(&root));
+        fs::write(teams.join("common.erp"), []).unwrap();
+        assert!(is_game(&root));
+        fs::remove_file(teams.join("common.erp")).unwrap();
+        fs::remove_file(root.join("F1_25.exe")).unwrap();
+        for path in [
+            teams,
+            root.join("2025_asset_groups/f1_2025_vehicle_package"),
+            root.join("2025_asset_groups"),
+            root,
+        ] {
+            fs::remove_dir(path).unwrap();
         }
     }
 }
