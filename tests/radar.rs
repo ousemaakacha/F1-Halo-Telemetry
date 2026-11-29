@@ -128,6 +128,11 @@ fn radar_rotates_with_car_and_filters_distance_height_and_inactive_slots() {
         (3.0, 6.0, 90.0)
     );
     assert_eq!(contacts[1].unwrap().forward_m, -20.0);
+    let close = s
+        .radar_contacts(now, Settings::default().radar_radius_m)
+        .unwrap();
+    assert!(close[0].is_some());
+    assert!(close[1].is_none());
     assert!(s.radar_contacts(now, 19.0).unwrap()[1].is_none());
     assert_eq!(car.colour, [35, 190, 151]);
     s.radar_active.as_mut().unwrap().value[0] = false;
@@ -252,7 +257,7 @@ fn old_settings_load_radar_defaults_and_preserve_new_preferences() {
     s.validate().unwrap();
     assert_eq!(s.halo.x, 123);
     assert!(!s.tyres.visible);
-    assert_eq!((s.radar_radius_m, s.radar_volume_percent), (20.0, 15.0));
+    assert_eq!((s.radar_radius_m, s.radar_volume_percent), (10.0, 15.0));
     s.radar.x = -320;
     s.radar.scale = 0.75;
     s.radar_volume_percent = 0.0;

@@ -203,7 +203,7 @@ impl Default for Settings {
                 opacity: 0.65,
                 ..Layout::default()
             },
-            radar_radius_m: 20.0,
+            radar_radius_m: 10.0,
             radar_volume_percent: 15.0,
             tyre_mode: TyreMode::Both,
             temperature_min_c: 85.0,

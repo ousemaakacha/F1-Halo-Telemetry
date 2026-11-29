@@ -190,7 +190,7 @@ I colori mostrano un campione accanto al valore esadecimale.
 La pagina **Radar** abilita un terzo overlay indipendente: la tua vettura resta
 al centro, con il muso sempre verso l'alto. Le altre auto sono disegnate dalle
 coordinate reali del pacchetto UDP **Motion**, anche se doppiate o fuori ordine
-in classifica. Il raggio iniziale è **20 m**, regolabile fra **5 e 50 m**.
+in classifica. Il raggio iniziale è **10 m**, regolabile fra **5 e 50 m**.
 I colori identificano le scuderie note; per team personalizzati si usa il colore
 livrea ricevuto, oppure un colore stabile dello slot se non è disponibile.
 Un anello ambra segnala le auto entro 8 m, rosso entro 4 m.
