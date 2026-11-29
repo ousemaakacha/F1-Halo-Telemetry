@@ -22,6 +22,7 @@ const CYAN: u32 = 0x64ddf5;
 pub enum Page {
     Layout,
     Tyres,
+    Radar,
     Colours,
     Connection,
     Shortcuts,
@@ -29,9 +30,10 @@ pub enum Page {
 }
 
 impl Page {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Layout,
         Self::Tyres,
+        Self::Radar,
         Self::Colours,
         Self::Connection,
         Self::Shortcuts,
@@ -42,6 +44,7 @@ impl Page {
         match self {
             Self::Layout => "Halo & layout",
             Self::Tyres => "Tyres",
+            Self::Radar => "Radar",
             Self::Colours => "Colours",
             Self::Connection => "Connection",
             Self::Shortcuts => "Shortcuts",
@@ -53,6 +56,7 @@ impl Page {
         match self {
             Self::Layout => "Background: 0% transparent, 100% opaque. Text stays sharp.",
             Self::Tyres => "Set the temperature window and wear alerts.",
+            Self::Radar => "Nearby cars around you. Forward is always up.",
             Self::Colours => "Give every telemetry channel its own colour.",
             Self::Connection => "F1 25, Swofty mods and 2026 Season Pack telemetry.",
             Self::Shortcuts => "Keep overlay controls within reach while you drive.",
@@ -309,7 +313,7 @@ impl Theme {
             let selected = nav.is_some_and(|page| page == theme.page.get());
             let primary = id == APPLY || selected;
             let checked = SendMessageW(hwnd, BM_GETCHECK, None, None).0 == 1;
-            let toggle = matches!(id, DEMO | HALO | TYRES | REAR_VIEW | SIDE_VIEW);
+            let toggle = matches!(id, DEMO | HALO | TYRES | RADAR | REAR_VIEW | SIDE_VIEW);
             let state = SendMessageW(hwnd, BM_GETSTATE, None, None).0;
             let pressed = state & 4 != 0;
             let hover = theme.hot.get() == Some(hwnd);
@@ -531,6 +535,23 @@ impl Theme {
                 DT_WORDBREAK,
             );
             match page {
+                Page::Radar => {
+                    let checked =
+                        GetDlgItem(Some(hwnd), RADAR as i32)
+                            .ok()
+                            .is_some_and(|control| {
+                                SendMessageW(control, BM_GETCHECK, None, None).0 == 1
+                            });
+                    p.round(
+                        (244, 196, 300, 238),
+                        CARD,
+                        if checked { CYAN } else { LINE },
+                        16,
+                    );
+                    p.card((564, 196, 300, 238), "Proximity & audio");
+                    p.card((244, 454, 620, 174), "Driving with the radar");
+                    p.text("Team colours identify cars. Rings mark close proximity.\nA soft chime warns within 8 m, then again when very close.\nVolume 0 mutes the chime. Edit Mode is silent.\nUse Apply and save to keep your changes.", (264, 504, 580, 104), 0, MUTED, DT_WORDBREAK);
+                }
                 Page::Layout => {
                     for (x, id) in [(244, HALO), (564, TYRES)] {
                         let checked =
@@ -817,6 +838,12 @@ impl Painter<'_> {
                 self.round((16, 12, 8, 24), colour, colour, 5);
                 self.round((29, 12, 8, 24), colour, colour, 5);
             }
+            Page::Radar => {
+                self.round((14, 12, 24, 24), SIDE, colour, 24);
+                self.line(26, 13, 26, 35, colour);
+                self.line(15, 24, 37, 24, colour);
+                self.round((29, 16, 4, 4), colour, colour, 4);
+            }
             Page::Colours => {
                 for (x, y) in [(17, 14), (27, 14), (22, 25)] {
                     self.round((x, y, 8, 8), colour, colour, 8);
@@ -1073,7 +1100,7 @@ pub unsafe extern "system" fn control_proc(
             let _ = InvalidateRect(Some(hwnd), None, false);
             // Native checkboxes keep keyboard/accessibility behaviour; finish their custom paint now.
             let _ = UpdateWindow(hwnd);
-            if matches!(id, HALO | TYRES)
+            if matches!(id, HALO | TYRES | RADAR)
                 && checked != (SendMessageW(hwnd, BM_GETCHECK, None, None).0 == 1)
             {
                 let _ = InvalidateRect(Some(parent), None, false);

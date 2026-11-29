@@ -149,11 +149,7 @@ impl Overlay {
     }
 
     pub fn new(index: usize, layout: Layout) -> Result<Self> {
-        let base = if index == 0 {
-            (hud::halo::WIDTH, hud::halo::HEIGHT)
-        } else {
-            (hud::tyres::WIDTH, hud::tyres::HEIGHT)
-        };
+        let base = hud::dimensions(index);
         let dpi = monitor_dpi(POINT {
             x: layout.x,
             y: layout.y,
@@ -165,10 +161,10 @@ impl Overlay {
             drag: Cell::new(None),
             base,
         });
-        let title = if index == 0 {
-            w!("F1 Halo Telemetry — Halo")
-        } else {
-            w!("F1 Halo Telemetry — Tyres")
+        let title = match index {
+            0 => w!("F1 Halo Telemetry — Halo"),
+            1 => w!("F1 Halo Telemetry — Tyres"),
+            _ => w!("F1 Halo Telemetry — Radar"),
         };
         let hwnd = unsafe {
             CreateWindowExW(

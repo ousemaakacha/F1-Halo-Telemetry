@@ -166,6 +166,9 @@ pub struct Settings {
     pub hide_halo_rear_view: bool,
     pub hide_halo_side_view: bool,
     pub tyres: Layout,
+    pub radar: Layout,
+    pub radar_radius_m: f32,
+    pub radar_volume_percent: f32,
     pub tyre_mode: TyreMode,
     pub temperature_min_c: f32,
     pub temperature_max_c: f32,
@@ -194,6 +197,14 @@ impl Default for Settings {
                 y: 600,
                 ..Layout::default()
             },
+            radar: Layout {
+                x: 45,
+                y: 220,
+                opacity: 0.65,
+                ..Layout::default()
+            },
+            radar_radius_m: 20.0,
+            radar_volume_percent: 15.0,
             tyre_mode: TyreMode::Both,
             temperature_min_c: 85.0,
             temperature_max_c: 105.0,
@@ -250,11 +261,12 @@ impl Settings {
         visible: bool,
         rear_view: bool,
         time_trial: bool,
-    ) -> [Layout; 2] {
+    ) -> [Layout; 3] {
         let rear_view = rear_view && (self.hide_halo_rear_view || self.hide_halo_side_view);
         [
             self.halo.with_global_visibility(visible && !rear_view),
             self.tyres.with_global_visibility(visible && !time_trial),
+            self.radar.with_global_visibility(visible),
         ]
     }
 
@@ -287,13 +299,21 @@ impl Settings {
         {
             return Err("The selected Halo profile does not exist.".into());
         }
-        for layout in [self.halo, self.tyres] {
+        for layout in [self.halo, self.tyres, self.radar] {
             if !layout.scale.is_finite() || !(0.35..=3.0).contains(&layout.scale) {
                 return Err("HUD scale: range 0.35–3.00".into());
             }
             if !layout.opacity.is_finite() || !(0.0..=1.0).contains(&layout.opacity) {
                 return Err("HUD background opacity: range 0–100%".into());
             }
+        }
+        if !self.radar_radius_m.is_finite() || !(5.0..=50.0).contains(&self.radar_radius_m) {
+            return Err("Radar radius: range 5–50 metres".into());
+        }
+        if !self.radar_volume_percent.is_finite()
+            || !(0.0..=100.0).contains(&self.radar_volume_percent)
+        {
+            return Err("Radar volume: range 0–100% (0 = muted)".into());
         }
         if !self.temperature_min_c.is_finite()
             || !self.temperature_max_c.is_finite()

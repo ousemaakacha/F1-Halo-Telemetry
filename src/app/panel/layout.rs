@@ -36,7 +36,8 @@ impl ResponsiveLayout {
         let header_height = if compact_nav && width < 600 { 144 } else { 86 };
         let nav_columns = if width >= 520 { 3 } else { 2 };
         let page_top = if compact_nav {
-            header_height + 20 + (6 / nav_columns) * 54 - 8 + 28
+            header_height + 20 + ((Page::ALL.len() as i32 + nav_columns - 1) / nav_columns) * 54 - 8
+                + 28
         } else {
             114
         };
@@ -44,6 +45,7 @@ impl ResponsiveLayout {
         let extra = if single_column {
             match page {
                 Page::Layout => 348,
+                Page::Radar => 256,
                 Page::Tyres => 328,
                 Page::Colours => 438,
                 Page::Connection => 86,
@@ -198,7 +200,8 @@ impl ResponsiveLayout {
             };
         }
         if x < 216 {
-            if x == 16 && (148..=418).contains(&y) && self.compact_nav {
+            if x == 16 && (148..148 + Page::ALL.len() as i32 * 54).contains(&y) && self.compact_nav
+            {
                 let index = (y - 148) / 54;
                 let cell = (self.main_width - (self.nav_columns - 1) * 8) / self.nav_columns;
                 return (
@@ -313,6 +316,30 @@ impl ResponsiveLayout {
             return self.main(bounds);
         }
         match self.page {
+            Page::Radar => {
+                if y < 454 {
+                    let right = x >= 564;
+                    self.card_column(
+                        bounds,
+                        if right { 564 } else { 244 },
+                        if right { 256 } else { 0 },
+                    )
+                } else {
+                    let mapped = self.main(bounds);
+                    (
+                        mapped.0,
+                        mapped.1 + 256,
+                        mapped.2,
+                        if y == 504 {
+                            160
+                        } else if y == 454 {
+                            230
+                        } else {
+                            mapped.3
+                        },
+                    )
+                }
+            }
             Page::Layout => {
                 if y < 454 {
                     let right = x >= 564;
@@ -530,6 +557,11 @@ mod tests {
 
     fn cards(page: Page) -> Vec<Bounds> {
         match page {
+            Page::Radar => vec![
+                (244, 196, 300, 238),
+                (564, 196, 300, 238),
+                (244, 454, 620, 174),
+            ],
             Page::Layout => vec![
                 (244, 196, 300, 238),
                 (564, 196, 300, 238),

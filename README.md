@@ -2,8 +2,8 @@
 
 Overlay Windows nativo per **EA SPORTS F1 25**, anche con **Swofty Launcher e mod**,
 e per il **2026 Season Pack**. Rust, Win32,
-Direct3D 11, Direct2D, DirectWrite e DirectComposition. Due finestre indipendenti:
-Halo e pneumatici. Nessun browser engine, injection, hook del gioco o lettura
+Direct3D 11, Direct2D, DirectWrite e DirectComposition. Tre finestre indipendenti:
+Halo, pneumatici e radar. Nessun browser engine, injection, hook del gioco o lettura
 della memoria di F1 25.
 
 ## Download rapido
@@ -38,7 +38,7 @@ Se si è estratto il pacchetto portabile, l'eseguibile si trova accanto a questo
 È consentita una sola istanza per sessione Windows: un nuovo avvio richiama il
 pannello esistente senza duplicare gli overlay.
 L'applicazione ascolta UDP su `127.0.0.1:20777` e mostra uno stato di attesa finché
-non riceve dati validi. La casella **Demo (simulated data)**, seguita da **Apply and save**, permette di provare entrambi gli HUD senza il gioco.
+non riceve dati validi. La casella **Demo (simulated data)**, seguita da **Apply and save**, permette di provare tutti e tre gli HUD senza il gioco.
 
 La Demo è esplicita: ogni HUD Halo riporta **DEMO · SIMULATED DATA**. La Demo non
 si attiva automaticamente quando manca la connessione e non viene salvata come
@@ -103,11 +103,11 @@ Fonte: [telemetria e pacchetti Swofty](https://f1.swofty.net/reference/std/telem
 nel pannello. Se è già occupata, il pannello segnala il problema e mantiene la
 combinazione precedente quando possibile.
 
-**Ctrl + Shift + O** mostra o nasconde entrambi gli HUD, anche durante il gioco.
+**Ctrl + Shift + O** mostra o nasconde tutti gli HUD, anche durante il gioco.
 La scorciatoia è modificabile nel pannello e disponibile anche nel menu rapido.
-La visibilità durante il gioco è **automatica**: entrambi gli HUD compaiono
+La visibilità durante il gioco è **automatica**: gli HUD compaiono
 quando la propria vettura è in pista in prove libere, qualifiche (anche Sprint),
-gara. In modalità Time Trial resta visibile solo Halo: il mini HUD pneumatici
+gara. In modalità Time Trial restano disponibili Halo e radar: il mini HUD pneumatici
 si nasconde automaticamente e torna in modalità Race secondo la visibilità
 salvata. Resta nascosto anche selezionando il pannello Race durante una sessione TT.
 Gli HUD si nascondono nei menu, in pausa, nel garage, in modalità
@@ -123,7 +123,7 @@ alla riapertura dell'app la visibilità globale riparte attiva. Quando gli HUD
 sono nascosti la ricezione continua, mentre il rendering si arresta.
 
 Anche **due pressioni entro 400 ms**, con rilascio fra le pressioni,
-mostrano o nascondono entrambi gli HUD: **View / Back** su Xbox,
+mostrano o nascondono tutti gli HUD: **View / Back** su Xbox,
 **Share** su DualShock 4 e **clic fisico sulla metà sinistra del touchpad** su
 DualSense PS5. Il dito deve trovarsi a sinistra quando inizi ciascun clic;
 sfiorare il touchpad o spostare il dito tenendo premuto non ripete il comando.
@@ -178,12 +178,45 @@ subito sul layout. **Default settings** carica i valori nel pannello e richiede
 poi Applica. Telemetria e ricezione continuano durante la modifica.
 
 Il pannello **Software settings** usa una palette blu scuro e ciano, con le
-categorie **Halo & layout**, **Tyres**, **Colours**, **Connection**, **Shortcuts**
+categorie **Halo & layout**, **Tyres**, **Radar**, **Colours**, **Connection**, **Shortcuts**
 e **Diagnostics** nella barra laterale. I comandi rapidi, la sorgente Demo, il
 frame rate e lo stato della sessione restano a destra nelle finestre ampie e
 passano sotto le impostazioni nei formati più stretti. Cambiare categoria conserva
 le modifiche non ancora applicate; **Apply and save** salva tutti i campi.
 I colori mostrano un campione accanto al valore esadecimale.
+
+## Radar di prossimità
+
+La pagina **Radar** abilita un terzo overlay indipendente: la tua vettura resta
+al centro, con il muso sempre verso l'alto. Le altre auto sono disegnate dalle
+coordinate reali del pacchetto UDP **Motion**, anche se doppiate o fuori ordine
+in classifica. Il raggio iniziale è **20 m**, regolabile fra **5 e 50 m**.
+I colori identificano le scuderie note; per team personalizzati si usa il colore
+livrea ricevuto, oppure un colore stabile dello slot se non è disponibile.
+Un anello ambra segnala le auto entro 8 m, rosso entro 4 m.
+
+**Volume %** parte da **15%**; **0** disattiva l'audio del radar. Un breve tono
+sfumato segnala l'ingresso entro 8 m e l'avvicinamento entro 4 m, con almeno
+2 secondi fra gli avvisi e isteresi per evitare ripetizioni sul confine.
+Con raggio inferiore a 8 m le soglie audio diventano il raggio e la sua metà.
+Il suono viene riprodotto su un thread dedicato e non cambia il volume del gioco
+o di Windows. Edit Mode, radar nascosto e dati non validi disattivano gli avvisi.
+
+Posizione X/Y, **Scale**, **Background %**, raggio, volume e visibilità si salvano
+con **Apply and save**. In Edit Mode il radar si trascina e ridimensiona come
+Halo e pneumatici; rotella per la scala, Shift + rotella per il fondo.
+In Race Mode resta topmost e click-through. Le impostazioni precedenti restano
+compatibili. La Demo include due auto in movimento e indica i dati simulati.
+
+Motion e lo stato delle altre auto scadono dopo 500 ms: in mancanza dei dati
+il radar mostra **WAITING FOR MOTION**, senza conservare contatti precedenti.
+Pausa, menu, spettatore e cambio sessione seguono la visibilità automatica degli
+HUD. Le vetture in garage/inattive e quelle su un altro livello del circuito
+(dislivello maggiore di 5 m) vengono escluse. Non vengono generati contatti dai
+distacchi in classifica o dai ghost del Time Trial. È richiesto l'invio Motion
+standard del gioco; nessuna seconda porta UDP o modifica al gioco.
+
+## Trasparenza degli overlay
 
 In **Halo & layout**, ciascun overlay ha il campo **Background %**: puoi impostare
 Halo e Tyres separatamente dallo **0% al 100%**. Il controllo modifica soltanto
@@ -469,7 +502,7 @@ Per un test manuale del passaggio dei clic tra processi:
 .\target\release\examples\input_probe.exe
 ```
 
-In Race Mode fare clic sui pixel visibili di entrambi gli HUD: il titolo della
+In Race Mode fare clic sui pixel visibili degli HUD: il titolo della
 finestra probe deve aumentare il contatore e il focus deve restare alla probe.
 
 Il generatore UDP esterno è uno strumento di test esplicito:

@@ -2,6 +2,19 @@
 
 ## Separazione del lavoro
 
+Il radar è il terzo overlay Win32/Direct2D e condivide dispositivi, timer,
+Edit Mode e persistenza degli altri HUD. `hud::dimensions` fornisce il canvas
+di ciascuna finestra. La pagina Radar usa gli stessi controlli del pannello;
+la navigazione responsive calcola le righe dal numero effettivo di pagine.
+
+`telemetry::radar` proietta Motion nello spazio locale del giocatore, filtra
+gli slot tramite Lap Data e restituisce contatti solo con dati recenti e guida
+attiva. Un tracker di prossimità con isteresi e cooldown genera richieste
+audio; `audio::RadarAudio` le invia su un canale limitato a un worker WinMM.
+La sintesi PCM include volume e inviluppo: nessuna modifica al mixer globale.
+Quando i dati mancano, l'overlay è nascosto o si entra in Edit, la coda non
+riproduce nuovi avvisi. Il suono già iniziato dura al massimo 100 ms.
+
 `telemetry/protocol` legge buffer binari senza Windows o renderer. `telemetry/state`
 gestisce sequenza, sessioni e timestamp separati. `udp` riceve su un thread
 dedicato con buffer fisso da 65535 byte, timeout socket e retry del bind.

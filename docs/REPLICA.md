@@ -131,8 +131,8 @@ anche il confronto con lo stesso settore del riferimento. Verde indica un
 vantaggio, rosso un ritardo o un giro invalidato. Un giro invalidato continua
 a mostrare il cronometro e il delta rispetto al riferimento valido.
 
-In modalità TT il mini HUD pneumatici si nasconde automaticamente, lasciando
-solo Halo. La regola segue il tipo di sessione e la forzatura manuale TT:
+In modalità TT il mini HUD pneumatici si nasconde automaticamente; Halo e il
+radar, se abilitato, restano disponibili. La regola segue il tipo di sessione e la forzatura manuale TT:
 selezionare il pannello Race durante una sessione TT mantiene nascoste le gomme.
 Tornando a una sessione Race, il mini HUD riprende la visibilità salvata;
 la sua preferenza non viene modificata dal cambio di modalità.

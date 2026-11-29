@@ -2,6 +2,7 @@ mod instance;
 mod panel;
 
 use crate::{
+    audio::RadarAudio,
     diagnostics::{Diagnostics, EventLog},
     graphics::{Graphics, Surface},
     hud::{self, halo::Halo},
@@ -12,7 +13,7 @@ use crate::{
     },
     overlay::{self, Action, FrameTimer, Overlay, Wake},
     settings::{self, FpsLimit, Settings},
-    telemetry::{Snapshot, protocol::PACKET_SLOTS},
+    telemetry::{Snapshot, protocol::PACKET_SLOTS, radar::ProximityAlert},
     udp::Receiver,
 };
 use std::{
@@ -132,9 +133,17 @@ pub fn run(options: Options) -> Result<(), String> {
                 .with_global_visibility(options.demo || options.edit),
         )
         .map_err(|e| e.to_string())?,
+        Overlay::new(
+            2,
+            settings
+                .radar
+                .with_global_visibility(options.demo || options.edit),
+        )
+        .map_err(|e| e.to_string())?,
     ];
     settings.halo = overlays[0].layout(settings.halo);
     settings.tyres = overlays[1].layout(settings.tyres);
+    settings.radar = overlays[2].layout(settings.radar);
     let wake = Wake::new().map_err(|e| e.to_string())?;
     let worker_wake = wake.clone();
     let receiver = Receiver::start(&settings, options.demo, move || worker_wake.set())?;
@@ -143,7 +152,10 @@ pub fn run(options: Options) -> Result<(), String> {
         panel,
         overlays,
         graphics: None,
-        surfaces: [None, None],
+        surfaces: [None, None, None],
+        radar_audio: RadarAudio::new()?,
+        radar_alert: ProximityAlert::default(),
+        radar_identity: None,
         halo: None,
         tyres: None,
         settings,
@@ -236,14 +248,19 @@ fn default_layout(settings: &mut Settings) {
     settings.halo.y = work.bottom - (hud::halo::HEIGHT * dpi) as i32 - (36.0 * dpi) as i32;
     settings.tyres.x = work.left + (28.0 * dpi) as i32;
     settings.tyres.y = work.bottom - (hud::tyres::HEIGHT * dpi) as i32 - (36.0 * dpi) as i32;
+    settings.radar.x = work.right - (hud::radar::WIDTH * dpi) as i32 - (28.0 * dpi) as i32;
+    settings.radar.y = work.bottom - (hud::radar::HEIGHT * dpi) as i32 - (36.0 * dpi) as i32;
 }
 
 struct App {
     panel: panel::Panel,
-    overlays: [Overlay; 2],
+    overlays: [Overlay; 3],
     // Surfaces are explicitly released before replacing their shared device.
     graphics: Option<Graphics>,
-    surfaces: [Option<Surface>; 2],
+    surfaces: [Option<Surface>; 3],
+    radar_audio: RadarAudio,
+    radar_alert: ProximityAlert,
+    radar_identity: Option<(u64, u64, u64, u64)>,
     halo: Option<Halo>,
     tyres: Option<hud::tyres::Tyres>,
     settings: Settings,
@@ -285,7 +302,7 @@ struct App {
 
 impl App {
     fn create_graphics(&mut self) -> Result<(), String> {
-        self.surfaces = [None, None];
+        self.surfaces = [None, None, None];
         self.halo = None;
         self.tyres = None;
         self.graphics = None;
@@ -367,6 +384,7 @@ impl App {
             }
             let poll_controller = self.update_controller(now);
             self.update_session_visibility(now)?;
+            self.update_radar_audio(now);
             if self.graphics.is_none() && now >= self.graphics_retry {
                 match self.create_graphics() {
                     Ok(()) => {
@@ -392,7 +410,7 @@ impl App {
                         self.diagnostics.presentation_failures += 1;
                         self.graphics_error = Some(error);
                         self.log_event("graphics_error");
-                        self.surfaces = [None, None];
+                        self.surfaces = [None, None, None];
                         self.halo = None;
                         self.tyres = None;
                         self.graphics = None;
@@ -441,6 +459,18 @@ impl App {
                 deadline = deadline.min(self.start + duration);
             }
             for (received, ttl) in [
+                (
+                    self.snapshot.motion.map(|v| v.received),
+                    crate::telemetry::state::FAST_TTL,
+                ),
+                (
+                    self.snapshot.radar_active.map(|v| v.received),
+                    crate::telemetry::state::FAST_TTL,
+                ),
+                (
+                    self.snapshot.driver_names.map(|v| v.received),
+                    crate::telemetry::state::PARTICIPANTS_TTL,
+                ),
                 (
                     self.snapshot.telemetry.map(|v| v.received),
                     crate::telemetry::state::FAST_TTL,
@@ -517,11 +547,7 @@ impl App {
             let (width, height) = self.overlays[index].size();
             let surface = self.surfaces[index].as_mut().unwrap();
             surface.resize(width, height).map_err(|e| e.to_string())?;
-            let (base_width, base_height) = if index == 0 {
-                (hud::halo::WIDTH, hud::halo::HEIGHT)
-            } else {
-                (hud::tyres::WIDTH, hud::tyres::HEIGHT)
-            };
+            let (base_width, base_height) = hud::dimensions(index);
             let painter = surface
                 .begin(base_width, base_height)
                 .map_err(|e| e.to_string())?;
@@ -534,7 +560,7 @@ impl App {
                     self.f1_tv_panel.mode(&self.snapshot),
                     now,
                 );
-            } else {
+            } else if index == 1 {
                 self.tyres.as_ref().unwrap().draw(
                     &painter,
                     &self.snapshot,
@@ -542,6 +568,8 @@ impl App {
                     self.edit,
                     now,
                 );
+            } else {
+                hud::radar::draw(&painter, &self.snapshot, &self.settings, self.edit, now);
             }
             surface.present().map_err(|e| e.to_string())?;
         }
@@ -561,6 +589,40 @@ impl App {
 
     fn huds_visible(&self) -> bool {
         self.overlays_visible && (self.edit || self.demo || self.session_active)
+    }
+
+    fn update_radar_audio(&mut self, now: Instant) {
+        let identity = (
+            self.snapshot.source_epoch,
+            self.snapshot.session_generation,
+            self.snapshot.counters.flashbacks,
+            self.snapshot.counters.restarts,
+        );
+        if self.radar_identity != Some(identity) {
+            self.radar_alert = ProximityAlert::default();
+            self.radar_identity = Some(identity);
+        }
+        let enabled = !self.edit
+            && self.huds_visible()
+            && self.settings.radar.visible
+            && self.settings.radar_volume_percent > 0.0;
+        let contacts = if enabled {
+            self.snapshot
+                .radar_contacts(now, self.settings.radar_radius_m)
+        } else {
+            None
+        };
+        self.radar_audio.volume(if contacts.is_some() {
+            self.settings.radar_volume_percent
+        } else {
+            0.0
+        });
+        if self
+            .radar_alert
+            .update(contacts.as_ref(), self.settings.radar_radius_m, now)
+        {
+            self.radar_audio.play();
+        }
     }
 
     fn update_session_visibility(&mut self, now: Instant) -> Result<(), String> {
@@ -640,6 +702,7 @@ impl App {
     fn set_overlays_visible(&mut self, visible: bool) -> Result<(), String> {
         self.settings.halo = self.overlays[0].layout(self.settings.halo);
         self.settings.tyres = self.overlays[1].layout(self.settings.tyres);
+        self.settings.radar = self.overlays[2].layout(self.settings.radar);
         let previous = self.overlays_visible;
         self.overlays_visible = visible;
         if let Err(error) = self.apply_layouts() {
@@ -724,10 +787,12 @@ impl App {
     fn sync_layout(&mut self) -> Result<(), String> {
         self.settings.halo = self.overlays[0].layout(self.settings.halo);
         self.settings.tyres = self.overlays[1].layout(self.settings.tyres);
+        self.settings.radar = self.overlays[2].layout(self.settings.radar);
         self.monitor_hz = overlay::monitor_refresh(self.overlays[0].hwnd);
         self.apply_layouts()?;
         self.settings.halo = self.overlays[0].layout(self.settings.halo);
         self.settings.tyres = self.overlays[1].layout(self.settings.tyres);
+        self.settings.radar = self.overlays[2].layout(self.settings.radar);
         self.panel.populate_layout(&self.settings);
         self.settings.save(&self.config)?;
         self.dirty = true;
@@ -747,6 +812,7 @@ impl App {
         let old_layouts = [
             self.overlays[0].layout(self.settings.halo),
             self.overlays[1].layout(self.settings.tyres),
+            self.overlays[2].layout(self.settings.radar),
         ];
         let rear_hidden = self.rear_hidden
             && (s.hide_halo_rear_view, s.hide_halo_side_view)
@@ -768,6 +834,7 @@ impl App {
                 }
                 s.halo = self.overlays[0].layout(s.halo);
                 s.tyres = self.overlays[1].layout(s.tyres);
+                s.radar = self.overlays[2].layout(s.radar);
                 s.save(&self.config)?;
                 if source_changed {
                     if let Err(error) = self.receiver.source(&s, demo) {
@@ -794,6 +861,7 @@ impl App {
         }
         self.rear_hidden = rear_hidden;
         self.settings = s;
+        self.radar_alert = ProximityAlert::default();
         self.demo = demo;
         if source_changed {
             self.snapshot = Snapshot::default();
@@ -907,10 +975,10 @@ impl App {
                 self.sync_layout()?;
             }
             Action::Wheel(index, delta, opacity) => {
-                let layout = if index == 0 {
-                    &mut self.settings.halo
-                } else {
-                    &mut self.settings.tyres
+                let layout = match index {
+                    0 => &mut self.settings.halo,
+                    1 => &mut self.settings.tyres,
+                    _ => &mut self.settings.radar,
                 };
                 if opacity {
                     layout.opacity = (layout.opacity + delta as f32 / 120.0 * 0.05).clamp(0.0, 1.0);
@@ -948,12 +1016,18 @@ impl App {
                     }
                 }
                 panel::LAYOUT => {
-                    let (halo_visible, tyres_visible) =
-                        (self.settings.halo.visible, self.settings.tyres.visible);
-                    self.settings.halo = Default::default();
-                    self.settings.tyres = Default::default();
+                    let (halo_visible, tyres_visible, radar_visible) = (
+                        self.settings.halo.visible,
+                        self.settings.tyres.visible,
+                        self.settings.radar.visible,
+                    );
+                    let defaults = Settings::default();
+                    self.settings.halo = defaults.halo;
+                    self.settings.tyres = defaults.tyres;
+                    self.settings.radar = defaults.radar;
                     self.settings.halo.visible = halo_visible;
                     self.settings.tyres.visible = tyres_visible;
+                    self.settings.radar.visible = radar_visible;
                     default_layout(&mut self.settings);
                     self.apply_layouts()?;
                     self.sync_layout()?;
@@ -980,12 +1054,11 @@ impl App {
                 }
                 panel::EXIT => self.quit = true,
                 panel::CYCLE => self.cycle_tyres()?,
-                panel::TOGGLE_HALO | panel::TOGGLE_TYRES => {
-                    let index = usize::from(command == panel::TOGGLE_TYRES);
-                    let layout = if index == 0 {
-                        &mut self.settings.halo
-                    } else {
-                        &mut self.settings.tyres
+                panel::TOGGLE_HALO | panel::TOGGLE_TYRES | panel::TOGGLE_RADAR => {
+                    let layout = match command {
+                        panel::TOGGLE_HALO => &mut self.settings.halo,
+                        panel::TOGGLE_TYRES => &mut self.settings.tyres,
+                        _ => &mut self.settings.radar,
                     };
                     layout.visible = !layout.visible;
                     self.apply_layouts()?;
@@ -1122,6 +1195,7 @@ impl App {
             "session_count": self.snapshot.counters.sessions,
             "flashbacks": self.snapshot.counters.flashbacks,
             "socket_error": self.snapshot.socket_error,
+            "radar_audio_failed": self.radar_audio.failed(),
             "graphics_error": self.graphics_error,
             "presentation_failures": self.diagnostics.presentation_failures,
             "device_recreations": self.diagnostics.device_recreations,
@@ -1158,7 +1232,7 @@ impl App {
                 "last_lap_ms": h.value.last_lap_ms,
                 "best_before_last_ms": h.value.best_before_last_ms,
             })),
-            "background_opacity": { "halo": self.settings.halo.opacity, "tyres": self.settings.tyres.opacity },
+            "background_opacity": { "halo": self.settings.halo.opacity, "tyres": self.settings.tyres.opacity, "radar": self.settings.radar.opacity },
             "straight_mode": self.snapshot.aero.map(|a| serde_json::json!({
                 "active": a.value.straight, "available": a.value.available,
                 "activation_distance_m": a.value.activation_distance_m,
@@ -1190,6 +1264,12 @@ impl App {
                     "transparent_style": style & WS_EX_TRANSPARENT.0 != 0,
                     "topmost": style & WS_EX_TOPMOST.0 != 0, "visible": unsafe { IsWindowVisible(o.hwnd) }.as_bool(), "width": r.right-r.left, "height": r.bottom-r.top })
             }).collect::<Vec<_>>(),
+        });
+        report["radar"] = serde_json::json!({
+            "motion_age_ms": self.snapshot.motion.map(|m| now.saturating_duration_since(m.received).as_millis()),
+            "range_m": self.settings.radar_radius_m, "volume_percent": self.settings.radar_volume_percent,
+            "contacts": self.snapshot.radar_contacts(now, self.settings.radar_radius_m).map(|cars| cars.iter().flatten().count()),
+            "audio_failed": self.radar_audio.failed()
         });
         report["side_view_enabled"] = self.settings.hide_halo_side_view.into();
         report["current_turn"] = serde_json::json!(self.snapshot.current_turn(now));

@@ -198,6 +198,8 @@ fn receive_loop(
                 let changed = match parse(&buffer[..size]) {
                     Ok(packet) => state.apply(packet, received),
                     Err(ParseError::Format(_) | ParseError::Version(_)) => {
+                        state.snapshot.motion = None;
+                        state.snapshot.radar_active = None;
                         state.snapshot.counters.unsupported += 1;
                         state.snapshot.source = Connection::Unsupported;
                         state.invalidate_time_trial();
@@ -211,11 +213,18 @@ fn receive_loop(
                     Err(_) => {
                         state.snapshot.counters.malformed += 1;
                         if size > 6 && buffer[6] == 2 {
+                            state.snapshot.radar_active = None;
                             state.invalidate_time_trial();
                             state.invalidate_race_gaps();
                             state.snapshot.lap_distance_m = None;
                         }
                         if size > 6 {
+                            if buffer[6] == 0 {
+                                state.snapshot.motion = None;
+                            }
+                            if buffer[6] == 4 {
+                                state.snapshot.driver_names = None;
+                            }
                             state.invalidate_race_alerts(buffer[6]);
                         }
                         true

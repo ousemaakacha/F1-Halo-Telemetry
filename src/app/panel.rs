@@ -48,6 +48,9 @@ pub const REAR_VIEW: u16 = 145;
 pub const HALO_PROFILE: u16 = 146;
 pub const SIDE_VIEW: u16 = 147;
 pub const COLOUR: u16 = 150;
+pub const RADAR: u16 = 160;
+pub const RADAR_RADIUS: u16 = 165;
+pub const RADAR_VOLUME: u16 = 166;
 pub const APPLY: u16 = 201;
 pub const EDIT: u16 = 202;
 pub const LAYOUT: u16 = 203;
@@ -65,6 +68,7 @@ pub const LOAD_PROFILE: u16 = 214;
 pub const F1_TV_AUTO: u16 = 215;
 pub const F1_TV_RACE: u16 = 216;
 pub const F1_TV_TT: u16 = 217;
+pub const TOGGLE_RADAR: u16 = 218;
 const DIAGNOSTICS: u16 = 300;
 const RESULT: u16 = 301;
 const CONNECTION_STATUS: u16 = 302;
@@ -454,12 +458,28 @@ impl Panel {
         )?;
         self.edit(HOTKEY, 264, 291, 580)?;
         self.label(
-            "Show/hide both HUDs: double-press View, Share or PS5 left touchpad.",
+            "Show/hide all HUDs: double-press View, Share or PS5 left touchpad.",
             264,
             437,
             580,
         )?;
         self.edit(VISIBILITY_HOTKEY, 264, 477, 580)?;
+
+        self.building_page = Some(Page::Radar);
+        self.button("Show radar", RADAR, 264, 213, 260, true)?;
+        for (label, offset, dx, y) in [
+            ("Position X", 1, 0, 266),
+            ("Position Y", 2, 138, 266),
+            ("Scale", 3, 0, 350),
+            ("Background %", 4, 138, 350),
+        ] {
+            self.label(label, 264 + dx, y, 122)?;
+            self.edit(RADAR + offset, 264 + dx, y + 24, 122)?;
+        }
+        self.label("Range (5–50 m)", 584, 266, 260)?;
+        self.edit(RADAR_RADIUS, 584, 290, 260)?;
+        self.label("Volume % (0 = mute)", 584, 350, 260)?;
+        self.edit(RADAR_VOLUME, 584, 374, 260)?;
 
         self.building_page = Some(Page::Diagnostics);
         self.control(
@@ -576,7 +596,7 @@ impl Panel {
                 None,
             );
             let _ = InvalidateRect(Some(self.controls[&id]), None, false);
-            if matches!(id, HALO | TYRES) {
+            if matches!(id, HALO | TYRES | RADAR) {
                 let _ = InvalidateRect(Some(self.hwnd), None, false);
             }
         }
@@ -621,6 +641,8 @@ impl Panel {
             (TEMP_MAX, s.temperature_max_c),
             (WEAR_WARN, s.wear_warning_percent),
             (WEAR_CRIT, s.wear_critical_percent),
+            (RADAR_RADIUS, s.radar_radius_m),
+            (RADAR_VOLUME, s.radar_volume_percent),
         ] {
             self.set(id, &value.to_string());
         }
@@ -653,7 +675,7 @@ impl Panel {
     }
 
     pub fn populate_layout(&self, s: &Settings) {
-        for (base, layout) in [(HALO, s.halo), (TYRES, s.tyres)] {
+        for (base, layout) in [(HALO, s.halo), (TYRES, s.tyres), (RADAR, s.radar)] {
             self.populate_one_layout(base, layout);
         }
     }
@@ -734,7 +756,11 @@ impl Panel {
             .trim()
             .parse()
             .map_err(|_| "Invalid UDP port")?;
-        for (base, layout) in [(HALO, &mut s.halo), (TYRES, &mut s.tyres)] {
+        for (base, layout) in [
+            (HALO, &mut s.halo),
+            (TYRES, &mut s.tyres),
+            (RADAR, &mut s.radar),
+        ] {
             layout.visible = self.checked(base);
             layout.x = integer(base + 1, "X")?;
             layout.y = integer(base + 2, "Y")?;
@@ -750,6 +776,8 @@ impl Panel {
         s.temperature_max_c = number(TEMP_MAX, "Maximum temperature")?;
         s.wear_warning_percent = number(WEAR_WARN, "Wear warning")?;
         s.wear_critical_percent = number(WEAR_CRIT, "Critical wear")?;
+        s.radar_radius_m = number(RADAR_RADIUS, "Radar range")?;
+        s.radar_volume_percent = number(RADAR_VOLUME, "Radar volume")?;
         for (i, rgb) in [
             &mut s.colours.accent,
             &mut s.colours.throttle,
@@ -941,9 +969,10 @@ impl Panel {
             for (id, title, checked) in [
                 (SHOW, "Settings", false),
                 (EDIT, "Edit Mode", edit),
-                (TOGGLE_OVERLAYS, "Show both HUDs", overlays_visible),
+                (TOGGLE_OVERLAYS, "Show all HUDs", overlays_visible),
                 (TOGGLE_HALO, "Show / hide Halo", false),
                 (TOGGLE_TYRES, "Show / hide tyres", false),
+                (TOGGLE_RADAR, "Show / hide radar", false),
                 (CYCLE, "Cycle temperature mode", false),
                 (TOGGLE_DEMO, "Demo", demo),
                 (EXIT, "Exit", false),
@@ -1335,7 +1364,13 @@ mod tests {
                 }
             }
         }
-        panel.navigate(theme::NAV + 3);
+        panel.navigate(
+            theme::NAV
+                + Page::ALL
+                    .iter()
+                    .position(|p| *p == Page::Connection)
+                    .unwrap() as u16,
+        );
         panel.scroll(true, 7, 0);
         unsafe {
             let input = panel.controls[&IP];
@@ -1366,7 +1401,13 @@ mod tests {
         }
         assert_hover_paints_locally(&panel);
         assert_control_print_uses_the_skin(&panel);
-        panel.navigate(theme::NAV + 5);
+        panel.navigate(
+            theme::NAV
+                + Page::ALL
+                    .iter()
+                    .position(|p| *p == Page::Diagnostics)
+                    .unwrap() as u16,
+        );
         let log = (0..100)
             .map(|line| format!("Diagnostic line {line}\r\n"))
             .collect::<String>();
@@ -1386,6 +1427,8 @@ mod tests {
         panel.hide();
         panel.set(IP, "127.0.0.2");
         panel.set(TEMP_MIN, "87");
+        panel.set(RADAR_RADIUS, "25");
+        panel.set(RADAR_VOLUME, "0");
         panel.set(COLOUR, "#64DDF5");
         panel.set(HOTKEY, "Ctrl+Shift+F9");
         panel.set(HALO_PROFILE, "Ferrari test profile");
@@ -1421,6 +1464,10 @@ mod tests {
         let read = panel.read(&settings).unwrap();
         assert_eq!(read.bind_ip, "127.0.0.2");
         assert_eq!(read.temperature_min_c, 87.0);
+        assert_eq!(
+            (read.radar_radius_m, read.radar_volume_percent),
+            (25.0, 0.0)
+        );
         assert_eq!(read.colours.accent, [100, 221, 245]);
         assert_eq!(read.hotkey, "Ctrl+Shift+F9");
         assert!(!read.hide_halo_rear_view);

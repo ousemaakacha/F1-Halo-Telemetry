@@ -1,6 +1,6 @@
 use super::{
     Aero, CarGap, CarStatus, CarTelemetry, Damage, ErsCapacity, GapReading, Header, LapHistory,
-    Packet, Participants, RaceAlert, SessionData, SwoftyTrack, TimeTrialReading,
+    Motion, Packet, Participants, RaceAlert, SessionData, SwoftyTrack, TimeTrialReading,
     alerts::AlertTracker,
     gaps::GapTracker,
     protocol::{CAR_COUNT, PACKET_SLOTS},
@@ -78,6 +78,8 @@ pub struct RaceStanding {
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Snapshot {
+    pub motion: Option<Timed<Motion>>,
+    pub radar_active: Option<Timed<[bool; CAR_COUNT]>>,
     pub source_epoch: u64,
     pub session_generation: u64,
     pub ers_capacity: Option<ErsCapacity>,
@@ -292,6 +294,12 @@ impl Snapshot {
             | ((self.race_gaps.is_some_and(|x| x.fresh(now, FAST_TTL)) as u32) << 10)
             | (u32::from(self.race_alert(now).map_or(0, |alert| alert.value.code())) << 11)
             | ((self.time_trial(now).is_some() as u32) << 16)
+            | ((self.motion.is_some_and(|v| v.fresh(now, FAST_TTL)) as u32) << 17)
+            | ((self.radar_active.is_some_and(|v| v.fresh(now, FAST_TTL)) as u32) << 18)
+            | ((self
+                .driver_names
+                .is_some_and(|v| v.fresh(now, PARTICIPANTS_TTL)) as u32)
+                << 19)
     }
 }
 
@@ -432,6 +440,8 @@ impl TelemetryState {
     }
 
     fn clear_values(&mut self) {
+        self.snapshot.motion = None;
+        self.snapshot.radar_active = None;
         self.time_trial_tracker = TimeTrialTracker::default();
         self.snapshot.time_trial = None;
         self.invalidate_race_gaps();
@@ -595,6 +605,9 @@ impl TelemetryState {
             .high
             .map_or(0.0, |v| (v.session_time - h.session_time).max(0.0));
         match packet {
+            Packet::Motion(_, v) if !self.ended && alert_lag <= FAST_TTL.as_secs_f32() => {
+                self.snapshot.motion = timed!(v)
+            }
             Packet::Telemetry(_, v) if !self.ended => self.snapshot.telemetry = timed!(v),
             Packet::Status(_, v) => {
                 self.snapshot.status = timed!(v);
@@ -636,6 +649,11 @@ impl TelemetryState {
                 }
             }
             Packet::Lap(_, lap) if !self.ended => {
+                self.snapshot.radar_active = if alert_lag <= FAST_TTL.as_secs_f32() {
+                    timed!(lap.radar_active)
+                } else {
+                    None
+                };
                 self.snapshot.lap_distance_m = lap
                     .distance_m
                     .filter(|_| lap.pit_status == 0 && alert_lag <= FAST_TTL.as_secs_f32())

@@ -137,7 +137,7 @@ fn flags_trigger_on_change_never_extend_on_updates_and_clear_on_invalid_or_missi
     assert!(expired.race_alert(now).is_none());
     let now = feed(&mut state, start, 54, None, Some(0), RaceControl::default());
     assert!(state.snapshot.race_alert(now).is_none());
-    assert_eq!(state.snapshot.freshness_mask(now) >> 11, 0);
+    assert_eq!((state.snapshot.freshness_mask(now) >> 11) & 0x1f, 0);
 }
 
 #[test]

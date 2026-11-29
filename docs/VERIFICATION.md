@@ -1,5 +1,31 @@
 # Local verification
 
+## Radar circolare indipendente — 29 novembre 2026
+
+**180 test automatici passati**, inclusi parser indipendenti Motion 2025/2026,
+teamId u8/u16 e RGB livrea, coordinate locali e orientamento, raggio/dislivello,
+slot inattivi, scadenza, pausa, spettatore, fine sessione e flashback.
+Un test UDP su localhost verifica due contatti, invalidazione immediata dopo
+Motion malformato, recupero e reset sorgente. Verificati caricamento JSON
+precedenti, persistenza del mute e del layout, controlli Radar a diverse
+risoluzioni/DPI, cambio pagina senza perdere raggio/volume non applicati.
+Il tono PCM è coperto da un controllo di header, durata, inviluppo e volume.
+
+Release GNU x64, formattazione e Clippy con l'eccezione `dead_code` già usata
+per Classic. Demo Release in Edit per 240 secondi e in Race Mode per 12:
+due contatti, una ricreazione del dispositivo per prova e zero errori di
+presentazione. In Race il radar risulta topmost, no-activate e transparent;
+in Edit gli ultimi due flag vengono rimossi per consentire il trascinamento.
+La riproduzione del tono al 15% non segnala errori WinMM.
+[Report Edit](../artifacts/radar-demo-release-smoke.json) e
+[report Race](../artifacts/radar-race-release-smoke.json).
+
+La cattura visiva con Computer Use non è stata autorizzata per
+`f1-halo-telemetry`; non è disponibile una verifica tramite screenshot.
+Non effettuata una partita reale F1 25 o una valutazione all'ascolto del volume
+rispetto al gioco. L'integrazione usa i pacchetti Motion ufficiali; non stima
+contatti in assenza di dati e non usa ghost TT come avversari.
+
 ## Compatibilità Swofty / F1 25 — 28 novembre 2026
 
 **171 test automatici passati**, inclusi UDP su localhost. Aggiunti fixture

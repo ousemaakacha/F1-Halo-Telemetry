@@ -30,6 +30,7 @@ Riferimenti aggiuntivi verificati:
 
 | ID | Pacchetto | Byte 2025 | Byte 2026 | Stride 2025 / 2026 |
 | ---: | --- | ---: | ---: | --- |
+| 0 | Motion | 1349 | 1325 | 60 / 54 |
 | 1 | Session | 753 | 926 | — |
 | 2 | Lap Data | 1285 | 1399 | 57 / 57 |
 | 3 | Event | 45 | 45 | — |
@@ -67,6 +68,48 @@ interrompere gli altri pacchetti. Nessuna lettura del feed di memoria Swofty
 o modifica all'installazione del gioco è necessaria: UDP deve restare attivo.
 
 Le sezioni successive dettagliano gli offset del formato **2026** già verificato.
+
+## Radar Motion — 29 novembre 2026
+
+Verificati i TXT ufficiali EA 2025/2026 collegati sopra e l'appendice team del
+PDF Season 8 v1.2. Motion ID **0**, versione **1**, contiene tutte le vetture:
+header 29 byte + 22 record da 60 byte (2025), oppure 24 da 54 byte (2026).
+La differenza di stride deriva dai G-force quantizzati nel 2026; i campi usati
+dal radar conservano gli stessi offset relativi al record:
+
+| Campo | Offset | Tipo |
+| --- | ---: | --- |
+| worldPosition X/Y/Z | 0 / 4 / 8 | f32, metri |
+| worldForwardDir X/Y/Z | 24 / 26 / 28 | i16 / 32767 |
+| worldRightDir X/Y/Z | 30 / 32 / 34 | i16 / 32767 |
+
+La posizione relativa è la differenza fra coordinate globali nello stesso
+pacchetto, proiettata sugli assi locali XZ del giocatore, normalizzati e resi
+ortogonali sul piano. Destra positiva, avanti positivo (verso l'alto sullo
+schermo). Anche la rotazione del simbolo avversario viene da worldForwardDir.
+Non si usano velocità, distacchi, tempi o posizione in classifica.
+
+Lap Data conserva per ogni slot una maschera valida quando resultStatus=2 e
+driverStatus=1–4. Motion e maschera devono entrambi essere recenti entro 500 ms,
+in un contesto locale on_track. Coordinate non finite o fuori ±1.000.000 m
+scartano il record; se è il giocatore il pacchetto viene respinto. Assi locali
+degeneri non producono contatti. Esclusi giocatore, slot inattivi, garage,
+distanze oltre il raggio e dislivelli maggiori di 5 m. Un Motion o Lap Data
+malformato invalida subito i rispettivi dati radar. UID, sorgente, formato,
+flashback, riavvio e fine sessione seguono gli azzeramenti esistenti.
+
+Participants aggiunge teamId a offset 3 (u8, 2025) o 5 (u16, 2026).
+numColours è a 44 / 47; il primo RGB di liveryColours a 45 / 48.
+Gli ID F1 0–9, 185–194 e 476–486 usano una palette di scuderia; Audi 485 e
+Cadillac 486 sono distinti. Team sconosciuti usano il primo RGB valido e
+leggibile, oppure una palette stabile per slot. I metadati scadono dopo 10 s
+senza interrompere le coordinate o gli altri HUD.
+
+Motion è trasmesso dal gioco durante il controllo locale, alla frequenza UDP
+selezionata. In assenza di questo pacchetto il radar indica attesa, senza dati
+sintetici di ripiego. La Demo esplicita aggiunge Motion e due contatti simulati.
+Il JSON diagnostico comprende età Motion, numero contatti, raggio, volume e
+l'eventuale errore del backend audio.
 
 ## Sorpassi OVTK
 
@@ -106,6 +149,7 @@ nel formato 2026; nel 2025 sono invalidi 22–254.
 
 | ID | Pacchetto | Byte | Stride vettura | Frequenza documentata |
 | ---: | --- | ---: | ---: | --- |
+| 0 | Motion | 1325 | 54 | Menu |
 | 1 | Session | 926 | — | 2 Hz |
 | 2 | Lap Data | 1399 | 57 | Menu |
 | 3 | Event | 45 | — | Eventi |

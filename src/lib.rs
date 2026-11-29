@@ -1,6 +1,9 @@
 pub const APPLICATION_NAME: &str = "F1 Halo Telemetry";
 
 #[cfg(windows)]
+mod audio;
+
+#[cfg(windows)]
 pub mod app;
 #[cfg(windows)]
 mod branding;

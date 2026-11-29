@@ -2,6 +2,7 @@ mod alerts;
 pub mod demo;
 mod gaps;
 pub mod protocol;
+pub mod radar;
 pub mod state;
 mod time_trial;
 mod turns;
@@ -9,8 +10,9 @@ mod turns;
 pub use alerts::{ALERT_TTL, RaceAlert};
 pub use gaps::{GapReading, GapTrend};
 pub use protocol::{
-    Aero, CarGap, CarStatus, CarTelemetry, Damage, Header, LapData, LapHistory, LapTiming, Packet,
-    ParseError, Participants, RaceControl, SessionData, SwoftyTrack, parse,
+    Aero, CarGap, CarMotion, CarStatus, CarTelemetry, Damage, Header, LapData, LapHistory,
+    LapTiming, Motion, Packet, ParseError, Participants, RaceControl, SessionData, SwoftyTrack,
+    parse,
 };
 pub use state::{Connection, RaceStanding, Snapshot, TelemetryState, Timed};
 pub use time_trial::TimeTrialReading;

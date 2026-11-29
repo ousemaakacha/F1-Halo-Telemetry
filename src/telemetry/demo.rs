@@ -4,7 +4,7 @@ use super::protocol::*;
 pub const DEMO_ERS_CAPACITY: f32 = 4_000_000.0;
 pub const DEMO_DEPLOY_LIMIT: f32 = 13_000_000.0;
 
-pub fn sample(seconds: f32, frame: u32) -> [Packet; 8] {
+pub fn sample(seconds: f32, frame: u32) -> [Packet; 9] {
     let phase = (seconds * 0.33).sin();
     let zone_seconds = seconds.rem_euclid(18.0);
     let speed = (190.0 + phase * 125.0).max(0.0);
@@ -94,6 +94,7 @@ pub fn sample(seconds: f32, frame: u32) -> [Packet; 8] {
         Packet::Lap(
             Header { packet_id: 2, ..h },
             LapData {
+                radar_active: std::array::from_fn(|i| matches!(i, 0 | 1 | 23)),
                 position: 2,
                 race_positions: std::array::from_fn(|car| match car {
                     0 => 3,
@@ -137,6 +138,16 @@ pub fn sample(seconds: f32, frame: u32) -> [Packet; 8] {
             Header { packet_id: 4, ..h },
             Participants {
                 active_cars: 3,
+                team_ids: std::array::from_fn(|i| {
+                    if i == 0 {
+                        4
+                    } else if matches!(i, 1 | 23) {
+                        8
+                    } else {
+                        u16::MAX
+                    }
+                }),
+                livery_colours: [None; CAR_COUNT],
                 names: std::array::from_fn(|i| {
                     let mut name = [0; 32];
                     let text: &[u8] = match i {
@@ -150,6 +161,24 @@ pub fn sample(seconds: f32, frame: u32) -> [Packet; 8] {
                 }),
             },
         ),
+        Packet::Motion(
+            Header { packet_id: 0, ..h },
+            Motion {
+                cars: std::array::from_fn(|i| {
+                    let position = match i {
+                        23 => [100.0, 10.0, 200.0],
+                        0 => [103.0, 10.0, 200.0 - 12.0 * (seconds * 0.22).sin()],
+                        1 => [96.5, 10.0, 200.0 + 15.0 * (seconds * 0.18).cos()],
+                        _ => return None,
+                    };
+                    Some(CarMotion {
+                        position,
+                        forward: [0.0, 0.0, 1.0],
+                        right: [1.0, 0.0, 0.0],
+                    })
+                }),
+            },
+        ),
     ]
 }
 
@@ -158,6 +187,7 @@ pub fn sample(seconds: f32, frame: u32) -> [Packet; 8] {
 pub fn encode(packet: Packet, buffer: &mut [u8]) -> usize {
     let h = packet.header();
     let size = match packet {
+        Packet::Motion(..) => MOTION_SIZE,
         Packet::Telemetry(..) => TELEMETRY_SIZE,
         Packet::Status(..) => STATUS_SIZE,
         Packet::Damage(..) => DAMAGE_SIZE,
@@ -186,9 +216,33 @@ pub fn encode(packet: Packet, buffer: &mut [u8]) -> usize {
     b[23..27].copy_from_slice(&h.overall_frame.to_le_bytes());
     b[27] = h.player;
     b[28] = 255;
+    if let Packet::Motion(_, motion) = packet {
+        for (i, car) in motion.cars.iter().enumerate() {
+            if let Some(car) = car {
+                let offset = HEADER_SIZE + 54 * i;
+                for axis in 0..3 {
+                    b[offset + axis * 4..offset + axis * 4 + 4]
+                        .copy_from_slice(&car.position[axis].to_le_bytes());
+                    for (start, direction) in [(24, car.forward), (30, car.right)] {
+                        let value = (direction[axis].clamp(-1.0, 1.0) * 32767.0).round() as i16;
+                        let at = offset + start + axis * 2;
+                        b[at..at + 2].copy_from_slice(&value.to_le_bytes());
+                    }
+                }
+            }
+        }
+        return size;
+    }
     if let Packet::Participants(_, participants) = packet {
         b[29] = participants.active_cars;
         for (index, name) in participants.names.iter().enumerate() {
+            let team = 30 + 60 * index + 5;
+            b[team..team + 2].copy_from_slice(&participants.team_ids[index].to_le_bytes());
+            if let Some(colour) = participants.livery_colours[index] {
+                let at = 30 + 60 * index + 47;
+                b[at] = 1;
+                b[at + 1..at + 4].copy_from_slice(&colour);
+            }
             let offset = 30 + 60 * index + 10;
             b[offset..offset + 32].copy_from_slice(name);
         }

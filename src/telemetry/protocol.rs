@@ -6,6 +6,7 @@ use std::fmt;
 
 pub const HEADER_SIZE: usize = 29;
 pub const CAR_COUNT: usize = 24;
+pub const MOTION_SIZE: usize = 1325;
 pub const TELEMETRY_SIZE: usize = 1448;
 pub const STATUS_SIZE: usize = 1445;
 pub const DAMAGE_SIZE: usize = 1133;
@@ -25,6 +26,7 @@ pub struct CarGap {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct LapData {
+    pub radar_active: [bool; CAR_COUNT],
     pub position: u8,
     pub race_positions: [u8; CAR_COUNT],
     pub race_laps: [u8; CAR_COUNT],
@@ -54,6 +56,20 @@ pub struct LapTiming {
 pub struct Participants {
     pub active_cars: u8,
     pub names: [[u8; 32]; CAR_COUNT],
+    pub team_ids: [u16; CAR_COUNT],
+    pub livery_colours: [Option<[u8; 3]>; CAR_COUNT],
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct CarMotion {
+    pub position: [f32; 3],
+    pub forward: [f32; 3],
+    pub right: [f32; 3],
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Motion {
+    pub cars: [Option<CarMotion>; CAR_COUNT],
 }
 
 impl Participants {
@@ -183,6 +199,7 @@ impl SwoftyTrack {
 #[allow(clippy::large_enum_variant)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Packet {
+    Motion(Header, Motion),
     Telemetry(Header, CarTelemetry),
     Status(Header, CarStatus),
     Damage(Header, Damage),
@@ -200,7 +217,8 @@ pub enum Packet {
 impl Packet {
     pub fn header(&self) -> Header {
         match *self {
-            Self::Telemetry(h, _)
+            Self::Motion(h, _)
+            | Self::Telemetry(h, _)
             | Self::Status(h, _)
             | Self::Damage(h, _)
             | Self::Aero(h, _)
@@ -287,8 +305,10 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
     let telemetry_stride = if format == 2025 { 60 } else { 59 };
     let status_stride = if format == 2025 { 55 } else { 59 };
     let participant_stride = if format == 2025 { 57 } else { 60 };
+    let motion_stride = if format == 2025 { 60 } else { 54 };
     let id = b[6];
     let expected = match id {
+        0 => HEADER_SIZE + motion_stride * cars_in_packet,
         1 => {
             if format == 2025 {
                 753
@@ -341,6 +361,40 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
     }
     let index = player as usize;
     Ok(match id {
+        0 => {
+            let cars = std::array::from_fn(|i| {
+                if i >= cars_in_packet {
+                    return None;
+                }
+                let c = &b[HEADER_SIZE + motion_stride * i..][..motion_stride];
+                let direction = |offset| {
+                    std::array::from_fn(|axis| {
+                        i16::from_le_bytes(
+                            c[offset + axis * 2..offset + axis * 2 + 2]
+                                .try_into()
+                                .unwrap(),
+                        ) as f32
+                            / 32767.0
+                    })
+                };
+                let value = CarMotion {
+                    position: std::array::from_fn(|axis| f32_at(c, axis * 4)),
+                    forward: direction(24),
+                    right: direction(30),
+                };
+                let valid = value
+                    .position
+                    .iter()
+                    .all(|v| v.is_finite() && v.abs() <= 1_000_000.0)
+                    && value.forward.iter().any(|v| *v != 0.0)
+                    && value.right.iter().any(|v| *v != 0.0);
+                valid.then_some(value)
+            });
+            if cars[index].is_none() {
+                return Err(ParseError::InvalidValue("carMotion"));
+            }
+            Packet::Motion(h, Motion { cars })
+        }
         6 => {
             let c = &b[HEADER_SIZE + telemetry_stride * index..][..telemetry_stride];
             let gear = c[15] as i8;
@@ -508,6 +562,11 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
             Packet::Lap(
                 h,
                 LapData {
+                    radar_active: std::array::from_fn(|i| {
+                        i < cars_in_packet
+                            && cars[57 * i + 45] == 2
+                            && (1..=4).contains(&cars[57 * i + 44])
+                    }),
                     position,
                     race_positions: std::array::from_fn(|index| {
                         if index >= cars_in_packet {
@@ -596,6 +655,27 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
                 h,
                 Participants {
                     active_cars: b[29],
+                    team_ids: std::array::from_fn(|i| {
+                        if i >= cars_in_packet {
+                            return u16::MAX;
+                        }
+                        let offset = 30 + participant_stride * i;
+                        if format == 2025 {
+                            u16::from(b[offset + 3])
+                        } else {
+                            u16_at(b, offset + 5)
+                        }
+                    }),
+                    livery_colours: std::array::from_fn(|i| {
+                        if i >= cars_in_packet {
+                            return None;
+                        }
+                        let offset =
+                            30 + participant_stride * i + if format == 2025 { 44 } else { 47 };
+                        (1..=4)
+                            .contains(&b[offset])
+                            .then(|| b[offset + 1..offset + 4].try_into().unwrap())
+                    }),
                     names: std::array::from_fn(|i| {
                         if i >= cars_in_packet {
                             return [0; 32];

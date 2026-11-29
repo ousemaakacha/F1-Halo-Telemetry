@@ -699,6 +699,21 @@ impl Painter<'_> {
             );
         }
     }
+    pub fn ring(&self, x: f32, y: f32, radius: f32, rgb: [u8; 3], width: f32, opacity: f32) {
+        self.brush(rgb, opacity);
+        unsafe {
+            self.context.DrawEllipse(
+                &D2D1_ELLIPSE {
+                    point: Vector2 { X: x, Y: y },
+                    radiusX: radius,
+                    radiusY: radius,
+                },
+                self.brush,
+                width,
+                None,
+            );
+        }
+    }
     fn advance(&self, character: char, font: Font) -> f32 {
         let index = (character as usize)
             .checked_sub(32)

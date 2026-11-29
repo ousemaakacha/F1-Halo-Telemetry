@@ -116,6 +116,7 @@ fn local_udp_timing_uses_milliseconds_minutes_and_keeps_race_data_when_timing_is
             },
             LapData {
                 current_lap: 3,
+                radar_active: std::array::from_fn(|index| index == usize::from(player)),
                 distance_m: Some(2345.5),
                 position: 1,
                 race_positions: std::array::from_fn(|index| u8::from(index == usize::from(player))),

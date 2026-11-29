@@ -1,5 +1,15 @@
 pub mod halo;
+pub mod radar;
 pub mod tyres;
+
+pub fn dimensions(index: usize) -> (f32, f32) {
+    match index {
+        0 => (halo::WIDTH, halo::HEIGHT),
+        1 => (tyres::WIDTH, tyres::HEIGHT),
+        2 => (radar::WIDTH, radar::HEIGHT),
+        _ => unreachable!("unknown overlay"),
+    }
+}
 
 use crate::graphics::{Font, MUTED, Painter, rect};
 
