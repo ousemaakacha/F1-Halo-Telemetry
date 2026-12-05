@@ -1,5 +1,146 @@
 # Local verification
 
+## Penalità compatte come la percentuale batteria — 5 dicembre 2026
+
+Applicata l'anteprima approvata: font HudFuel e scala 0,75 come la percentuale
+batteria, cornice alta 18 unità e larga 64 con una singola penalità, miniatura
+della bandiera 18×12. Il riquadro resta centrato sotto la batteria, con fondo
+completamente opaco. Sanzioni multiple estendono la larghezza in modo simmetrico.
+
+Superati **197 test** in esecuzione seriale, rustfmt, Clippy
+`--all-targets -- -D warnings -A dead_code` con l'eccezione Classic preesistente
+e build Release GNU x64. Verificati **72 render Direct2D**, inclusi valori
+massimi, penalità multiple, Halo trasparente, Demo, Safety Car ed Edit Mode
+a 1000×300 e 2000×600. Confermate centratura e opacità del fondo; gli altri
+indicatori restano fuori dall'area modificata.
+
+[Risultato](../artifacts/penalty-5s.png),
+[più sanzioni](../artifacts/penalty-mixed.png),
+[anteprima approvata](../artifacts/penalty-compact-preview.png).
+
+Aggiornato l'eseguibile originale `downloads/f1-halo-telemetry.exe` e i pacchetti
+distribuiti. Le correzioni Time Trial pendenti sono incluse nella stessa revisione.
+Non effettuata una prova in gara reale.
+
+## Penalità sotto il quadrante ed eseguibile originale — 5 dicembre 2026
+
+Il riquadro penalità è ora orizzontale sotto la batteria, centrato sull'asse
+dell'Halo. Altezza fissa, larghezza proporzionata ai valori presenti, testo più
+grande e fondo completamente opaco anche con Background dell'Halo a zero.
+Avvisi temporanei e scritta Demo occupano righe separate senza sovrapposizioni.
+La logica delle penalità residue resta la stessa.
+
+Passati **80 test** (75 unitari e cinque sulle penalità), rustfmt, Clippy
+`--all-targets -- -D warnings -A dead_code` con l'eccezione Classic preesistente
+e build Release GNU x64. Verificati **72 render Direct2D** a 1000×300 e 2000×600:
+otto combinazioni di penalità, Background Halo a zero e al massimo, centratura
+dei bordi, opacità piena del fondo, Demo, Safety Car ed Edit Mode. I confronti
+confermano che le differenze restano nell'area inferiore di penalità e stato,
+con tolleranza di otto livelli per canale per arrotondamenti antialias.
+
+[Indicatore aggiornato](../artifacts/penalty-5s.png),
+[più sanzioni](../artifacts/penalty-mixed.png),
+[Halo trasparente con penalità opache](../artifacts/penalty-transparent-halo.png).
+
+Aggiornato **`downloads/f1-halo-telemetry.exe`** e rimosso l'eseguibile aggiuntivo
+con suffisso `-penalties`. Aggiornati i pacchetti distribuiti con il nome originale.
+Non effettuata una prova in gara reale.
+
+## Indicatore penalità persistente al posto di TURN — 5 dicembre 2026
+
+Il modello f1 tv mostra la bandiera bianconera originale in miniatura con i
+secondi residui, Drive Through e Stop & Go. Il riquadro conserva centro e altezza
+anche con più sanzioni. L'immagine originale è incorporata nell'eseguibile;
+Direct2D visualizza soltanto il rettangolo della bandiera, senza segnaposto o sfondo.
+
+**197 test automatici passati** in esecuzione seriale, rustfmt, Clippy
+`--all-targets -- -D warnings -A dead_code` con l'eccezione Classic preesistente,
+e build Release GNU x64 completati. Un primo tentativo parallelo ha incontrato
+l'intermittenza del test grafico preesistente `switching_settings_pages_preserves_unsaved_values`;
+la suite completa seriale è passata.
+
+Cinque nuovi test coprono permanenza oltre i cinque secondi degli avvisi,
+totali cumulativi, servizio parziale e completo, DT/S&G multipli, warning,
+SC/VSC, box, pausa, perdita temporanea dei pacchetti, riordino, fine gara,
+cambio sessione e flashback. SC/VSC non cancellano penalità senza conferma di Lap Data.
+
+Controllati **48 render Direct2D**, otto condizioni per tre modelli alle scale
+1000×300 e 2000×600. Modern e Shift conservano l'aspetto precedente; f1 tv
+non invade il quadrante e mostra correttamente anche valori massimi e sanzioni
+contemporanee. Confronti con tolleranza di otto livelli per canale per
+arrotondamenti antialias. [Cinque secondi](../artifacts/penalty-5s.png),
+[più sanzioni](../artifacts/penalty-mixed.png), [nessuna penalità](../artifacts/penalty-none.png).
+
+Non effettuata una prova in gara reale. La distribuzione attuale usa
+`downloads/f1-halo-telemetry.exe`.
+
+## TT: delta sul miglior giro acquisito nella sessione corrente — 29 novembre 2026
+
+**192 test automatici passati**, rustfmt globale, Clippy
+`--all-targets -- -D warnings -A dead_code` con l'eccezione Classic preesistente
+e build Release GNU x64 offline completati.
+
+Il delta usa soltanto il miglior giro valido con traccia completa acquisito nella
+sessione corrente. Il primo giro completo è utilizzabile senza dover migliorare
+un record storico o un tempo noto privo di traccia. Il riferimento rimane fisso
+durante il giro e si azzera con una nuova sessione o un cambio sorgente. L'archivio
+dei record resta separato dal delta.
+
+Riprodotti prima della correzione il blocco causato da un tempo noto più veloce
+senza traccia e lo scarto di giri quando il contatore UDP avanza prima o dopo il
+reset del cronometro. Le regressioni ora coprono entrambi gli ordini al traguardo,
+primo riferimento e tredici miglioramenti consecutivi, record precedenti più
+veloci, nuova sessione, cambio sorgente, rewind e invalidazioni tardive.
+
+Tre avvii nativi Release via UDP sintetico verificano:
+
+- primo giro valido di 30000 ms, riferimento 30000 ms e delta −500 ms;
+- riavvio con il record ancora presente nell'archivio, riferimento e delta assenti
+  fino a un giro completo della nuova sessione;
+- primo giro valido della nuova sessione di 33000 ms, riferimento 33000 ms e delta
+  −1000 ms, pur conservando nell'archivio il precedente record di 30000 ms.
+
+Zero pacchetti malformati/non supportati ed errori di presentazione o archivio;
+Halo visibile e gomme nascoste in TT.
+[Prima sessione](../artifacts/tt-current-session-release-1.json),
+[reset](../artifacts/tt-current-session-release-2.json) e
+[best della nuova sessione](../artifacts/tt-current-session-release-3.json).
+Non verificato in una partita reale F1 25/Swofty.
+
+## Halo nei sorpassi e persistenza riferimenti TT — 29 novembre 2026
+
+**190 test automatici passati**, inclusi UDP reale su localhost, rustfmt globale
+e Clippy `--all-targets -- -D warnings -A dead_code` con la sola eccezione Classic
+preesistente. Build Release GNU x64 offline completata; nessuna nuova dipendenza.
+
+Riprodotta prima della correzione la perdita dell'intero pacchetto Lap quando
+il distacco della vettura dietro contiene 60000 o 65535 nella parte millisecondi.
+Il parser ora rende indisponibile quel solo distacco, conservando classifica,
+stato in pista, giro e tempi locali. La regressione mantiene gli HUD attivi per
+oltre 500 ms di intervalli non validi nei formati 2025 e 2026, anche negli slot
+locali 0, 21 e 23 quando supportati. Una traccia TT completa rimane acquisibile
+anche con questi intervalli presenti in ogni pacchetto Lap.
+
+I best TT completi e confermati dalla cronologia si salvano atomicamente accanto
+alla configurazione e si ripristinano nelle sessioni successive. Verificati
+riavvio, nuova cronologia vuota, evento SSTA, cambio sorgente, isolamento da Demo,
+separazione per circuito/vettura/formula/mescola, aggiornamento con best più veloce,
+giri invalidi o più lenti, file incompatibili o incoerenti, errore di scrittura con
+successivo recupero e invalidazione tardiva di un giro già salvato. Quest'ultima
+elimina il file o ripristina il precedente riferimento valido.
+
+Due avvii dell'eseguibile Release con configurazione isolata e UDP sintetico:
+**780 pacchetti accettati per avvio**, zero malformati/non supportati, riferimento
+**30000 ms**, delta **−500 ms**, Halo visibile e gomme nascoste in TT. Nel secondo
+avvio il riferimento viene caricato dal disco senza completare un altro giro.
+Zero errori di presentazione e di archivio.
+[Prima acquisizione](../artifacts/issue-fixes-tt-release-1.json) e
+[ripristino al riavvio](../artifacts/issue-fixes-tt-release-2.json).
+
+Non verificato in una partita reale F1 25/Swofty. Un record precedente mai
+acquisito dall'app non contiene la traccia necessaria al delta live; il solo
+tempo finale ricevuto dal gioco non permette di ricostruirla.
+
 ## Radar circolare indipendente — 29 novembre 2026
 
 **180 test automatici passati**, inclusi parser indipendenti Motion 2025/2026,

@@ -1,12 +1,16 @@
 use super::{
     Aero, CarGap, CarStatus, CarTelemetry, Damage, ErsCapacity, GapReading, Header, LapHistory,
-    Motion, Packet, Participants, RaceAlert, SessionData, SwoftyTrack, TimeTrialReading,
+    Motion, Packet, Participants, RaceAlert, RaceControl, SessionData, SwoftyTrack,
+    TimeTrialReading,
     alerts::AlertTracker,
     gaps::GapTracker,
     protocol::{CAR_COUNT, PACKET_SLOTS},
     time_trial::TimeTrialTracker,
 };
-use std::time::{Duration, Instant};
+use std::{
+    path::PathBuf,
+    time::{Duration, Instant},
+};
 
 pub const FAST_TTL: Duration = Duration::from_millis(500);
 pub const DAMAGE_TTL: Duration = Duration::from_secs(2);
@@ -95,9 +99,11 @@ pub struct Snapshot {
     pub lap_distance_m: Option<Timed<f32>>,
     pub lap_history: Option<Timed<LapHistory>>,
     pub time_trial: Option<Timed<TimeTrialReading>>,
+    pub time_trial_reference_error: bool,
     pub gap_behind: Option<Timed<u32>>,
     pub race_gaps: Option<Timed<[Option<GapReading>; 2]>>,
     pub race_alerts: [Option<Timed<RaceAlert>>; 5],
+    pub race_penalties: RaceControl,
     pub session: Option<Timed<SessionData>>,
     pub swofty_track: Option<SwoftyTrack>,
     pub formula: Option<u8>,
@@ -204,6 +210,14 @@ impl Snapshot {
             return None;
         }
         super::turns::at_distance(session.track_id, session.track_length_m, distance.value)
+    }
+
+    pub fn pending_penalties(&self, now: Instant) -> Option<RaceControl> {
+        let control = self.race_penalties;
+        (self.on_track(now)
+            && self.session.is_some_and(|s| s.value.session_type != 18)
+            && (control.penalty_seconds > 0 || control.drive_through > 0 || control.stop_go > 0))
+            .then_some(control)
     }
 
     pub fn lap_delta_ms(&self, now: Instant) -> Option<i64> {
@@ -326,6 +340,13 @@ pub struct TelemetryState {
 }
 
 impl TelemetryState {
+    pub fn with_time_trial_references(directory: PathBuf) -> Self {
+        Self {
+            time_trial_tracker: TimeTrialTracker::with_references(directory),
+            ..Self::default()
+        }
+    }
+
     pub fn invalidate_time_trial(&mut self) {
         self.time_trial_tracker.interrupt();
         self.snapshot.time_trial = None;
@@ -442,10 +463,12 @@ impl TelemetryState {
     fn clear_values(&mut self) {
         self.snapshot.motion = None;
         self.snapshot.radar_active = None;
-        self.time_trial_tracker = TimeTrialTracker::default();
+        self.time_trial_tracker.reset();
         self.snapshot.time_trial = None;
+        self.snapshot.time_trial_reference_error = false;
         self.invalidate_race_gaps();
         self.snapshot.race_alerts = [None; 5];
+        self.snapshot.race_penalties = RaceControl::default();
         self.alert_tracker = AlertTracker::default();
         self.snapshot.ers_capacity = None;
         self.snapshot.ers_deploy_limit_joules = None;
@@ -628,12 +651,14 @@ impl TelemetryState {
                 if self.snapshot.session.is_some_and(|previous| {
                     previous.value.track_id != session.track_id
                         || previous.value.track_length_m != session.track_length_m
+                        || previous.value.session_type != session.session_type
                 }) {
                     self.snapshot.lap_distance_m = None;
                     self.snapshot.swofty_track = None;
-                    self.time_trial_tracker = TimeTrialTracker::default();
+                    self.time_trial_tracker.reset();
                     self.snapshot.time_trial = None;
                     self.snapshot.lap_history = None;
+                    self.snapshot.race_penalties = RaceControl::default();
                 }
                 self.snapshot.session = timed!(session);
                 self.snapshot.formula = Some(session.formula);
@@ -668,6 +693,7 @@ impl TelemetryState {
                         && !session.value.paused
                         && !session.value.spectating
                 }) {
+                    self.time_trial_tracker.context(&self.snapshot);
                     self.snapshot.time_trial = self
                         .time_trial_tracker
                         .update(lap, session.value.track_length_m, now)
@@ -705,6 +731,8 @@ impl TelemetryState {
                     overall_frame: h.overall_frame,
                 });
                 if alert_lag <= FAST_TTL.as_secs_f32() {
+                    // Lap Data is authoritative, including penalties served or removed during SC.
+                    self.snapshot.race_penalties = lap.race_control;
                     self.alert_tracker.control(
                         lap.race_control,
                         now,
@@ -725,7 +753,7 @@ impl TelemetryState {
             }
             Packet::SwoftyTrack(_, track) if !self.ended => {
                 if self.snapshot.swofty_track != Some(track) {
-                    self.time_trial_tracker = TimeTrialTracker::default();
+                    self.time_trial_tracker.reset();
                     self.snapshot.time_trial = None;
                     self.snapshot.lap_history = None;
                     self.snapshot.lap_distance_m = None;
@@ -765,6 +793,7 @@ impl TelemetryState {
             },
             _ => (),
         }
+        self.snapshot.time_trial_reference_error = self.time_trial_tracker.reference_error;
         if !self.snapshot.on_track(now) {
             self.invalidate_race_gaps();
             self.alert_tracker.inactive(&mut self.snapshot.race_alerts);

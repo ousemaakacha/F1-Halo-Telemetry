@@ -526,13 +526,22 @@ pub struct Painter<'a> {
 
 impl Painter<'_> {
     pub fn bitmap(&self, bitmap: &ID2D1Bitmap1, destination: D2D_RECT_F) {
+        self.bitmap_region(bitmap, destination, None);
+    }
+
+    pub fn bitmap_region(
+        &self,
+        bitmap: &ID2D1Bitmap1,
+        destination: D2D_RECT_F,
+        source: Option<&D2D_RECT_F>,
+    ) {
         unsafe {
             self.context.DrawBitmap(
                 bitmap,
                 Some(&destination),
                 1.0,
                 D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC,
-                None,
+                source.map(std::ptr::from_ref),
                 None,
             );
         }

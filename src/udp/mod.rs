@@ -8,6 +8,7 @@ use crate::{
 use std::{
     io,
     net::{SocketAddr, UdpSocket},
+    path::PathBuf,
     sync::{Arc, RwLock, mpsc},
     thread::{self, JoinHandle},
     time::{Duration, Instant},
@@ -36,13 +37,22 @@ impl Receiver {
         demo: bool,
         wake: impl Fn() + Send + 'static,
     ) -> Result<Self, String> {
+        Self::start_with_references(settings, demo, None, wake)
+    }
+
+    pub fn start_with_references(
+        settings: &Settings,
+        demo: bool,
+        reference_directory: Option<PathBuf>,
+        wake: impl Fn() + Send + 'static,
+    ) -> Result<Self, String> {
         let endpoint = settings.endpoint()?;
         let shared = Arc::new(RwLock::new(Snapshot::default()));
         let copy = shared.clone();
         let (commands, inbox) = mpsc::channel();
         let thread = thread::Builder::new()
             .name("f1-udp".into())
-            .spawn(move || receive_loop(endpoint, demo, copy, inbox, wake))
+            .spawn(move || receive_loop(endpoint, demo, reference_directory, copy, inbox, wake))
             .map_err(|e| e.to_string())?;
         Ok(Self {
             shared,
@@ -95,11 +105,18 @@ fn publish(shared: &SharedSnapshot, snapshot: Snapshot, wake: &impl Fn()) {
 fn receive_loop(
     mut endpoint: SocketAddr,
     mut is_demo: bool,
+    reference_directory: Option<PathBuf>,
     shared: SharedSnapshot,
     commands: mpsc::Receiver<Command>,
     wake: impl Fn(),
 ) {
-    let mut state = TelemetryState::default();
+    let new_state = |demo: bool| {
+        reference_directory.clone().filter(|_| !demo).map_or_else(
+            TelemetryState::default,
+            TelemetryState::with_time_trial_references,
+        )
+    };
+    let mut state = new_state(is_demo);
     let mut socket: Option<UdpSocket> = None;
     let mut buffer = [0u8; 65535];
     let mut next_bind = Instant::now();
@@ -132,7 +149,7 @@ fn receive_loop(
                 endpoint = address;
                 is_demo = demo;
                 socket = None;
-                state = TelemetryState::default();
+                state = new_state(is_demo);
                 state.snapshot.source_epoch = epoch;
                 catalog = None;
                 catalog_session = None;

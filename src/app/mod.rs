@@ -146,7 +146,12 @@ pub fn run(options: Options) -> Result<(), String> {
     settings.radar = overlays[2].layout(settings.radar);
     let wake = Wake::new().map_err(|e| e.to_string())?;
     let worker_wake = wake.clone();
-    let receiver = Receiver::start(&settings, options.demo, move || worker_wake.set())?;
+    let receiver = Receiver::start_with_references(
+        &settings,
+        options.demo,
+        Some(config.with_extension("tt-laps")),
+        move || worker_wake.set(),
+    )?;
     let timer = FrameTimer::new().map_err(|e| e.to_string())?;
     let mut app = App {
         panel,
@@ -307,7 +312,7 @@ impl App {
         self.tyres = None;
         self.graphics = None;
         let graphics = Graphics::new().map_err(|e| e.to_string())?;
-        let halo = Halo::new(&graphics.geometry_factory).map_err(|e| e.to_string())?;
+        let halo = Halo::new(&graphics).map_err(|e| e.to_string())?;
         let tyres = hud::tyres::Tyres::new(&graphics).map_err(|e| e.to_string())?;
         for (index, overlay) in self.overlays.iter().enumerate() {
             let (width, height) = overlay.size();
@@ -1191,6 +1196,7 @@ impl App {
             "controller_samples": self.rear_input.raw_samples,
             "received_packets": self.snapshot.counters.received,
             "malformed_packets": self.snapshot.counters.malformed,
+            "time_trial_reference_error": self.snapshot.time_trial_reference_error,
             "unsupported_packets": self.snapshot.counters.unsupported,
             "session_count": self.snapshot.counters.sessions,
             "flashbacks": self.snapshot.counters.flashbacks,
@@ -1272,6 +1278,8 @@ impl App {
             "audio_failed": self.radar_audio.failed()
         });
         report["side_view_enabled"] = self.settings.hide_halo_side_view.into();
+        report["time_trial_reference_error"] = self.snapshot.time_trial_reference_error.into();
+        report["time_trial"] = serde_json::json!(self.snapshot.time_trial(now));
         report["current_turn"] = serde_json::json!(self.snapshot.current_turn(now));
         report["engine_rpm"] = serde_json::json!(self.snapshot.telemetry.map(|t| t.value.rpm));
         report["ers_harvested_this_lap_mguk_joules"] =

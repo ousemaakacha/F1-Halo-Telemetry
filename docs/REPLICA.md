@@ -20,18 +20,30 @@ quattro righe dedicate, con margini separati.
 
 Nello spazio sotto l'arco bianco, a sinistra del quadrante, il contatore
 **LAP 1**, **LAP 2**, ecc. segue la curvatura dell'arco e mostra solo il giro
-corrente della vettura locale da Lap Data. Font e dimensione sono gli stessi
-di TURN; entrambi usano un'unica scala condivisa. Non richiede il totale giri
+corrente della vettura locale da Lap Data. Non richiede il totale giri
 di Session. Quando il giro manca, vale zero o scade, mostra **LAP --** in grigio.
 Il contatore richiede una sessione attiva in pista.
 
-A destra del quadrante, **TURN numero** segue l'arco nella posizione speculare
-al contatore LAP, con lo stesso font, scala e margine. Il numero avanza con
-la distanza sul circuito e resta sull'ultima curva percorsa durante i rettilinei,
-anche al passaggio sul traguardo. Dati mancanti o scaduti e corsia box mostrano
-**TURN --** in grigio. Il riferimento è una stima basata su mappe locali di
-24 circuiti standard; Madrid e varianti inverse non hanno ancora una mappa
-calibrata. [Riferimenti, copertura e limiti](TURNS.md).
+Sotto il quadrante, l'indicatore delle penalità è orizzontale e centrato
+sullo stesso asse dell'Halo e della batteria. Il fondo rimane completamente
+opaco anche con **Background %** dell'Halo a zero. Il testo usa lo stesso font
+e la stessa scala della percentuale batteria; la cornice è alta 18 unità,
+come la batteria, e larga 64 unità con una singola penalità.
+La miniatura usa la bandiera bianconera dell'immagine fornita, affiancata dal totale
+in secondi (**+5s**), **DT** (Drive Through) e **S/G** (Stop & Go). Più tipi di
+sanzione possono apparire insieme; DT e S/G multipli riportano il conteggio.
+La cornice si adatta al numero di valori mantenendo il centro e l'altezza.
+Gli avvisi temporanei e la scritta Demo occupano righe separate quando presenti.
+
+![Indicatore penalità sotto il quadrante](../artifacts/penalty-5s.png)
+
+L'indicatore appare solo con penalità residue, resta oltre i cinque secondi
+degli avvisi e si aggiorna dai totali locali di Lap Data. Il gioco determina
+quando una penalità viene scontata o rimossa, anche durante SC/VSC o ai box:
+l'ingresso della Safety Car da solo non cancella nulla. Zero penalità, fine gara
+e Time Trial nascondono l'indicatore. Pausa e dati di guida scaduti lo nascondono
+senza dimenticare il totale; al ritorno dei dati riprende. Cambio sessione,
+sorgente, circuito, riavvio e flashback azzerano i dati conservati.
 
 Il quadrante mostra km/h e mph, convertiti dalla stessa velocità UDP.
 La scritta centrale indica la modalità ERS ricevuta: **NONE**, **MEDIUM**,
@@ -137,14 +149,32 @@ selezionare il pannello Race durante una sessione TT mantiene nascoste le gomme.
 Tornando a una sessione Race, il mini HUD riprende la visibilità salvata;
 la sua preferenza non viene modificata dal cambio di modalità.
 
-Il riferimento è il miglior giro valido della sessione per cui è stata acquisita
-una traccia completa. Il suo tempo deve coincidere con il miglior tempo valido
-noto della sessione: un giro più lento non sostituisce una traccia mancante del
-vero migliore. Nessun personale storico, rivale o ghost viene usato al suo posto.
+Il riferimento è il miglior giro valido di cui l'app ha acquisito una traccia
+completa nella **sessione corrente**. Il primo giro valido completo lo attiva;
+ogni giro valido più veloce lo aggiorna dal giro successivo. I record delle
+sessioni precedenti non partecipano al delta. Un tempo noto senza traccia non
+impedisce il confronto con il miglior giro acquisito nella sessione corrente.
+Nuova sessione, cambio sorgente e riavvio dell'app azzerano il riferimento;
+pausa e rewind conservano i giri validi già acquisiti nella stessa sessione.
+Il contatore UDP può avanzare prima o dopo l'azzeramento del cronometro al
+traguardo senza scartare la traccia del giro appena concluso o di quello iniziato.
+
+L'archivio dei best TT confermati dalla cronologia resta separato dal delta: i giri
+si salvano con scrittura atomica nella cartella `settings.tt-laps` accanto alla
+configurazione; una configurazione con altro nome usa il proprio nome seguito
+da `.tt-laps`. L'archivio distingue formato UDP, anno gioco, circuito
+e lunghezza, formula, team e mescola. I circuiti Swofty distinguono anche ID e
+chiave della mod. Demo non accede all'archivio.
+I record precedenti mai acquisiti, i rivali e i ghost non forniscono
+una traccia completa dal solo tempo finale.
 L'identità del riferimento rimane fissa fino al traguardo. Un giro valido migliore
 lo sostituisce soltanto all'inizio del giro successivo. Un'invalidazione tardiva
 confermata dallo storico elimina il riferimento senza sceglierne un altro
 durante il giro in corso.
+Se una cronologia successiva invalida un best già salvato nella sessione corrente,
+il file viene eliminato o ripristinato al precedente riferimento valido.
+File incompleti, incompatibili o incoerenti vengono ignorati; gli errori di lettura
+e scrittura compaiono nel JSON diagnostico come `time_trial_reference_error`.
 
 La prima cronologia utile allinea gli indici delle tracce con i giri completati
 dal gioco, anche quando il numero giro TT rimane 1. Gli aggiornamenti in ritardo

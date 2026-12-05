@@ -367,7 +367,7 @@ pub(super) struct Replica {
     tt_wings: [ID2D1PathGeometry; 2],
     brow: ID2D1PathGeometry,
     laps: TextCurve,
-    turn: TextCurve,
+    penalty_icon: ID2D1Bitmap1,
     dividers: [ID2D1PathGeometry; 3],
     ring: ID2D1PathGeometry,
     inner_ring: ID2D1PathGeometry,
@@ -391,7 +391,8 @@ pub(super) struct Replica {
 }
 
 impl Replica {
-    pub fn new(factory: &ID2D1Factory1) -> Result<Self> {
+    pub fn new(graphics: &Graphics) -> Result<Self> {
+        let factory = &graphics.geometry_factory;
         Ok(Self {
             left: modern::panel(factory, WINGS[0].0, WINGS[0].1, WING_TOP, WING_BOTTOM)?,
             right: modern::panel(factory, WINGS[1].0, WINGS[1].1, WING_TOP, WING_BOTTOM)?,
@@ -400,15 +401,13 @@ impl Replica {
                 modern::panel(factory, WINGS[1].0, WINGS[1].1, WING_TOP, TT_WING_BOTTOM)?,
             ],
             brow: modern::brow(factory)?,
-            // Keep both counters wide enough to preserve the shared font size.
+            // Keep the lap counter wide enough to preserve its font size.
             laps: TextCurve::new((0..=96).map(|i| {
                 let (x, y) = classic::curve_point(&modern::BROW, 0.25 + 0.55 * i as f32 / 96.0);
                 (x, y + 12.0)
             })),
-            turn: TextCurve::new((0..=96).map(|i| {
-                let (x, y) = classic::curve_point(&modern::BROW, 0.8 - 0.55 * i as f32 / 96.0);
-                (2.0 * CENTER_X - x, y + 12.0)
-            })),
+            penalty_icon: graphics
+                .bitmap(include_bytes!("../../../assets/penalty-reference.png"))?,
             dividers: [
                 path(
                     factory,
@@ -522,13 +521,6 @@ impl Replica {
                     p.curved_text("LAP --", &self.laps, HudFuel, MUTED);
                 }
             });
-            p.scaled(self.turn.centre(), COUNTER_TEXT_SCALE, |p| {
-                if let Some(turn) = snapshot.current_turn(now) {
-                    p.curved_textf(format_args!("TURN {turn}"), &self.turn, HudFuel, WHITE);
-                } else {
-                    p.curved_text("TURN --", &self.turn, HudFuel, MUTED);
-                }
-            });
             p.translated((0.0, -WING_LIFT), |p| {
                 let wings = if time_trial {
                     [&self.tt_wings[0], &self.tt_wings[1]]
@@ -592,21 +584,72 @@ impl Replica {
                 });
             });
 
+            let penalties = snapshot.pending_penalties(now);
+            let alert = snapshot.race_alert(now);
+            if let Some(control) = penalties {
+                self.draw_penalties(p, control);
+            }
             let connection = snapshot.connection(now);
             if connection != Connection::Live {
+                let y = if penalties.is_some() {
+                    if alert.is_some() { 264.0 } else { 228.0 }
+                } else {
+                    204.0
+                };
                 p.text(
                     connection.label(),
-                    rect(DIAL.0 - 115.0, 204.0, 230.0, 15.0),
+                    rect(DIAL.0 - 115.0, y, 230.0, 15.0),
                     HudLabel,
                     MUTED,
                 );
             }
-            if let Some(alert) = snapshot.race_alert(now) {
+            if let Some(alert) = alert {
                 p.translated((0.0, 20.0), |p| {
                     shift::draw_alert(p, alert.value, opacity);
                 });
             }
         });
+    }
+
+    fn draw_penalties(&self, p: &Painter<'_>, control: RaceControl) {
+        let values = [
+            control.penalty_seconds,
+            control.drive_through,
+            control.stop_go,
+        ];
+        let columns = values.iter().filter(|&&value| value > 0).count();
+        let column_width = 36.0;
+        let width = 28.0 + columns as f32 * column_width;
+        let centre = (DIAL.0, 210.0);
+        let left = centre.0 - width / 2.0;
+        let bounds = rect(left, centre.1 - 9.0, width, 18.0);
+        p.rounded(bounds, 2.0, INK, 1.0);
+        p.rounded_outline(bounds, 2.0, WHITE, 1.0, 1.0);
+        // Display only the original flag; the screenshot's placeholder and scenery stay outside the source rectangle.
+        p.bitmap_region(
+            &self.penalty_icon,
+            rect(left + 4.0, centre.1 - 6.0, 18.0, 12.0),
+            Some(&rect(34.0, 29.0, 127.0, 85.0)),
+        );
+        let mut x = left + 24.0;
+        for (i, value) in values.into_iter().enumerate() {
+            if value == 0 {
+                continue;
+            }
+            let bounds = rect(x, centre.1 - 9.0, column_width, 18.0);
+            p.scaled(
+                (x + column_width / 2.0, centre.1),
+                DETAIL_TEXT_SCALE,
+                |p| match i {
+                    0 => p.textf(format_args!("+{value}s"), bounds, HudFuel, WHITE),
+                    1 if value == 1 => p.text("DT", bounds, HudFuel, WHITE),
+                    1 => p.textf(format_args!("{value}DT"), bounds, HudFuel, WHITE),
+                    _ if value == 1 => p.text("S/G", bounds, HudFuel, WHITE),
+                    _ => p.textf(format_args!("{value}S/G"), bounds, HudFuel, WHITE),
+                },
+            );
+            x += column_width;
+        }
     }
 
     fn draw_time_trial(&self, p: &Painter<'_>, snapshot: &Snapshot, now: Instant) {

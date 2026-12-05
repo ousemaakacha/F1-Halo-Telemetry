@@ -185,11 +185,12 @@ pub struct Halo {
 }
 
 impl Halo {
-    pub fn new(factory: &ID2D1Factory1) -> Result<Self> {
+    pub fn new(graphics: &Graphics) -> Result<Self> {
+        let factory = &graphics.geometry_factory;
         Ok(Self {
             animation_start: Instant::now(),
             modern: modern::Modern::new(factory)?,
-            replica: replica::Replica::new(factory)?,
+            replica: replica::Replica::new(graphics)?,
             shift_left: shift::Left::new(factory)?,
             shift_right: shift::Right::new(factory)?,
             ribbon: halo_path(factory, 0.0, 875.0, -82.0, Some((20.0, 825.0, -3.0)))?,

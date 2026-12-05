@@ -526,10 +526,9 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
                     .find(|other| other[32] == position + 1 && other[45] == 2)
                 {
                     let millis = u16_at(behind, 14);
-                    if millis >= 60_000 {
-                        return Err(ParseError::InvalidValue("deltaToCarInFrontMSPart"));
-                    }
-                    gap_behind_ms = Some(u32::from(behind[16]) * 60_000 + u32::from(millis));
+                    // Transient opponent intervals must not discard the player's lap or visibility.
+                    gap_behind_ms = (millis < 60_000)
+                        .then_some(u32::from(behind[16]) * 60_000 + u32::from(millis));
                 }
             }
             let neighbour = |target: u8, interval: Option<u32>| {

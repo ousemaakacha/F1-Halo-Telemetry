@@ -82,8 +82,8 @@ Participants, senza dipendere dagli ID dei piloti originali.
 
 Il pacchetto **Swofty Track (200)** identifica i circuiti aggiunti tramite ID
 stabile e chiave della mod, riportati nel JSON diagnostico (`swofty_track`).
-Senza una mappa curve verificata per il circuito, TURN mostra `--`;
-telemetria, classifica e tempi continuano a funzionare. I riferimenti dei giri
+Telemetria, classifica, penalità e tempi funzionano anche senza una mappa curve
+verificata per il circuito. I riferimenti dei giri
 vengono azzerati quando cambia l'identità del circuito o il formato UDP.
 
 Il formato 2025 non trasmette l'aerodinamica attiva e il limite di recupero
@@ -233,12 +233,16 @@ OVERTAKE e batteria con percentuale, fasce blu RCH/DPL con residuo per giro, ped
 classifica curva a sinistra e ACTIVE AERO, marce e RPM su righe separate a destra.
 La scritta **RPM** mostra i giri attuali per intero, per esempio **RPM 10000**.
 Il contatore **LAP 1**, **LAP 2**, ecc. segue l'arco a sinistra del quadrante
-e mostra solo il giro corrente, con lo stesso font e dimensione di TURN;
+e mostra solo il giro corrente;
 senza dati validi mostra **LAP --**. Non richiede il totale giri.
-Sul lato opposto, in posizione speculare, **TURN 2**, **TURN 3**, ecc. segue
-la posizione sul circuito e mantiene l'ultima curva sui rettilinei.
-Il riferimento è stimato da mappe locali di 24 circuiti standard: dati mancanti,
-box, Madrid e tracciati inversi mostrano **TURN --**. [Dettagli e copertura](docs/TURNS.md).
+Sotto il quadrante, centrato sull'Halo, compare un riquadro orizzontale con fondo
+sempre opaco e la miniatura della bandiera bianconera. Mostra le penalità residue:
+**+5s**, **DT** (Drive Through), **S/G** (Stop & Go), con testo della stessa
+dimensione della percentuale batteria e cornice compatta della stessa altezza.
+Mostra insieme le sanzioni presenti, con il conteggio se DT o S/G sono multipli.
+Resta visibile oltre la durata degli avvisi, fino al servizio, alla rimozione
+comunicata dal gioco o alla fine gara. SC e VSC non azzerano il totale da soli.
+Senza penalità o in Time Trial non viene disegnato. [Dettagli](docs/REPLICA.md).
 Ogni lineetta ACTIVE AERO ha un bordo verde quando è attivo, rosso quando è inattivo.
 La riga sinistra superiore mostra il pilota immediatamente davanti, quella
 inferiore il pilota dietro: posizione, sigla di tre lettere (per esempio
@@ -251,11 +255,19 @@ si aggiornano anche all'arrivo dell'evento di sorpasso, senza attendere un nuovo
 pacchetto classifica. I distacchi ricompaiono quando arrivano i tempi associati
 ai nuovi avversari.
 In **Time Trial**, l'ala sinistra mostra delta live rispetto
-al miglior giro valido registrato nella sessione, cronometro del giro, settori
-S1/S2/S3 e stato **VALID / INVALID**. Il riferimento resta fisso durante il giro;
+al miglior giro valido registrato nella **sessione corrente**, cronometro del giro, settori
+S1/S2/S3 e stato **VALID / INVALID**. Si attiva dal primo giro valido acquisito
+completamente e resta fisso durante il giro;
 un giro valido migliore viene usato dal giro successivo. Senza riferimento
 compare **NO VALID REF**; se il miglior tempo è noto ma manca la sua traccia
 completa, compare **NO LAP TRACE** e il delta resta `--`.
+I best TT con traccia completa e validità confermata dalla cronologia si salvano
+automaticamente nella cartella `settings.tt-laps`, accanto a `settings.json`.
+L'archivio resta separato dal delta: i record delle sessioni precedenti non sono
+usati come riferimento. Una nuova sessione o il riavvio dell'app azzera il delta
+fino al primo giro valido completo. Un tempo noto senza traccia non blocca il
+confronto con il miglior giro acquisito nella sessione. Demo non legge né scrive
+questi giri. Il solo tempo finale trasmesso dal gioco non ricostruisce una traccia.
 Il rewind conserva i giri validi già registrati e scarta la traccia interrotta
 del giro corrente.
 La cronologia allinea il conteggio dei giri anche entrando in una sessione già

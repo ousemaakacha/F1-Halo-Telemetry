@@ -284,6 +284,56 @@ fn overtake_wire(player: u8, frame: u32, passing: u8, passed: u8) -> Vec<u8> {
 }
 
 #[test]
+fn invalid_rear_intervals_during_overtakes_do_not_hide_the_huds() {
+    for format in [2025u16, 2026] {
+        for player in [0, 21, 23] {
+            if format == 2025 && player == 23 {
+                continue;
+            }
+            let now = Instant::now();
+            let mut state = TelemetryState::default();
+            let adapt = |mut bytes: Vec<u8>| {
+                bytes[..2].copy_from_slice(&format.to_le_bytes());
+                if format == 2025 {
+                    bytes.truncate(match bytes[6] {
+                        1 => 753,
+                        2 => 1285,
+                        6 => 1352,
+                        _ => bytes.len(),
+                    });
+                }
+                bytes
+            };
+            for frame in 60..=120 {
+                let received = now + Duration::from_millis(u64::from(frame - 60) * 20);
+                let mut session = wire(1, player, frame);
+                session[29 + 6] = 15;
+                let mut lap = race_lap_wire(player, frame, Some((1, 700)), Some((4, 300)));
+                let local = 29 + 57 * usize::from(player);
+                lap[local + 33] = 3;
+                let rear = 29 + 57 * 4 + 14;
+                let interval = [60_000u16, u16::MAX][frame as usize % 2];
+                lap[rear..rear + 2].copy_from_slice(&interval.to_le_bytes());
+                for bytes in [session, wire(6, player, frame), lap] {
+                    let packet =
+                        parse(&adapt(bytes)).expect("rear interval cannot discard local lap data");
+                    assert!(state.apply(packet, received));
+                }
+                assert!(state.snapshot.on_track(received));
+                assert_eq!(state.snapshot.lap_counter(received), Some(3));
+                assert_eq!(state.snapshot.gap_behind_ms(received), None);
+                assert_eq!(
+                    state.snapshot.race_standings(received)[0]
+                        .unwrap()
+                        .car_index,
+                    1
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn race_leader_shows_the_player_and_actual_compound_without_a_fictitious_gap() {
     for player in [0, 23] {
         for compound in [16, 17, 18, 7, 8] {
@@ -907,9 +957,13 @@ fn rear_gap_is_unavailable_without_an_active_following_car_and_valid_position() 
         let mut bytes = base.clone();
         let offset = 29 + 57 * 4 + 14;
         bytes[offset..offset + 2].copy_from_slice(&invalid.to_le_bytes());
+        assert_eq!(gap(&bytes), None);
+        let Packet::Lap(_, lap) = parse(&bytes).unwrap() else {
+            panic!()
+        };
         assert_eq!(
-            parse(&bytes),
-            Err(ParseError::InvalidValue("deltaToCarInFrontMSPart"))
+            (lap.position, lap.current_lap, lap.result_status),
+            (6, 3, 2)
         );
     }
 }
