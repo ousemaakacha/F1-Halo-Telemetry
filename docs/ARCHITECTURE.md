@@ -7,6 +7,15 @@ Edit Mode e persistenza degli altri HUD. `hud::dimensions` fornisce il canvas
 di ciascuna finestra. La pagina Radar usa gli stessi controlli del pannello;
 la navigazione responsive calcola le righe dal numero effettivo di pagine.
 
+I nomi curva sono la quarta finestra, con pagina Corners e layout persistente
+`turns`. Riusa gli stessi dispositivi, Edit Mode e toggle generale. Le zone
+di ingresso/uscita e i nomi restano offline in `telemetry::turns`;
+`Snapshot::current_corner` applica le stesse verifiche del numero curva e
+mantiene la curva precedente nei raccordi fino a 300 m, anche attraverso il traguardo,
+fino all'ingresso della successiva. La superficie trasparente viene svuotata sui
+rettilinei più lunghi o con dati scaduti. La maschera di aggiornamento e il timer
+includono la scadenza della distanza. Dettagli: [overlay curve](TURNS.md).
+
 `telemetry::radar` proietta Motion nello spazio locale del giocatore, filtra
 gli slot tramite Lap Data e restituisce contatti solo con dati recenti e guida
 attiva. Un tracker di prossimità con isteresi e cooldown genera richieste

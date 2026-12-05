@@ -212,6 +212,16 @@ impl Snapshot {
         super::turns::at_distance(session.track_id, session.track_length_m, distance.value)
     }
 
+    pub fn current_corner(&self, now: Instant) -> Option<(u8, Option<&'static str>)> {
+        self.current_turn(now)?;
+        let session = self.session?.value;
+        super::turns::in_corner(
+            session.track_id,
+            session.track_length_m,
+            self.lap_distance_m?.value,
+        )
+    }
+
     pub fn pending_penalties(&self, now: Instant) -> Option<RaceControl> {
         let control = self.race_penalties;
         (self.on_track(now)
@@ -314,6 +324,7 @@ impl Snapshot {
                 .driver_names
                 .is_some_and(|v| v.fresh(now, PARTICIPANTS_TTL)) as u32)
                 << 19)
+            | ((self.current_corner(now).is_some() as u32) << 20)
     }
 }
 

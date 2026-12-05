@@ -274,7 +274,7 @@ fn old_settings_load_radar_defaults_and_preserve_new_preferences() {
         loaded
             .effective_layouts(false, false, false)
             .map(|l| l.visible),
-        [false; 3]
+        [false; 4]
     );
     assert!(loaded.effective_layouts(true, true, true)[2].visible);
     for bad in [f32::NAN, 0.0, 51.0] {

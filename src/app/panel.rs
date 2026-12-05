@@ -51,6 +51,7 @@ pub const COLOUR: u16 = 150;
 pub const RADAR: u16 = 160;
 pub const RADAR_RADIUS: u16 = 165;
 pub const RADAR_VOLUME: u16 = 166;
+pub const TURNS: u16 = 170;
 pub const APPLY: u16 = 201;
 pub const EDIT: u16 = 202;
 pub const LAYOUT: u16 = 203;
@@ -69,6 +70,7 @@ pub const F1_TV_AUTO: u16 = 215;
 pub const F1_TV_RACE: u16 = 216;
 pub const F1_TV_TT: u16 = 217;
 pub const TOGGLE_RADAR: u16 = 218;
+pub const TOGGLE_TURNS: u16 = 219;
 const DIAGNOSTICS: u16 = 300;
 const RESULT: u16 = 301;
 const CONNECTION_STATUS: u16 = 302;
@@ -481,6 +483,18 @@ impl Panel {
         self.label("Volume % (0 = mute)", 584, 350, 260)?;
         self.edit(RADAR_VOLUME, 584, 374, 260)?;
 
+        self.building_page = Some(Page::Turns);
+        self.button("Show corner names", TURNS, 264, 213, 260, true)?;
+        for (label, offset, dx, y) in [
+            ("Position X", 1, 0, 266),
+            ("Position Y", 2, 138, 266),
+            ("Scale", 3, 0, 350),
+            ("Background %", 4, 138, 350),
+        ] {
+            self.label(label, 264 + dx, y, 122)?;
+            self.edit(TURNS + offset, 264 + dx, y + 24, 122)?;
+        }
+
         self.building_page = Some(Page::Diagnostics);
         self.control(
             w!("STATIC"),
@@ -675,7 +689,12 @@ impl Panel {
     }
 
     pub fn populate_layout(&self, s: &Settings) {
-        for (base, layout) in [(HALO, s.halo), (TYRES, s.tyres), (RADAR, s.radar)] {
+        for (base, layout) in [
+            (HALO, s.halo),
+            (TYRES, s.tyres),
+            (RADAR, s.radar),
+            (TURNS, s.turns),
+        ] {
             self.populate_one_layout(base, layout);
         }
     }
@@ -760,6 +779,7 @@ impl Panel {
             (HALO, &mut s.halo),
             (TYRES, &mut s.tyres),
             (RADAR, &mut s.radar),
+            (TURNS, &mut s.turns),
         ] {
             layout.visible = self.checked(base);
             layout.x = integer(base + 1, "X")?;
@@ -973,6 +993,7 @@ impl Panel {
                 (TOGGLE_HALO, "Show / hide Halo", false),
                 (TOGGLE_TYRES, "Show / hide tyres", false),
                 (TOGGLE_RADAR, "Show / hide radar", false),
+                (TOGGLE_TURNS, "Show / hide corner names", false),
                 (CYCLE, "Cycle temperature mode", false),
                 (TOGGLE_DEMO, "Demo", demo),
                 (EXIT, "Exit", false),

@@ -1,5 +1,61 @@
 # Local verification
 
+## Continuità dell'overlay fra curve consecutive — 5 dicembre 2026
+
+L'indicatore conserva numero e nome della curva corrente nei raccordi lunghi
+al massimo 300 m, passando alla successiva al suo ingresso senza un frame vuoto.
+Scompare all'uscita soltanto quando il rettilineo successivo supera 300 m.
+La soglia usa i metri del circuito ricevuto dal gioco e comprende il passaggio
+sul traguardo; nessun timer o ritardo può mantenere visibili dati scaduti.
+
+Superati **204 test**, inclusi tutti gli intervalli e raccordi dei 24 circuiti,
+la sequenza Lesmo 1–Lesmo 2, il successivo rettilineo lungo di Monza, il passaggio
+sul traguardo a Imola e la soglia esatta di 300 m con lunghezze giro diverse.
+Verificati **419 render Direct2D**, inclusi il raccordo con Lesmo 1 ancora visibile,
+il cambio a Lesmo 2 e la superficie completamente trasparente sul rettilineo lungo
+e con dati scaduti, a scala 1× e 2×.
+
+Passati rustfmt, Clippy `--all-targets -- -D warnings -A dead_code` con l'eccezione
+Classic preesistente e build Release GNU x64. Aggiornati l'eseguibile originale
+in downloads e i pacchetti distribuiti. Le tabelle geometriche restano stime:
+non effettuata una prova di guida reale in F1 25.
+
+## Overlay indipendente con nomi curva — 5 dicembre 2026
+
+Quarta finestra nella stessa app, con pagina Corners, toggle immediato salvato,
+menu rapido e posizione/scala indipendenti. Due righe bianche su fondo inizialmente
+trasparente: TURN N e nome riconosciuto. L'indicatore si svuota sui rettilinei;
+le curve senza nome hanno soltanto la prima riga. Coperti i 24 circuiti standard,
+con 401 intervalli e 172 curve con nome. Varianti inverse e circuiti mod esclusi
+dal perimetro concordato.
+
+Superati **201 test** in esecuzione seriale, rustfmt, Clippy
+`--all-targets -- -D warnings -A dead_code` con l'eccezione Classic preesistente,
+e build Release GNU x64. I test verificano ingressi, uscite e tratti rettilinei
+di ogni mappa, dati non finiti/scaduti, box, pausa, spettatore, cambio circuito,
+Swofty, migrazione impostazioni e indipendenza dei toggle anche in Time Trial.
+Una correzione al calcolo di scala evita che l'arrotondamento mantenga la curva
+attiva esattamente sul confine di uscita quando le lunghezze coincidono.
+
+Verificati **415 render Direct2D**: tutti i 401 riferimenti curva e sette casi
+a scala 1×/2× (Woodcote, nome lungo, curva senza nome, rettilineo, dati scaduti,
+Edit e Demo). Rettilinei e dati scaduti hanno zero pixel visibili; la curva senza
+nome non disegna una seconda riga. Confermata la trasparenza del fondo.
+La verifica Windows della pagina Corners conferma OFF/ON immediato, salvataggio
+su disco e indipendenza dagli altri HUD. Il toggle generale nasconde e ripristina
+la quarta finestra senza alterarne la preferenza salvata.
+
+La prova Release in Demo ha prodotto **159 frame**, quattro finestre con passaggio
+dei clic in Race Mode, una ricreazione forzata del dispositivo e zero errori di
+presentazione. [Diagnostica della prova](../artifacts/corner-overlay-smoke.json).
+Aggiornati l'eseguibile originale in downloads e i pacchetti distribuiti.
+
+[Anteprima](../artifacts/corner-overlay-preview.png),
+[PNG trasparente](../artifacts/corner-overlay-woodcote.png),
+[dati, nomi e limiti](TURNS.md).
+Ingressi e uscite sono stime geometriche: non effettuata una calibrazione
+guidando in F1 25 né una misura dell'impatto sugli FPS del gioco.
+
 ## Penalità compatte come la percentuale batteria — 5 dicembre 2026
 
 Applicata l'anteprima approvata: font HudFuel e scala 0,75 come la percentuale

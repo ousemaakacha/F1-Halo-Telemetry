@@ -2,8 +2,8 @@
 
 Overlay Windows nativo per **EA SPORTS F1 25**, anche con **Swofty Launcher e mod**,
 e per il **2026 Season Pack**. Rust, Win32,
-Direct3D 11, Direct2D, DirectWrite e DirectComposition. Tre finestre indipendenti:
-Halo, pneumatici e radar. Nessun browser engine, injection, hook del gioco o lettura
+Direct3D 11, Direct2D, DirectWrite e DirectComposition. Quattro finestre indipendenti:
+Halo, pneumatici, radar e nomi delle curve. Nessun browser engine, injection, hook del gioco o lettura
 della memoria di F1 25.
 
 ## Download rapido
@@ -38,7 +38,7 @@ Se si è estratto il pacchetto portabile, l'eseguibile si trova accanto a questo
 È consentita una sola istanza per sessione Windows: un nuovo avvio richiama il
 pannello esistente senza duplicare gli overlay.
 L'applicazione ascolta UDP su `127.0.0.1:20777` e mostra uno stato di attesa finché
-non riceve dati validi. La casella **Demo (simulated data)**, seguita da **Apply and save**, permette di provare tutti e tre gli HUD senza il gioco.
+non riceve dati validi. La casella **Demo (simulated data)**, seguita da **Apply and save**, permette di provare tutti gli HUD senza il gioco.
 
 La Demo è esplicita: ogni HUD Halo riporta **DEMO · SIMULATED DATA**. La Demo non
 si attiva automaticamente quando manca la connessione e non viene salvata come
@@ -99,6 +99,18 @@ Fonte: [telemetria e pacchetti Swofty](https://f1.swofty.net/reference/std/telem
 
 ## Uso degli HUD
 
+La pagina **Corners** controlla l'overlay indipendente dei nomi curva: **TURN N**
+sopra e nome riconosciuto sotto, entrambi bianchi su sfondo inizialmente trasparente.
+**Show corner names** lo attiva o disattiva e salva subito la scelta; il menu
+rapido offre **Show / hide corner names**. Posizione, scala e sfondo sono
+indipendenti dagli altri HUD e si regolano nel pannello o in Edit Mode.
+L'indicatore mantiene la curva corrente nei raccordi brevi e cambia alla successiva
+senza interruzioni. Scompare sui rettilinei lunghi; senza
+un nome verificato mostra soltanto **TURN N**. Copre i 24 circuiti standard
+di F1 25. Gli ingressi e le uscite sono stime geometriche da verificare in gioco;
+varianti inverse e circuiti aggiunti dalle mod non sono mappati.
+[Dettagli e fonti](docs/TURNS.md), [anteprima](artifacts/corner-overlay-preview.png).
+
 **Ctrl + Shift + H** alterna Race Mode ed Edit Mode. La combinazione è modificabile
 nel pannello. Se è già occupata, il pannello segnala il problema e mantiene la
 combinazione precedente quando possibile.
@@ -107,7 +119,7 @@ combinazione precedente quando possibile.
 La scorciatoia è modificabile nel pannello e disponibile anche nel menu rapido.
 La visibilità durante il gioco è **automatica**: gli HUD compaiono
 quando la propria vettura è in pista in prove libere, qualifiche (anche Sprint),
-gara. In modalità Time Trial restano disponibili Halo e radar: il mini HUD pneumatici
+gara. In modalità Time Trial restano disponibili Halo, radar e nomi delle curve: il mini HUD pneumatici
 si nasconde automaticamente e torna in modalità Race secondo la visibilità
 salvata. Resta nascosto anche selezionando il pannello Race durante una sessione TT.
 Gli HUD si nascondono nei menu, in pausa, nel garage, in modalità

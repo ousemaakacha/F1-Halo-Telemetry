@@ -140,10 +140,18 @@ pub fn run(options: Options) -> Result<(), String> {
                 .with_global_visibility(options.demo || options.edit),
         )
         .map_err(|e| e.to_string())?,
+        Overlay::new(
+            3,
+            settings
+                .turns
+                .with_global_visibility(options.demo || options.edit),
+        )
+        .map_err(|e| e.to_string())?,
     ];
     settings.halo = overlays[0].layout(settings.halo);
     settings.tyres = overlays[1].layout(settings.tyres);
     settings.radar = overlays[2].layout(settings.radar);
+    settings.turns = overlays[3].layout(settings.turns);
     let wake = Wake::new().map_err(|e| e.to_string())?;
     let worker_wake = wake.clone();
     let receiver = Receiver::start_with_references(
@@ -157,7 +165,7 @@ pub fn run(options: Options) -> Result<(), String> {
         panel,
         overlays,
         graphics: None,
-        surfaces: [None, None, None],
+        surfaces: [None, None, None, None],
         radar_audio: RadarAudio::new()?,
         radar_alert: ProximityAlert::default(),
         radar_identity: None,
@@ -255,14 +263,17 @@ fn default_layout(settings: &mut Settings) {
     settings.tyres.y = work.bottom - (hud::tyres::HEIGHT * dpi) as i32 - (36.0 * dpi) as i32;
     settings.radar.x = work.right - (hud::radar::WIDTH * dpi) as i32 - (28.0 * dpi) as i32;
     settings.radar.y = work.bottom - (hud::radar::HEIGHT * dpi) as i32 - (36.0 * dpi) as i32;
+    settings.turns.x = work.left + (28.0 * dpi) as i32;
+    settings.turns.y =
+        work.bottom - ((hud::tyres::HEIGHT + hud::turns::HEIGHT + 56.0) * dpi) as i32;
 }
 
 struct App {
     panel: panel::Panel,
-    overlays: [Overlay; 3],
+    overlays: [Overlay; 4],
     // Surfaces are explicitly released before replacing their shared device.
     graphics: Option<Graphics>,
-    surfaces: [Option<Surface>; 3],
+    surfaces: [Option<Surface>; 4],
     radar_audio: RadarAudio,
     radar_alert: ProximityAlert,
     radar_identity: Option<(u64, u64, u64, u64)>,
@@ -307,7 +318,7 @@ struct App {
 
 impl App {
     fn create_graphics(&mut self) -> Result<(), String> {
-        self.surfaces = [None, None, None];
+        self.surfaces = [None, None, None, None];
         self.halo = None;
         self.tyres = None;
         self.graphics = None;
@@ -415,7 +426,7 @@ impl App {
                         self.diagnostics.presentation_failures += 1;
                         self.graphics_error = Some(error);
                         self.log_event("graphics_error");
-                        self.surfaces = [None, None, None];
+                        self.surfaces = [None, None, None, None];
                         self.halo = None;
                         self.tyres = None;
                         self.graphics = None;
@@ -464,6 +475,14 @@ impl App {
                 deadline = deadline.min(self.start + duration);
             }
             for (received, ttl) in [
+                (
+                    self.snapshot.lap_distance_m.map(|v| v.received),
+                    crate::telemetry::state::FAST_TTL,
+                ),
+                (
+                    self.snapshot.session.map(|v| v.received),
+                    crate::telemetry::state::DAMAGE_TTL,
+                ),
                 (
                     self.snapshot.motion.map(|v| v.received),
                     crate::telemetry::state::FAST_TTL,
@@ -573,8 +592,10 @@ impl App {
                     self.edit,
                     now,
                 );
-            } else {
+            } else if index == 2 {
                 hud::radar::draw(&painter, &self.snapshot, &self.settings, self.edit, now);
+            } else {
+                hud::turns::draw(&painter, &self.snapshot, &self.settings, self.edit, now);
             }
             surface.present().map_err(|e| e.to_string())?;
         }
@@ -708,6 +729,7 @@ impl App {
         self.settings.halo = self.overlays[0].layout(self.settings.halo);
         self.settings.tyres = self.overlays[1].layout(self.settings.tyres);
         self.settings.radar = self.overlays[2].layout(self.settings.radar);
+        self.settings.turns = self.overlays[3].layout(self.settings.turns);
         let previous = self.overlays_visible;
         self.overlays_visible = visible;
         if let Err(error) = self.apply_layouts() {
@@ -793,11 +815,13 @@ impl App {
         self.settings.halo = self.overlays[0].layout(self.settings.halo);
         self.settings.tyres = self.overlays[1].layout(self.settings.tyres);
         self.settings.radar = self.overlays[2].layout(self.settings.radar);
+        self.settings.turns = self.overlays[3].layout(self.settings.turns);
         self.monitor_hz = overlay::monitor_refresh(self.overlays[0].hwnd);
         self.apply_layouts()?;
         self.settings.halo = self.overlays[0].layout(self.settings.halo);
         self.settings.tyres = self.overlays[1].layout(self.settings.tyres);
         self.settings.radar = self.overlays[2].layout(self.settings.radar);
+        self.settings.turns = self.overlays[3].layout(self.settings.turns);
         self.panel.populate_layout(&self.settings);
         self.settings.save(&self.config)?;
         self.dirty = true;
@@ -818,6 +842,7 @@ impl App {
             self.overlays[0].layout(self.settings.halo),
             self.overlays[1].layout(self.settings.tyres),
             self.overlays[2].layout(self.settings.radar),
+            self.overlays[3].layout(self.settings.turns),
         ];
         let rear_hidden = self.rear_hidden
             && (s.hide_halo_rear_view, s.hide_halo_side_view)
@@ -840,6 +865,7 @@ impl App {
                 s.halo = self.overlays[0].layout(s.halo);
                 s.tyres = self.overlays[1].layout(s.tyres);
                 s.radar = self.overlays[2].layout(s.radar);
+                s.turns = self.overlays[3].layout(s.turns);
                 s.save(&self.config)?;
                 if source_changed {
                     if let Err(error) = self.receiver.source(&s, demo) {
@@ -983,7 +1009,8 @@ impl App {
                 let layout = match index {
                     0 => &mut self.settings.halo,
                     1 => &mut self.settings.tyres,
-                    _ => &mut self.settings.radar,
+                    2 => &mut self.settings.radar,
+                    _ => &mut self.settings.turns,
                 };
                 if opacity {
                     layout.opacity = (layout.opacity + delta as f32 / 120.0 * 0.05).clamp(0.0, 1.0);
@@ -1021,18 +1048,21 @@ impl App {
                     }
                 }
                 panel::LAYOUT => {
-                    let (halo_visible, tyres_visible, radar_visible) = (
+                    let (halo_visible, tyres_visible, radar_visible, turns_visible) = (
                         self.settings.halo.visible,
                         self.settings.tyres.visible,
                         self.settings.radar.visible,
+                        self.settings.turns.visible,
                     );
                     let defaults = Settings::default();
                     self.settings.halo = defaults.halo;
                     self.settings.tyres = defaults.tyres;
                     self.settings.radar = defaults.radar;
+                    self.settings.turns = defaults.turns;
                     self.settings.halo.visible = halo_visible;
                     self.settings.tyres.visible = tyres_visible;
                     self.settings.radar.visible = radar_visible;
+                    self.settings.turns.visible = turns_visible;
                     default_layout(&mut self.settings);
                     self.apply_layouts()?;
                     self.sync_layout()?;
@@ -1059,13 +1089,22 @@ impl App {
                 }
                 panel::EXIT => self.quit = true,
                 panel::CYCLE => self.cycle_tyres()?,
-                panel::TOGGLE_HALO | panel::TOGGLE_TYRES | panel::TOGGLE_RADAR => {
+                panel::TOGGLE_HALO
+                | panel::TOGGLE_TYRES
+                | panel::TOGGLE_RADAR
+                | panel::TOGGLE_TURNS
+                | panel::TURNS => {
                     let layout = match command {
                         panel::TOGGLE_HALO => &mut self.settings.halo,
                         panel::TOGGLE_TYRES => &mut self.settings.tyres,
-                        _ => &mut self.settings.radar,
+                        panel::TOGGLE_RADAR => &mut self.settings.radar,
+                        _ => &mut self.settings.turns,
                     };
-                    layout.visible = !layout.visible;
+                    layout.visible = if command == panel::TURNS {
+                        self.panel.checked(panel::TURNS)
+                    } else {
+                        !layout.visible
+                    };
                     self.apply_layouts()?;
                     self.sync_layout()?;
                 }
@@ -1238,7 +1277,7 @@ impl App {
                 "last_lap_ms": h.value.last_lap_ms,
                 "best_before_last_ms": h.value.best_before_last_ms,
             })),
-            "background_opacity": { "halo": self.settings.halo.opacity, "tyres": self.settings.tyres.opacity, "radar": self.settings.radar.opacity },
+            "background_opacity": { "halo": self.settings.halo.opacity, "tyres": self.settings.tyres.opacity, "radar": self.settings.radar.opacity, "turns": self.settings.turns.opacity },
             "straight_mode": self.snapshot.aero.map(|a| serde_json::json!({
                 "active": a.value.straight, "available": a.value.available,
                 "activation_distance_m": a.value.activation_distance_m,
@@ -1281,6 +1320,11 @@ impl App {
         report["time_trial_reference_error"] = self.snapshot.time_trial_reference_error.into();
         report["time_trial"] = serde_json::json!(self.snapshot.time_trial(now));
         report["current_turn"] = serde_json::json!(self.snapshot.current_turn(now));
+        report["current_corner"] = serde_json::json!(
+            self.snapshot
+                .current_corner(now)
+                .map(|(number, name)| { serde_json::json!({"number": number, "name": name}) })
+        );
         report["engine_rpm"] = serde_json::json!(self.snapshot.telemetry.map(|t| t.value.rpm));
         report["ers_harvested_this_lap_mguk_joules"] =
             serde_json::json!(self.snapshot.status.map(|s| s.value.harvested_mguk_joules));

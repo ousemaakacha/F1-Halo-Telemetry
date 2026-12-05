@@ -176,6 +176,7 @@ fn turn_rejects_pit_lane_unknown_tracks_and_invalid_distance_without_hiding_stan
         assert!(state.apply(parse(&lap).unwrap(), now));
         assert_eq!(state.snapshot.current_turn(now), None);
         assert!(state.snapshot.on_track(now));
+        assert_eq!(state.snapshot.current_corner(now), None);
         assert_eq!(state.snapshot.race_standings(now)[0].unwrap().position, 1);
     }
     for pit_status in [1, 2, 255] {
@@ -193,6 +194,7 @@ fn turn_rejects_pit_lane_unknown_tracks_and_invalid_distance_without_hiding_stan
         assert!(state.snapshot.on_track(now));
         assert_eq!(state.snapshot.current_turn(now), None);
         let mut encoded = [0; 1399];
+        assert_eq!(state.snapshot.current_corner(now), None);
         assert_eq!(demo::encode(packet, &mut encoded), 1399);
         assert_eq!(parse(&encoded).unwrap(), packet);
     }
@@ -231,12 +233,14 @@ fn turn_expires_and_resets_with_session_context() {
     assert!(state.apply(parse(&changed_track).unwrap(), now));
     assert!(state.snapshot.lap_distance_m.is_none());
     assert_eq!(state.snapshot.current_turn(now), None);
+    assert_eq!(state.snapshot.current_corner(now), None);
     state.snapshot = valid;
     let mut new_session = wire(6, 23, 962);
     new_session[7..15].copy_from_slice(&43u64.to_le_bytes());
     assert!(state.apply(parse(&new_session).unwrap(), now));
     assert!(state.snapshot.lap_distance_m.is_none());
     assert_eq!(state.snapshot.current_turn(now), None);
+    assert_eq!(state.snapshot.current_corner(now), None);
 }
 
 #[test]

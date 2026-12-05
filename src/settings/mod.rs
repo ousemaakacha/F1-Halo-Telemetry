@@ -167,6 +167,7 @@ pub struct Settings {
     pub hide_halo_side_view: bool,
     pub tyres: Layout,
     pub radar: Layout,
+    pub turns: Layout,
     pub radar_radius_m: f32,
     pub radar_volume_percent: f32,
     pub tyre_mode: TyreMode,
@@ -201,6 +202,12 @@ impl Default for Settings {
                 x: 45,
                 y: 220,
                 opacity: 0.65,
+                ..Layout::default()
+            },
+            turns: Layout {
+                x: 45,
+                y: 170,
+                opacity: 0.0,
                 ..Layout::default()
             },
             radar_radius_m: 10.0,
@@ -261,12 +268,13 @@ impl Settings {
         visible: bool,
         rear_view: bool,
         time_trial: bool,
-    ) -> [Layout; 3] {
+    ) -> [Layout; 4] {
         let rear_view = rear_view && (self.hide_halo_rear_view || self.hide_halo_side_view);
         [
             self.halo.with_global_visibility(visible && !rear_view),
             self.tyres.with_global_visibility(visible && !time_trial),
             self.radar.with_global_visibility(visible),
+            self.turns.with_global_visibility(visible),
         ]
     }
 
@@ -299,7 +307,7 @@ impl Settings {
         {
             return Err("The selected Halo profile does not exist.".into());
         }
-        for layout in [self.halo, self.tyres, self.radar] {
+        for layout in [self.halo, self.tyres, self.radar, self.turns] {
             if !layout.scale.is_finite() || !(0.35..=3.0).contains(&layout.scale) {
                 return Err("HUD scale: range 0.35–3.00".into());
             }

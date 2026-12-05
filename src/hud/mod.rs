@@ -1,5 +1,6 @@
 pub mod halo;
 pub mod radar;
+pub mod turns;
 pub mod tyres;
 
 pub fn dimensions(index: usize) -> (f32, f32) {
@@ -7,6 +8,7 @@ pub fn dimensions(index: usize) -> (f32, f32) {
         0 => (halo::WIDTH, halo::HEIGHT),
         1 => (tyres::WIDTH, tyres::HEIGHT),
         2 => (radar::WIDTH, radar::HEIGHT),
+        3 => (turns::WIDTH, turns::HEIGHT),
         _ => unreachable!("unknown overlay"),
     }
 }

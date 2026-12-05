@@ -164,7 +164,8 @@ impl Overlay {
         let title = match index {
             0 => w!("F1 Halo Telemetry — Halo"),
             1 => w!("F1 Halo Telemetry — Tyres"),
-            _ => w!("F1 Halo Telemetry — Radar"),
+            2 => w!("F1 Halo Telemetry — Radar"),
+            _ => w!("F1 Halo Telemetry — Corners"),
         };
         let hwnd = unsafe {
             CreateWindowExW(

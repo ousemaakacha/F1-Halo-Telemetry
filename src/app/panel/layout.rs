@@ -45,7 +45,7 @@ impl ResponsiveLayout {
         let extra = if single_column {
             match page {
                 Page::Layout => 348,
-                Page::Radar => 256,
+                Page::Radar | Page::Turns => 256,
                 Page::Tyres => 328,
                 Page::Colours => 438,
                 Page::Connection => 86,
@@ -316,7 +316,7 @@ impl ResponsiveLayout {
             return self.main(bounds);
         }
         match self.page {
-            Page::Radar => {
+            Page::Radar | Page::Turns => {
                 if y < 454 {
                     let right = x >= 564;
                     self.card_column(
@@ -557,7 +557,7 @@ mod tests {
 
     fn cards(page: Page) -> Vec<Bounds> {
         match page {
-            Page::Radar => vec![
+            Page::Radar | Page::Turns => vec![
                 (244, 196, 300, 238),
                 (564, 196, 300, 238),
                 (244, 454, 620, 174),

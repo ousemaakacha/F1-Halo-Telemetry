@@ -281,6 +281,7 @@ fn mod_session_runs_live_and_format_switch_clears_swofty_and_2026_data() {
     assert_eq!(state.snapshot.counters.per_packet[17], 1);
     assert_eq!(state.snapshot.gap_behind_ms(now), Some(825));
     assert_eq!(state.snapshot.current_turn(now), None);
+    assert_eq!(state.snapshot.current_corner(now), None);
     assert!(
         !state
             .snapshot

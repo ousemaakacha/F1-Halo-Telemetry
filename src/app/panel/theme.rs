@@ -23,6 +23,7 @@ pub enum Page {
     Layout,
     Tyres,
     Radar,
+    Turns,
     Colours,
     Connection,
     Shortcuts,
@@ -30,10 +31,11 @@ pub enum Page {
 }
 
 impl Page {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Layout,
         Self::Tyres,
         Self::Radar,
+        Self::Turns,
         Self::Colours,
         Self::Connection,
         Self::Shortcuts,
@@ -45,6 +47,7 @@ impl Page {
             Self::Layout => "Halo & layout",
             Self::Tyres => "Tyres",
             Self::Radar => "Radar",
+            Self::Turns => "Corners",
             Self::Colours => "Colours",
             Self::Connection => "Connection",
             Self::Shortcuts => "Shortcuts",
@@ -57,6 +60,7 @@ impl Page {
             Self::Layout => "Background: 0% transparent, 100% opaque. Text stays sharp.",
             Self::Tyres => "Set the temperature window and wear alerts.",
             Self::Radar => "Nearby cars around you. Forward is always up.",
+            Self::Turns => "Live turn number and recognised name. Hidden on long straights.",
             Self::Colours => "Give every telemetry channel its own colour.",
             Self::Connection => "F1 25, Swofty mods and 2026 Season Pack telemetry.",
             Self::Shortcuts => "Keep overlay controls within reach while you drive.",
@@ -313,7 +317,10 @@ impl Theme {
             let selected = nav.is_some_and(|page| page == theme.page.get());
             let primary = id == APPLY || selected;
             let checked = SendMessageW(hwnd, BM_GETCHECK, None, None).0 == 1;
-            let toggle = matches!(id, DEMO | HALO | TYRES | RADAR | REAR_VIEW | SIDE_VIEW);
+            let toggle = matches!(
+                id,
+                DEMO | HALO | TYRES | RADAR | TURNS | REAR_VIEW | SIDE_VIEW
+            );
             let state = SendMessageW(hwnd, BM_GETSTATE, None, None).0;
             let pressed = state & 4 != 0;
             let hover = theme.hot.get() == Some(hwnd);
@@ -535,6 +542,44 @@ impl Theme {
                 DT_WORDBREAK,
             );
             match page {
+                Page::Turns => {
+                    let checked =
+                        GetDlgItem(Some(hwnd), TURNS as i32)
+                            .ok()
+                            .is_some_and(|control| {
+                                SendMessageW(control, BM_GETCHECK, None, None).0 == 1
+                            });
+                    p.round(
+                        (244, 196, 300, 238),
+                        CARD,
+                        if checked { CYAN } else { LINE },
+                        16,
+                    );
+                    p.card((564, 196, 300, 238), "Display example");
+                    p.text(
+                        "TURN 8",
+                        (584, 258, 260, 42),
+                        3,
+                        TEXT,
+                        DT_CENTER | DT_SINGLELINE,
+                    );
+                    p.text(
+                        "Woodcote",
+                        (584, 306, 260, 32),
+                        2,
+                        TEXT,
+                        DT_CENTER | DT_SINGLELINE,
+                    );
+                    p.text(
+                        "Transparent by default",
+                        (584, 374, 260, 30),
+                        1,
+                        MUTED,
+                        DT_CENTER | DT_SINGLELINE,
+                    );
+                    p.card((244, 454, 620, 174), "Driving with corner names");
+                    p.text("24 standard F1 25 circuits. Unnamed corners show only TURN N.\nShort links keep the last corner; long straights hide the overlay.\nPits or stale data clear it. Edit Mode shows a positioning sample.\nEntry/exit positions are estimates; reverse and mod layouts are not mapped.", (264, 504, 580, 110), 0, MUTED, DT_WORDBREAK);
+                }
                 Page::Radar => {
                     let checked =
                         GetDlgItem(Some(hwnd), RADAR as i32)
@@ -844,6 +889,12 @@ impl Painter<'_> {
                 self.line(15, 24, 37, 24, colour);
                 self.round((29, 16, 4, 4), colour, colour, 4);
             }
+            Page::Turns => {
+                self.line(17, 34, 17, 17, colour);
+                self.line(17, 17, 35, 17, colour);
+                self.line(30, 12, 35, 17, colour);
+                self.line(30, 22, 35, 17, colour);
+            }
             Page::Colours => {
                 for (x, y) in [(17, 14), (27, 14), (22, 25)] {
                     self.round((x, y, 8, 8), colour, colour, 8);
@@ -1100,7 +1151,7 @@ pub unsafe extern "system" fn control_proc(
             let _ = InvalidateRect(Some(hwnd), None, false);
             // Native checkboxes keep keyboard/accessibility behaviour; finish their custom paint now.
             let _ = UpdateWindow(hwnd);
-            if matches!(id, HALO | TYRES | RADAR)
+            if matches!(id, HALO | TYRES | RADAR | TURNS)
                 && checked != (SendMessageW(hwnd, BM_GETCHECK, None, None).0 == 1)
             {
                 let _ = InvalidateRect(Some(parent), None, false);
