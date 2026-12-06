@@ -222,7 +222,8 @@ impl Right {
     ) {
         let emphasis = right_emphasis(status, aero, &settings.colours);
         let percent = status.and_then(|s| ers_percent(s.ers_joules, capacity));
-        let energy_label = if percent.is_none() && status.is_some() {
+        let energy_label = if percent.is_none() && status.is_some_and(|s| s.ers_joules.is_finite())
+        {
             "ERS (MJ)"
         } else {
             "ERS"
@@ -249,7 +250,7 @@ impl Right {
                 HudNumber,
                 energy_colour,
             );
-        } else if let Some(s) = status {
+        } else if let Some(s) = status.filter(|s| s.ers_joules.is_finite()) {
             let mj = s.ers_joules / 1_000_000.0;
             if mj < 1000.0 {
                 p.curved_textf(

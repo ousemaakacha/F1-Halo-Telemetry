@@ -1,3 +1,4 @@
+#[allow(dead_code)] // Retain the legacy geometry and its regression tests.
 mod classic;
 mod modern;
 mod replica;
@@ -394,7 +395,7 @@ impl Halo {
                             HudSecondary,
                             energy_colour,
                         );
-                    } else if let Some(s) = status {
+                    } else if let Some(s) = status.filter(|s| s.ers_joules.is_finite()) {
                         p.textf(
                             format_args!("{:.2} MJ", s.ers_joules / 1_000_000.0),
                             rect(365.0, 105.0, 110.0, 29.0),

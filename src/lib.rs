@@ -15,6 +15,7 @@ pub mod graphics;
 pub mod hud;
 #[cfg(windows)]
 pub mod input;
+pub mod intelligence;
 #[cfg(windows)]
 pub mod overlay;
 pub mod settings;

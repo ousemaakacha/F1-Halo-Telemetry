@@ -62,7 +62,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Componenti di controllo Rust non disponibili.' }
         & cargo "+$toolchain" fmt -- --check
         if ($LASTEXITCODE -ne 0) { throw 'Formattazione Rust non valida.' }
-        & cargo "+$toolchain" test --locked
+        # Win32/GDI tests share process and desktop state; run every case without overlap.
+        & cargo "+$toolchain" test --locked -- --test-threads=1
         if ($LASTEXITCODE -ne 0) { throw 'Test falliti.' }
         & cargo "+$toolchain" clippy --locked --all-targets -- -D warnings
         if ($LASTEXITCODE -ne 0) { throw 'Clippy fallito.' }

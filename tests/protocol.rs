@@ -44,6 +44,26 @@ fn history_wire(player: u8, frame: u32, laps: &[(u32, u8)]) -> Vec<u8> {
     bytes
 }
 
+#[test]
+fn unused_best_lap_numbers_do_not_discard_valid_time_trial_history_records() {
+    for format in [2025u16, 2026] {
+        let mut bytes = history_wire(0, 60, &[(77_134, 0x0f), (0, 0)]);
+        bytes[..2].copy_from_slice(&format.to_le_bytes());
+        bytes[31] = 1;
+        bytes[32..36].copy_from_slice(&[199, 199, 199, 8]);
+        let Packet::History(_, history) = parse(&bytes).unwrap() else {
+            panic!("missing player history");
+        };
+        assert_eq!(history.completed_laps, 1);
+        assert_eq!(history.last_lap_ms, Some(77_134));
+        bytes[30] = 101;
+        assert!(parse(&bytes).is_err());
+        bytes[30] = 2;
+        bytes[31] = 9;
+        assert!(parse(&bytes).is_err());
+    }
+}
+
 fn lap_wire(player: u8, frame: u32, position: u8, behind: Option<(u8, u32)>) -> Vec<u8> {
     let mut bytes = wire(2, player, frame);
     let offset = 29 + 57 * player as usize;
@@ -1068,15 +1088,7 @@ fn history_ignores_other_cars_and_rejects_invalid_counts_and_flags() {
     let mut other = bytes.clone();
     other[29] = 22;
     assert!(matches!(parse(&other), Ok(Packet::Ignored(_))));
-    for (offset, invalid) in [
-        (29, 24),
-        (30, 101),
-        (31, 9),
-        (32, 4),
-        (35, 4),
-        (49, 16),
-        (77, 16),
-    ] {
+    for (offset, invalid) in [(29, 24), (30, 101), (31, 9), (49, 16), (77, 16)] {
         let mut malformed = bytes.clone();
         malformed[offset] = invalid;
         assert!(

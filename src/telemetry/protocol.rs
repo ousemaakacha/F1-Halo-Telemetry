@@ -615,7 +615,8 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
                 return Ok(Packet::Ignored(h));
             }
             let laps = b[30] as usize;
-            if laps > 100 || b[31] > 8 || b[32..36].iter().any(|&lap| lap as usize > laps) {
+            // Best-lap numbers are not used as local array indices; TT can report 199 here.
+            if laps > 100 || b[31] > 8 {
                 return Err(ParseError::InvalidValue("historyCounts"));
             }
             let mut history = LapHistory {

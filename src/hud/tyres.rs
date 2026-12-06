@@ -1,10 +1,7 @@
 use crate::{
     graphics::{Font::*, *},
     settings::{Settings, TyreMode},
-    telemetry::{
-        state::{DAMAGE_TTL, FAST_TTL},
-        *,
-    },
+    telemetry::{state::DAMAGE_TTL, *},
 };
 use std::time::Instant;
 use windows::{Win32::Graphics::Direct2D::ID2D1Bitmap1, core::Result};
@@ -59,10 +56,6 @@ pub fn draw(
     now: Instant,
 ) {
     let active = snapshot.driving(now);
-    let tel = snapshot
-        .telemetry
-        .filter(|t| active && t.fresh(now, FAST_TTL))
-        .map(|t| t.value);
     let wear = snapshot
         .damage
         .filter(|t| active && t.fresh(now, DAMAGE_TTL))
@@ -134,11 +127,17 @@ pub fn draw(
             );
         }
         let values = match settings.tyre_mode {
-            TyreMode::Surface => [("S", tel.map(|t| t.surface_c[index])), ("", None)],
-            TyreMode::Inner => [("I", tel.map(|t| t.inner_c[index])), ("", None)],
+            TyreMode::Surface => [
+                ("S", snapshot.tyre_temperature(index, false, now)),
+                ("", None),
+            ],
+            TyreMode::Inner => [
+                ("I", snapshot.tyre_temperature(index, true, now)),
+                ("", None),
+            ],
             TyreMode::Both => [
-                ("S", tel.map(|t| t.surface_c[index])),
-                ("I", tel.map(|t| t.inner_c[index])),
+                ("S", snapshot.tyre_temperature(index, false, now)),
+                ("I", snapshot.tyre_temperature(index, true, now)),
             ],
         };
         for (row, (label, value)) in values.into_iter().enumerate() {

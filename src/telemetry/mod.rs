@@ -3,6 +3,7 @@ pub mod demo;
 mod gaps;
 pub mod protocol;
 pub mod radar;
+pub mod sources;
 pub mod state;
 mod time_trial;
 mod turns;
@@ -21,6 +22,7 @@ pub use time_trial::TimeTrialReading;
 pub enum CapacitySource {
     GameFiles,
     Demo,
+    Swofty,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

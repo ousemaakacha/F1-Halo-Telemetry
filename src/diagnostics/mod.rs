@@ -63,6 +63,8 @@ pub struct Summary {
     pub frame_interval_ms_p99: Option<f64>,
     pub effective_render_hz: Option<f64>,
     pub receive_to_present_submit_ms_p95: Option<f64>,
+    pub receive_to_present_submit_ms_mean: Option<f64>,
+    pub receive_to_present_submit_ms_p99: Option<f64>,
     pub gpu_ms_p95: Option<f64>,
     pub working_set_bytes: u64,
     pub process_cpu_percent: f64,
@@ -168,12 +170,15 @@ impl Diagnostics {
                 1000.0 * self.interval_ms.len() as f64 / self.interval_ms.iter().sum::<f64>()
             }),
             receive_to_present_submit_ms_p95: percentile(&self.latency_ms, 0.95),
+            receive_to_present_submit_ms_mean: (!self.latency_ms.is_empty())
+                .then(|| self.latency_ms.iter().sum::<f64>() / self.latency_ms.len() as f64),
+            receive_to_present_submit_ms_p99: percentile(&self.latency_ms, 0.99),
             gpu_ms_p95: percentile(&self.gpu_ms, 0.95),
             working_set_bytes: memory,
             process_cpu_percent: cpu,
             device_recreations: self.device_recreations,
             presentation_failures: self.presentation_failures,
-            note: "Receive-to-present measures socket receive to Present submission, not optical latency. GPU time covers overlay command execution only. No in-game FPS impact measured.",
+            note: "Receive-to-present measures UDP receive or shared-memory read to Present submission, not producer-to-display or optical latency. GPU time covers overlay command execution only. No in-game FPS impact measured.",
         }
     }
 

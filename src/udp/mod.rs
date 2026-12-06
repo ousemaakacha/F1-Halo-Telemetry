@@ -1,8 +1,10 @@
 use crate::{
     game_data::BatteryCatalog,
+    intelligence::{self, Feed, Worker},
     settings::Settings,
     telemetry::{
         CapacitySource, Connection, ErsCapacity, ParseError, Snapshot, TelemetryState, demo, parse,
+        sources::SourceManager,
     },
 };
 use std::{
@@ -15,6 +17,7 @@ use std::{
 };
 
 pub type SharedSnapshot = Arc<RwLock<Snapshot>>;
+type CatalogSession = (u64, Option<u64>, u64);
 
 enum Command {
     Source {
@@ -27,6 +30,7 @@ enum Command {
 
 pub struct Receiver {
     pub shared: SharedSnapshot,
+    pub intelligence: Worker,
     commands: mpsc::Sender<Command>,
     thread: Option<JoinHandle<()>>,
 }
@@ -46,16 +50,40 @@ impl Receiver {
         reference_directory: Option<PathBuf>,
         wake: impl Fn() + Send + 'static,
     ) -> Result<Self, String> {
+        Self::start_with_intelligence(settings, demo, reference_directory, None, wake)
+    }
+
+    pub fn start_with_intelligence(
+        settings: &Settings,
+        demo: bool,
+        reference_directory: Option<PathBuf>,
+        recording_path: Option<PathBuf>,
+        wake: impl Fn() + Send + 'static,
+    ) -> Result<Self, String> {
         let endpoint = settings.endpoint()?;
+        let intelligence =
+            Worker::start(Default::default(), recording_path).map_err(|e| e.to_string())?;
+        let analysis = intelligence.feed();
         let shared = Arc::new(RwLock::new(Snapshot::default()));
         let copy = shared.clone();
         let (commands, inbox) = mpsc::channel();
         let thread = thread::Builder::new()
-            .name("f1-udp".into())
-            .spawn(move || receive_loop(endpoint, demo, reference_directory, copy, inbox, wake))
+            .name("f1-telemetry".into())
+            .spawn(move || {
+                receive_loop(
+                    endpoint,
+                    demo,
+                    reference_directory,
+                    copy,
+                    inbox,
+                    wake,
+                    analysis,
+                )
+            })
             .map_err(|e| e.to_string())?;
         Ok(Self {
             shared,
+            intelligence,
             commands,
             thread: Some(thread),
         })
@@ -80,6 +108,16 @@ impl Receiver {
         };
         Ok(())
     }
+
+    pub fn finish(&mut self) -> Result<intelligence::RunReport, String> {
+        let _ = self.commands.send(Command::Stop);
+        if let Some(thread) = self.thread.take() {
+            thread
+                .join()
+                .map_err(|_| "telemetry worker panicked".to_owned())?;
+        }
+        self.intelligence.finish().map_err(|e| e.to_string())
+    }
 }
 
 impl Drop for Receiver {
@@ -91,7 +129,7 @@ impl Drop for Receiver {
     }
 }
 
-fn publish(shared: &SharedSnapshot, snapshot: Snapshot, wake: &impl Fn()) {
+fn publish(shared: &SharedSnapshot, snapshot: Snapshot, wake: &impl Fn(), analysis: &Feed) {
     // The render thread uses try_read and never waits for this short copy.
     let mut current = shared.write().unwrap_or_else(|e| e.into_inner());
     if current.source_epoch != snapshot.source_epoch {
@@ -99,6 +137,7 @@ fn publish(shared: &SharedSnapshot, snapshot: Snapshot, wake: &impl Fn()) {
     }
     *current = snapshot;
     drop(current);
+    analysis.snapshot(snapshot, Instant::now());
     wake();
 }
 
@@ -109,6 +148,7 @@ fn receive_loop(
     shared: SharedSnapshot,
     commands: mpsc::Receiver<Command>,
     wake: impl Fn(),
+    analysis: Feed,
 ) {
     let new_state = |demo: bool| {
         reference_directory.clone().filter(|_| !demo).map_or_else(
@@ -126,10 +166,14 @@ fn receive_loop(
     let mut next_demo = Instant::now();
     let mut catalog = None;
     let mut catalog_session = None;
+    let mut catalog_job: Option<(CatalogSession, JoinHandle<BatteryCatalog>)> = None;
+    let mut sources = SourceManager::new(Instant::now());
+    let mut last_fusion = Instant::now();
+    let mut fast_socket = false;
     loop {
         let wait = if is_demo {
             Duration::ZERO
-        } else if socket.is_none() {
+        } else if socket.is_none() && !sources.active(Instant::now()) {
             Duration::from_millis(100)
         } else {
             Duration::ZERO
@@ -153,11 +197,13 @@ fn receive_loop(
                 state.snapshot.source_epoch = epoch;
                 catalog = None;
                 catalog_session = None;
+                sources = SourceManager::new(Instant::now());
+                fast_socket = false;
                 next_bind = Instant::now();
                 demo_start = Instant::now();
                 demo_frame = 0;
                 next_demo = demo_start;
-                publish(&shared, state.snapshot, &wake);
+                publish(&shared, state.snapshot, &wake, &analysis);
                 continue;
             }
             None => (),
@@ -182,12 +228,49 @@ fn receive_loop(
                 source: CapacitySource::Demo,
             });
             state.snapshot.ers_deploy_limit_joules = Some(demo::DEMO_DEPLOY_LIMIT);
-            publish(&shared, state.snapshot, &wake);
+            publish(&shared, state.snapshot, &wake, &analysis);
             continue;
         }
         let now = Instant::now();
+        if catalog_job
+            .as_ref()
+            .is_some_and(|(_, job)| job.is_finished())
+        {
+            let (session, job) = catalog_job.take().unwrap();
+            let result = job.join().unwrap_or_default();
+            if catalog_session == Some(session) {
+                catalog = Some(result);
+                state.snapshot.ers_capacity =
+                    catalog.as_ref().and_then(|c| c.resolve(&state.snapshot));
+                state.snapshot.ers_deploy_limit_joules = catalog
+                    .as_ref()
+                    .and_then(|c| c.resolve_deploy_limit(&state.snapshot));
+                publish(
+                    &shared,
+                    sources.fuse(&state.snapshot, now),
+                    &wake,
+                    &analysis,
+                );
+            }
+        }
+        let source_changed = sources.poll(now);
+        if source_changed
+            || (sources.active(now)
+                && now.saturating_duration_since(last_fusion) >= Duration::from_millis(16))
+        {
+            publish(
+                &shared,
+                sources.fuse(&state.snapshot, now),
+                &wake,
+                &analysis,
+            );
+            last_fusion = now;
+        }
         if socket.is_none() {
             if now < next_bind {
+                if sources.active(now) {
+                    pacer.wait_until(sources.next_poll());
+                }
                 continue;
             }
             match UdpSocket::bind(endpoint).and_then(|s| {
@@ -196,6 +279,7 @@ fn receive_loop(
             }) {
                 Ok(s) => {
                     socket = Some(s);
+                    fast_socket = false;
                     state.snapshot.source = Connection::Listening;
                     state.snapshot.socket_error = 0;
                 }
@@ -205,16 +289,38 @@ fn receive_loop(
                     next_bind = now + Duration::from_secs(1);
                 }
             }
-            publish(&shared, state.snapshot, &wake);
+            publish(
+                &shared,
+                sources.fuse(&state.snapshot, now),
+                &wake,
+                &analysis,
+            );
             continue;
         }
+        let fast = sources.active(now);
+        if fast != fast_socket {
+            if let Some(socket) = &socket {
+                // Reuse the high-resolution timer while polling the independent feed.
+                let _ = socket.set_nonblocking(fast);
+            }
+            fast_socket = fast;
+        }
         match socket.as_ref().unwrap().recv_from(&mut buffer) {
-            Ok((size, _sender)) => {
+            Ok((size, sender)) => {
                 let received = Instant::now();
+                analysis.datagram(&buffer[..size], received);
                 state.snapshot.counters.received += 1;
                 let changed = match parse(&buffer[..size]) {
-                    Ok(packet) => state.apply(packet, received),
-                    Err(ParseError::Format(_) | ParseError::Version(_)) => {
+                    Ok(packet) => {
+                        let changed = state.apply(packet, received);
+                        if changed {
+                            state.snapshot.udp_local = sender.ip().is_loopback();
+                        }
+                        changed
+                    }
+                    Err(error @ (ParseError::Format(_) | ParseError::Version(_))) => {
+                        state.snapshot.last_parse_error = Some(error);
+                        state.snapshot.last_error_packet_id = buffer[..size].get(6).copied();
                         state.snapshot.motion = None;
                         state.snapshot.radar_active = None;
                         state.snapshot.counters.unsupported += 1;
@@ -222,18 +328,22 @@ fn receive_loop(
                         state.invalidate_time_trial();
                         state.invalidate_race_gaps();
                         state.snapshot.lap_distance_m = None;
+                        state.snapshot.lap_clock = None;
                         for id in [1, 2, 3, 7] {
                             state.invalidate_race_alerts(id);
                         }
                         true
                     }
-                    Err(_) => {
+                    Err(error) => {
+                        state.snapshot.last_parse_error = Some(error);
+                        state.snapshot.last_error_packet_id = buffer[..size].get(6).copied();
                         state.snapshot.counters.malformed += 1;
                         if size > 6 && buffer[6] == 2 {
                             state.snapshot.radar_active = None;
                             state.invalidate_time_trial();
                             state.invalidate_race_gaps();
                             state.snapshot.lap_distance_m = None;
+                            state.snapshot.lap_clock = None;
                         }
                         if size > 6 {
                             if buffer[6] == 0 {
@@ -253,21 +363,39 @@ fn receive_loop(
                         || snapshot.aero.is_some_and(|a| a.value.regulations_2026);
                     if class_known {
                         let session = (
+                            snapshot.source_epoch,
                             snapshot.header.map(|h| h.session_uid),
                             snapshot.counters.restarts,
                         );
                         if catalog_session != Some(session) {
-                            // Asset discovery/decompression runs once per session on this
-                            // worker, never on the render thread or for each packet.
-                            catalog = Some(BatteryCatalog::discover());
+                            catalog = None;
                             catalog_session = Some(session);
+                        }
+                        if catalog.is_none() && catalog_job.is_none() {
+                            let job =
+                                thread::Builder::new()
+                                    .name("f1-ers-catalog".into())
+                                    .spawn(|| {
+                                        // Asset discovery/decompression runs once per session on this
+                                        // worker, never on the render thread or for each packet.
+                                        BatteryCatalog::discover()
+                                    });
+                            match job {
+                                Ok(job) => catalog_job = Some((session, job)),
+                                Err(_) => catalog = Some(BatteryCatalog::default()),
+                            }
                         }
                     }
                     snapshot.ers_capacity = catalog.as_ref().and_then(|c| c.resolve(snapshot));
                     snapshot.ers_deploy_limit_joules = catalog
                         .as_ref()
                         .and_then(|c| c.resolve_deploy_limit(snapshot));
-                    publish(&shared, state.snapshot, &wake);
+                    publish(
+                        &shared,
+                        sources.fuse(&state.snapshot, received),
+                        &wake,
+                        &analysis,
+                    );
                 }
             }
             Err(e)
@@ -276,13 +404,23 @@ fn receive_loop(
                     io::ErrorKind::WouldBlock
                         | io::ErrorKind::TimedOut
                         | io::ErrorKind::Interrupted
-                ) => {}
+                ) =>
+            {
+                if sources.active(Instant::now()) {
+                    pacer.wait_until(sources.next_poll());
+                }
+            }
             Err(e) => {
                 state.snapshot.source = Connection::BindError;
                 state.snapshot.socket_error = e.raw_os_error().unwrap_or(-1);
                 socket = None;
                 next_bind = Instant::now() + Duration::from_secs(1);
-                publish(&shared, state.snapshot, &wake);
+                publish(
+                    &shared,
+                    sources.fuse(&state.snapshot, Instant::now()),
+                    &wake,
+                    &analysis,
+                );
             }
         }
     }
@@ -352,6 +490,8 @@ mod tests {
     use super::*;
     #[test]
     fn a_previous_source_cannot_publish_after_a_synchronous_reset() {
+        let analysis = Worker::start(Default::default(), None).unwrap();
+        let feed = analysis.feed();
         let shared = Arc::new(RwLock::new(Snapshot {
             source_epoch: 2,
             ..Default::default()
@@ -364,6 +504,7 @@ mod tests {
                 ..Default::default()
             },
             &|| panic!("old source woke renderer"),
+            &feed,
         );
         assert_eq!(shared.read().unwrap().source, Connection::Waiting);
         publish(
@@ -374,7 +515,9 @@ mod tests {
                 ..Default::default()
             },
             &|| (),
+            &feed,
         );
         assert_eq!(shared.read().unwrap().source, Connection::Listening);
+        drop(feed);
     }
 }

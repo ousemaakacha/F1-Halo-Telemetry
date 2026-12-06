@@ -1,5 +1,32 @@
 # Local verification
 
+## Fondamenta RIE — 6 dicembre 2026
+
+231 test passati in seriale, fmt/check/Clippy e build Release riusciti. Verificati
+formato e recupero, confronto spaziale, statistiche, geometria sintetica e
+uguaglianza live/replay. UDP loopback: 108/108 datagrammi e zero perdite della
+coda dopo lo spostamento della scansione ERS in background. Prova nativa Demo
+di 3 s: zero errori di presentazione e 182 osservazioni registrate/riprodotte.
+Un test GDI è fallito una volta in parallelo, poi passato isolato e in seriale;
+causa non determinata. Nessuna sessione reale o misura degli FPS del gioco.
+Risultati, limiti e istruzioni: [PROJECT_STATUS.md](PROJECT_STATUS.md) e
+[report del ciclo](RIE_CYCLE_REPORT.md).
+
+## Motore multi-sorgente Swofty — 6 dicembre 2026
+
+Superati **215 test**, `cargo fmt -- --check`, `cargo check --locked`,
+`cargo clippy --locked --all-targets -- -D warnings` e build Release con esempi.
+Compilato il bridge C contro SDK pubblico verificato, con assert ABI e fixture
+indipendenti. Testato un mapping Windows reale con porta UDP occupata,
+scadenza, riavvio e passaggio Demo; testati anche dati parziali, sessioni,
+slot Live 31 e origine UDP remota.
+
+Eseguiti microbenchmark del parser/fusione e misure dei quattro modi
+attesa/UDP/Swofty/misto con simulatori a 60 Hz. Il timeout socket Windows ha
+motivato il riuso del timer ad alta risoluzione nel worker multi-sorgente.
+Nessuna sessione reale di F1 25/Swofty è stata eseguita.
+[Matrice, risultati numerici, limiti e procedura manuale](SWOFTY.md).
+
 ## Continuità dell'overlay fra curve consecutive — 5 dicembre 2026
 
 L'indicatore conserva numero e nome della curva corrente nei raccordi lunghi

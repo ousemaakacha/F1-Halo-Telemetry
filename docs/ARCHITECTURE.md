@@ -1,5 +1,37 @@
 # Architettura e scelte native
 
+## Motore multi-sorgente
+
+Il worker in `udp` ora coordina ricezione EA e lettori Swofty in sola lettura.
+`telemetry::sources` valida ABI e seqlock, conserva uno snapshot Live normalizzato
+per ogni frame e lo combina con lo stato UDP senza modificare il parser esistente.
+Ogni gruppo mantiene la propria validità; le temperature UDP conservano un
+timestamp separato dagli input Live. Gli overlay leggono sempre `Snapshot`.
+Demo continua a escludere tutte le sorgenti reali. Il catalogo dei file ERS
+viene caricato da un job dedicato, al massimo uno in volo. Il receiver accetta
+il risultato soltanto per epoca/sessione/riavvio corrispondenti, senza attendere
+scansione e decompressione dei file del gioco.
+
+## Race Intelligence deterministica
+
+`intelligence` riceve copie tramite una coda limitata con `try_send`; il receiver
+non attende il recorder o gli algoritmi. Il worker normalizza osservazioni
+versionate, conserva raw UDP solo su richiesta e gestisce giri, confronto
+spaziale, statistiche robuste e geometria sperimentale. Gli overlay esistenti
+continuano a usare lo stesso Snapshot; la diagnostica legge un riepilogo breve.
+Il replay alimenta lo stesso motore senza UDP, finestre o gioco.
+[Progetto tecnico](RIE_DESIGN.md), [formato e uso](RIE.md),
+[stato e limiti della verifica](PROJECT_STATUS.md).
+
+## Disponibilità delle sorgenti
+
+Il feed ufficiale non esporta validità per campo, pausa o UID EA. Per questo
+l'addon abilita il feed e pubblica anche copie delle strutture Live pubbliche,
+incluse maschere `have`, lifecycle e HUD visibility. Nessun accesso al processo
+viene aggiunto nel ricevitore o nell'addon. La fusione del giocatore richiede
+nome univoco e contesto concordante, senza equiparare gli indici vehicle/UDP.
+[ABI, flusso, priorità, limiti e misure](SWOFTY.md).
+
 ## Separazione del lavoro
 
 Il radar è il terzo overlay Win32/Direct2D e condivide dispositivi, timer,

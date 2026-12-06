@@ -1237,11 +1237,18 @@ mod tests {
         unsafe {
             let screen = GetDC(None);
             let dc = CreateCompatibleDC(Some(screen));
-            let bitmap = CreateCompatibleBitmap(
-                screen,
-                (400 * panel.dpi / 96) as i32,
-                (60 * panel.dpi / 96) as i32,
-            );
+            let mut canvas = RECT {
+                right: 1,
+                bottom: 1,
+                ..RECT::default()
+            };
+            for id in [APPLY, HALO_MODEL] {
+                let mut rect = RECT::default();
+                GetClientRect(panel.controls[&id], &mut rect).unwrap();
+                canvas.right = canvas.right.max(rect.right);
+                canvas.bottom = canvas.bottom.max(rect.bottom);
+            }
+            let bitmap = CreateCompatibleBitmap(screen, canvas.right, canvas.bottom);
             let previous = SelectObject(dc, bitmap.into());
             for id in [APPLY, HALO_MODEL] {
                 let control = panel.controls[&id];

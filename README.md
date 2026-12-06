@@ -11,7 +11,7 @@ della memoria di F1 25.
 - **Windows x64:** [scarica l'app](downloads/f1-halo-telemetry.exe), poi avviala.
 - Per provare gli HUD senza F1 25, seleziona **Demo (simulated data)** e premi
   **Apply and save**.
-- Per usare telemetria reale, imposta UDP in F1 25 come descritto sotto.
+- Per usare telemetria reale, configura UDP oppure l'addon Swofty descritto sotto.
 - Per compilare dai sorgenti, installa Rust e segui [Compilazione Windows](#compilazione-windows).
 
 Il sorgente include app, esempi, test, script e documentazione. Impostazioni
@@ -37,8 +37,9 @@ Aprire `dist/F1-Halo-Telemetry/f1-halo-telemetry.exe`, oppure l'eseguibile in
 Se si è estratto il pacchetto portabile, l'eseguibile si trova accanto a questo README.
 È consentita una sola istanza per sessione Windows: un nuovo avvio richiama il
 pannello esistente senza duplicare gli overlay.
-L'applicazione ascolta UDP su `127.0.0.1:20777` e mostra uno stato di attesa finché
-non riceve dati validi. La casella **Demo (simulated data)**, seguita da **Apply and save**, permette di provare tutti gli HUD senza il gioco.
+L'applicazione ascolta UDP su `127.0.0.1:20777` e rileva automaticamente il feed
+Swofty locale, se l'addon è attivo. Attende dati validi quando mancano entrambe
+le sorgenti. La casella **Demo (simulated data)**, seguita da **Apply and save**, permette di provare tutti gli HUD senza il gioco.
 
 La Demo è esplicita: ogni HUD Halo riporta **DEMO · SIMULATED DATA**. La Demo non
 si attiva automaticamente quando manca la connessione e non viene salvata come
@@ -74,11 +75,27 @@ Fonte: [pagina ufficiale EA e revisioni della specifica](https://forums.ea.com/b
 
 ## Swofty Launcher e F1 25 moddato
 
-Avviare il gioco da Swofty con le mod desiderate e usare le impostazioni UDP
-della tabella sopra, con formato **2025** per il gioco base. Non occorre un
-addon aggiuntivo per collegare l'overlay. La ricezione resta UDP anche quando
-Swofty modifica team, piloti o circuiti; i nomi vengono letti dal pacchetto
-Participants, senza dipendere dagli ID dei piloti originali.
+Per le nuove funzioni multi-sorgente usare il binario compilato da questo branch:
+`target/release/f1-halo-telemetry.exe`.
+
+Con UDP attivo, avviare il gioco da Swofty e usare la tabella sopra, con formato
+**2025** per il gioco base o **2026** per il Season Pack. Questo percorso continua
+a funzionare senza addon aggiuntivi. I nomi vengono letti da Participants,
+senza dipendere dagli ID originali dei piloti.
+
+Per le sessioni offline moddate è disponibile anche l'addon
+**F1 Halo Telemetry Bridge**. Abilita il feed ufficiale Swofty e pubblica le
+strutture Live pubbliche con le relative maschere di disponibilità. Il motore
+rileva le sorgenti, combina i campi compatibili e ripiega automaticamente sulla
+sorgente rimasta. Non richiede una selezione manuale. Il pannello mostra
+**AUTO · UDP**, **AUTO · SWOFTY** oppure **AUTO · SWOFTY + UDP**.
+
+Senza UDP funzionano i dati realmente verificati da Swofty sulla build del gioco:
+input, velocità, marcia, RPM, ERS, classifica, penalità e curve, nei limiti dei
+gruppi disponibili. Temperature e Fuel richiedono UDP diretto; Radar richiede
+Motion con orientamento reale; Active Aero richiede UDP 2026. I campi mancanti
+mostrano `--`. La disponibilità varia fra build Steam ed EA App.
+[Configurazione, compilazione/installazione addon, matrice e report](docs/SWOFTY.md).
 
 Il pacchetto **Swofty Track (200)** identifica i circuiti aggiunti tramite ID
 stabile e chiave della mod, riportati nel JSON diagnostico (`swofty_track`).
@@ -92,10 +109,10 @@ capacità della batteria continua a provenire dai file del gioco individuato,
 anche senza il Season Pack; capacità non determinabile o diversa tra vetture
 non viene sostituita con un valore presunto.
 
-Questa integrazione usa l'uscita UDP del gioco. Il feed di memoria condivisa
-di Swofty è sperimentale, richiede un addon che lo abiliti e non espone tutti
-i dati usati dagli HUD; non è necessario attivarlo. Lasciare **UDP Telemetry On**.
-Fonte: [telemetria e pacchetti Swofty](https://f1.swofty.net/reference/std/telemetry.html).
+Il feed Swofty resta sperimentale. UDP è consigliato per la copertura completa;
+si può disattivare dopo avere installato l'addon, accettando i limiti descritti
+nella matrice. L'app non aggiunge hook, injection o letture della memoria del gioco.
+Fonte: [telemetria e pacchetti Swofty](https://launcher.swofty.net/reference/std/telemetry.html).
 
 ## Uso degli HUD
 
@@ -556,7 +573,7 @@ si scrive soltanto in corrispondenza degli eventi. Con `--config`, i registri
 si trovano accanto al file impostazioni scelto. **Export diagnostics** riporta
 anche il percorso del registro e gli eventuali errori di scrittura.
 
-La latenza misurata va dal ritorno di `recv_from` all'invio `Present`: non include
+La latenza misurata va dal ritorno di `recv_from` o dalla lettura Shared Memory all'invio `Present`: non include
 tempo nel kernel prima della lettura, scansione del monitor o latenza ottica.
 La GPU usa query timestamp asincrone con DONOTFLUSH ogni 30 frame; non vengono
 prodotti campioni se la query non è pronta o risulta disjoint. È tempo GPU dei
@@ -570,9 +587,47 @@ Risultati e limiti della verifica: [docs/VERIFICATION.md](docs/VERIFICATION.md).
 Dettagli del protocollo: [docs/PROTOCOL.md](docs/PROTOCOL.md).
 Scelte tecniche: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Opzioni
+## Race Performance Intelligence — fondamenta
+
+Il worker RIE analizza la telemetria senza AI generativa. Il primo incremento
+offre registrazione esplicita di raw UDP e osservazioni normalizzate, replay
+offline, giri validi, confronto per distanza, microsettori, mediana/MAD e
+ricostruzione sperimentale della traiettoria da più giri. La pagina Diagnostics
+mostra giri ammessi/scartati, perdite della coda ed errori del recorder.
+
+Compilare questa versione dai sorgenti con `scripts/Build.ps1 -Test`.
+Per provare il percorso completo senza gioco:
+
+```powershell
+.\target\release\race-intelligence.exe demo .\artifacts\rie-demo.f1rie .\artifacts\rie-demo-live.json
+.\target\release\race-intelligence.exe analyze .\artifacts\rie-demo.f1rie .\artifacts\rie-demo-replay.json
+```
+
+La Demo usa quattro giri **sintetici**, con riferimento di 19,500 s; non valida
+il comportamento in gioco. Per acquisire durante l'uso degli HUD, chiudere
+l'eventuale overlay con **Exit** e aprire **`Avvia-registrazione.cmd`** nella
+cartella del progetto. Avvia la versione aggiornata, crea nomi univoci in
+`exports` e attiva cattura e report. Il gioco può restare aperto.
+
+Il semplice doppio clic sull'EXE continua ad analizzare i dati in memoria, ma
+non avvia da solo la registrazione su disco. In alternativa, da PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force .\exports | Out-Null
+.\target\release\f1-halo-telemetry.exe --record-telemetry .\exports\sessione.f1rie --intelligence-report .\exports\sessione-report.json
+```
+
+I percorsi devono essere nuovi. Il recorder si ferma a 256 MiB e segnala
+l'eventuale interruzione, mentre HUD e analisi continuano. Nessuna cancellazione
+automatica. I confronti descrivono differenze osservate; non provano errori di
+guida. Voce, LLM e coaching causale attendono dati reali annotati.
+[Uso e formato](docs/RIE.md), [stato e verifiche](docs/PROJECT_STATUS.md),
+[roadmap](docs/ROADMAP.md).
+
+## Opzioni applicazione
 
 `--demo`, `--edit`, `--no-settings`, `--config <file>`, `--fps 60|120|adaptive`,
-`--quit-after <secondi>`, `--diagnostics <file>`, `--help`.
+`--quit-after <secondi>`, `--diagnostics <file>`, `--record-telemetry <nuovo-file.f1rie>`,
+`--intelligence-report <nuovo-report.json>`, `--help`.
 `--recreate-device-after <secondi>` è riservato ai test: ricrea device, swap chain,
 brush, font e geometrie, senza modificare il driver del sistema.

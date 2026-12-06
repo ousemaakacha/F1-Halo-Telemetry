@@ -214,4 +214,9 @@ fn malformed_and_unsupported_datagrams_do_not_prevent_recovery() {
     assert_eq!(snapshot.connection(Instant::now()), Connection::Live);
     assert_eq!(snapshot.counters.unsupported, 1);
     assert_eq!(snapshot.counters.malformed, 1);
+    assert_eq!(
+        snapshot.last_parse_error,
+        Some(f1_halo_telemetry::telemetry::ParseError::Truncated)
+    );
+    assert_eq!(snapshot.last_error_packet_id, None);
 }

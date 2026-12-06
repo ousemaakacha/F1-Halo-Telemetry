@@ -4,5 +4,7 @@
 /artifacts/*.json
 *.tmp
 *.log
+*.f1rie
+/exports/*.json
 /dist/
 

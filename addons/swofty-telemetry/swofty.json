@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "zebbilemetry.telemetry",
+  "name": "F1 Halo Telemetry Bridge",
+  "version": "0.1.0",
+  "author": "F1 Halo Telemetry",
+  "description": "Publishes the public Swofty telemetry and Live APIs for the external F1 Halo HUD. Offline sessions only.",
+  "kind": ["native"],
+  "compat": { "game": "f1_25" },
+  "requires": [{ "id": "swofty.core", "version": ">=0.2.15" }],
+  "experimental_features": ["telemetry"],
+  "operations": { "native": [{ "dll": "native/telemetry_bridge.dll" }] }
+}

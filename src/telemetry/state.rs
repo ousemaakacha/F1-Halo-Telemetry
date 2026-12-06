@@ -1,6 +1,6 @@
 use super::{
     Aero, CarGap, CarStatus, CarTelemetry, Damage, ErsCapacity, GapReading, Header, LapHistory,
-    Motion, Packet, Participants, RaceAlert, RaceControl, SessionData, SwoftyTrack,
+    LapTiming, Motion, Packet, Participants, RaceAlert, RaceControl, SessionData, SwoftyTrack,
     TimeTrialReading,
     alerts::AlertTracker,
     gaps::GapTracker,
@@ -34,7 +34,7 @@ pub enum Connection {
 impl Connection {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Waiting | Self::Listening => "WAITING FOR UDP",
+            Self::Waiting | Self::Listening => "WAITING FOR TELEMETRY",
             Self::Live => "LIVE",
             Self::Demo => "DEMO · SIMULATED DATA",
             Self::Stale => "STALE DATA",
@@ -80,8 +80,21 @@ pub struct RaceStanding {
     pub gap_ms: Option<u32>,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct LapClock {
+    pub timing: LapTiming,
+    pub number: u8,
+    pub pit_status: u8,
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Snapshot {
+    pub sources: super::sources::SourceDiagnostics,
+    pub live_context: Option<Timed<super::sources::LiveContext>>,
+    /// UDP temperatures retain their own age when Live replaces the basic inputs.
+    pub udp_temperatures: Option<Timed<CarTelemetry>>,
+    /// True only after an accepted datagram from this machine.
+    pub udp_local: bool,
     pub motion: Option<Timed<Motion>>,
     pub radar_active: Option<Timed<[bool; CAR_COUNT]>>,
     pub source_epoch: u64,
@@ -97,6 +110,8 @@ pub struct Snapshot {
     pub driver_status: Option<Timed<u8>>,
     pub current_lap: Option<Timed<u8>>,
     pub lap_distance_m: Option<Timed<f32>>,
+    /// Full local lap clock and validity, also outside Time Trial.
+    pub lap_clock: Option<Timed<LapClock>>,
     pub lap_history: Option<Timed<LapHistory>>,
     pub time_trial: Option<Timed<TimeTrialReading>>,
     pub time_trial_reference_error: bool,
@@ -116,6 +131,8 @@ pub struct Snapshot {
     pub counters: NetworkCounters,
     pub last_packet: Option<Instant>,
     pub socket_error: i32,
+    pub last_parse_error: Option<super::ParseError>,
+    pub last_error_packet_id: Option<u8>,
 }
 
 impl Snapshot {
@@ -127,6 +144,7 @@ impl Snapshot {
             .visual_compounds
             .get(usize::from(index))
             .copied()
+            .filter(|&value| value != u8::MAX)
     }
 
     pub fn participant_name(&self, index: u8, now: Instant) -> Option<&str> {
@@ -140,6 +158,21 @@ impl Snapshot {
     pub fn connection(&self, now: Instant) -> Connection {
         if matches!(self.source, Connection::BindError | Connection::Unsupported) {
             return self.source;
+        }
+        if let Some(context) = self.live_context {
+            if !context.fresh(now, FAST_TTL) {
+                return Connection::Stale;
+            }
+            if context.value.visibility_available {
+                if context.value.paused {
+                    return Connection::Paused;
+                }
+                if !context.value.visible {
+                    return Connection::Inactive;
+                }
+            } else if self.sources.active != super::sources::ActiveSource::Mixed {
+                return Connection::Listening;
+            }
         }
         let Some(t) = self.telemetry else {
             return self.source;
@@ -174,6 +207,20 @@ impl Snapshot {
     }
 
     pub fn on_track(&self, now: Instant) -> bool {
+        if let Some(context) = self.live_context.filter(|c| c.value.visibility_available) {
+            return self.driving(now)
+                && context.fresh(now, FAST_TTL)
+                && context.value.visible
+                && self.session.is_some_and(|s| {
+                    s.fresh(now, DAMAGE_TTL) && (1..=18).contains(&s.value.session_type)
+                })
+                && self
+                    .lap_status
+                    .is_none_or(|s| s.fresh(now, FAST_TTL) && s.value == 2)
+                && self
+                    .driver_status
+                    .is_none_or(|s| s.fresh(now, FAST_TTL) && (1..=4).contains(&s.value));
+        }
         self.driving(now)
             && self.session.is_some_and(|s| {
                 s.fresh(now, DAMAGE_TTL)
@@ -204,6 +251,13 @@ impl Snapshot {
         if !self.on_track(now) {
             return None;
         }
+        if let Some(context) = self.live_context.filter(|c| c.fresh(now, FAST_TTL)) {
+            if context.value.turn.is_some()
+                || self.sources.active == super::sources::ActiveSource::Swofty
+            {
+                return context.value.turn;
+            }
+        }
         let distance = self.lap_distance_m.filter(|d| d.fresh(now, FAST_TTL))?;
         let session = self.session?.value;
         if self.swofty_track.is_some() {
@@ -213,7 +267,10 @@ impl Snapshot {
     }
 
     pub fn current_corner(&self, now: Instant) -> Option<(u8, Option<&'static str>)> {
-        self.current_turn(now)?;
+        let turn = self.current_turn(now)?;
+        if self.live_context.is_some_and(|c| c.value.turn.is_some()) {
+            return Some((turn, None));
+        }
         let session = self.session?.value;
         super::turns::in_corner(
             session.track_id,
@@ -267,10 +324,15 @@ impl Snapshot {
     }
 
     pub fn race_standings(&self, now: Instant) -> [Option<RaceStanding>; 2] {
+        let max_position = if self.live_context.is_some() {
+            super::sources::swofty::LIVE_CARS as u8
+        } else {
+            CAR_COUNT as u8
+        };
         let Some(position) = self.race_position.filter(|position| {
             self.on_track(now)
                 && position.fresh(now, FAST_TTL)
-                && (1..=CAR_COUNT as u8).contains(&position.value)
+                && (1..=max_position).contains(&position.value)
         }) else {
             return [None; 2];
         };
@@ -325,6 +387,25 @@ impl Snapshot {
                 .is_some_and(|v| v.fresh(now, PARTICIPANTS_TTL)) as u32)
                 << 19)
             | ((self.current_corner(now).is_some() as u32) << 20)
+    }
+
+    pub fn tyre_temperature(&self, wheel: usize, inner: bool, now: Instant) -> Option<u8> {
+        if !self.driving(now) {
+            return None;
+        }
+        let telemetry = if self.live_context.is_some() {
+            self.udp_temperatures
+        } else {
+            self.telemetry
+        }?;
+        let value = telemetry.fresh(now, FAST_TTL).then_some(telemetry.value)?;
+        (if inner {
+            value.inner_c
+        } else {
+            value.surface_c
+        })
+        .get(wheel)
+        .copied()
     }
 }
 
@@ -472,6 +553,7 @@ impl TelemetryState {
     }
 
     fn clear_values(&mut self) {
+        self.snapshot.udp_local = false;
         self.snapshot.motion = None;
         self.snapshot.radar_active = None;
         self.time_trial_tracker.reset();
@@ -491,6 +573,7 @@ impl TelemetryState {
         self.snapshot.driver_status = None;
         self.snapshot.current_lap = None;
         self.snapshot.lap_distance_m = None;
+        self.snapshot.lap_clock = None;
         self.snapshot.lap_history = None;
         self.snapshot.gap_behind = None;
         self.snapshot.session = None;
@@ -665,6 +748,7 @@ impl TelemetryState {
                         || previous.value.session_type != session.session_type
                 }) {
                     self.snapshot.lap_distance_m = None;
+                    self.snapshot.lap_clock = None;
                     self.snapshot.swofty_track = None;
                     self.time_trial_tracker.reset();
                     self.snapshot.time_trial = None;
@@ -685,6 +769,18 @@ impl TelemetryState {
                 }
             }
             Packet::Lap(_, lap) if !self.ended => {
+                self.snapshot.lap_clock = lap
+                    .timing
+                    .filter(|_| alert_lag <= FAST_TTL.as_secs_f32())
+                    .map(|timing| Timed {
+                        value: LapClock {
+                            timing,
+                            number: lap.current_lap,
+                            pit_status: lap.pit_status,
+                        },
+                        received: now,
+                        overall_frame: h.overall_frame,
+                    });
                 self.snapshot.radar_active = if alert_lag <= FAST_TTL.as_secs_f32() {
                     timed!(lap.radar_active)
                 } else {
@@ -768,6 +864,7 @@ impl TelemetryState {
                     self.snapshot.time_trial = None;
                     self.snapshot.lap_history = None;
                     self.snapshot.lap_distance_m = None;
+                    self.snapshot.lap_clock = None;
                 }
                 self.snapshot.swofty_track = Some(track);
             }

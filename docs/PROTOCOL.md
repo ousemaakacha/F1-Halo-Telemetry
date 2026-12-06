@@ -64,8 +64,9 @@ Il contatore `per_packet[17]` del JSON diagnostico corrisponde all'ID 200.
 Un cambio identità azzera le tracce TT e la distanza giro; la ripetizione
 della stessa identità le conserva. I circuiti aggiunti non usano le mappe
 curve dei tracciati originali. ID sconosciuti vengono ignorati senza
-interrompere gli altri pacchetti. Nessuna lettura del feed di memoria Swofty
-o modifica all'installazione del gioco è necessaria: UDP deve restare attivo.
+interrompere gli altri pacchetti. Questo percorso UDP resta indipendente da Swofty.
+Il nuovo provider Shared Memory, l'addon opzionale e i limiti senza UDP sono
+descritti nella [matrice multi-sorgente](SWOFTY.md).
 
 Le sezioni successive dettagliano gli offset del formato **2026** già verificato.
 
@@ -216,8 +217,11 @@ Session History usa offset assoluti: `carIdx` u8=29, `numLaps` u8=30,
 iniziano a 36 e hanno stride 14: tempo u32 a offset 0 e validità u8 a offset 13.
 Il bit 0 identifica un giro valido. `numLaps` comprende il giro parziale corrente,
 che viene escluso dal confronto. Si accettano soltanto la vettura locale,
-massimo 100 record e 8 stint; conteggi, indici migliori e flag riservati sono
-validati. Il confronto storico resta disponibile nel modello dati; gli HUD
+massimo 100 record e 8 stint; conteggi e flag riservati sono validati. I numeri
+dei giri migliori non vengono usati come indici degli array locali e non
+invalidano i record: una cattura TT reale riporta `199` in questi campi.
+Non viene attribuito un significato speciale a tale valore. Il caso è coperto
+dai test dei formati 2025 e 2026. Il confronto storico resta disponibile nel modello dati; gli HUD
 mostrano il distacco posteriore da Lap Data, indipendente dalla validità del giro.
 
 Session usa totalLaps a offset corpo 3, sessionType a offset corpo 6, formula a offset corpo 8,

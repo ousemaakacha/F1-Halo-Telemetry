@@ -38,6 +38,8 @@ pub struct Options {
     pub config: Option<PathBuf>,
     pub quit_after: Option<Duration>,
     pub diagnostics: Option<PathBuf>,
+    pub record_telemetry: Option<PathBuf>,
+    pub intelligence_report: Option<PathBuf>,
     pub fps: Option<FpsLimit>,
     pub recreate_after: Option<Duration>,
 }
@@ -53,6 +55,8 @@ impl Options {
                 "--no-settings" => options.no_settings = true,
                 "--config" => options.config = Some(args.next().ok_or("--config requires a path")?.into()),
                 "--diagnostics" => options.diagnostics = Some(args.next().ok_or("--diagnostics requires a path")?.into()),
+                "--record-telemetry" => options.record_telemetry = Some(args.next().ok_or("--record-telemetry requires a new file path")?.into()),
+                "--intelligence-report" => options.intelligence_report = Some(args.next().ok_or("--intelligence-report requires a new file path")?.into()),
                 "--quit-after" | "--recreate-device-after" => {
                     let seconds: f64 = args.next().ok_or("Missing duration in seconds")?.parse().map_err(|_| "Invalid duration")?;
                     if !seconds.is_finite() || !(0.1..=86400.0).contains(&seconds) { return Err("Duration: 0.1–86400 seconds".into()); }
@@ -63,7 +67,7 @@ impl Options {
                     Some("60") => FpsLimit::Fps60, Some("120") => FpsLimit::Fps120,
                     Some("adaptive") => FpsLimit::Adaptive, _ => return Err("--fps: use 60, 120 or adaptive".into()),
                 }),
-                "--help" | "-h" => return Err("F1 Halo Telemetry\n\n--demo\n--edit\n--no-settings\n--config <settings.json>\n--fps <60|120|adaptive>\n--quit-after <seconds>\n--diagnostics <output.json>\n--recreate-device-after <seconds> (test resource recreation)".into()),
+                "--help" | "-h" => return Err("F1 Halo Telemetry\n\n--demo\n--edit\n--no-settings\n--config <settings.json>\n--fps <60|120|adaptive>\n--quit-after <seconds>\n--diagnostics <output.json>\n--record-telemetry <new-capture.f1rie>\n--intelligence-report <new-report.json>\n--recreate-device-after <seconds> (test resource recreation)".into()),
                 _ => return Err(format!("Unknown option: {argument}")),
             }
         }
@@ -154,10 +158,11 @@ pub fn run(options: Options) -> Result<(), String> {
     settings.turns = overlays[3].layout(settings.turns);
     let wake = Wake::new().map_err(|e| e.to_string())?;
     let worker_wake = wake.clone();
-    let receiver = Receiver::start_with_references(
+    let receiver = Receiver::start_with_intelligence(
         &settings,
         options.demo,
         Some(config.with_extension("tt-laps")),
+        options.record_telemetry.clone(),
         move || worker_wake.set(),
     )?;
     let timer = FrameTimer::new().map_err(|e| e.to_string())?;
@@ -198,6 +203,7 @@ pub fn run(options: Options) -> Result<(), String> {
         usage: ProcessUsage::new(),
         last_status: Instant::now(),
         last_counters: [0; PACKET_SLOTS],
+        source_marker: Default::default(),
         rates: [0.0; PACKET_SLOTS],
         peak_memory: 0,
         first_memory: 0,
@@ -240,6 +246,10 @@ pub fn run(options: Options) -> Result<(), String> {
     result?;
     if let Some(path) = app.options.diagnostics.clone() {
         app.export(&path)?;
+    }
+    let intelligence = app.receiver.finish()?;
+    if let Some(path) = &app.options.intelligence_report {
+        crate::intelligence::save_report(path, &intelligence).map_err(|e| e.to_string())?;
     }
     for binding in app.hotkeys.into_iter().flatten() {
         unsafe {
@@ -306,6 +316,11 @@ struct App {
     usage: ProcessUsage,
     last_status: Instant,
     last_counters: [u64; PACKET_SLOTS],
+    source_marker: (
+        crate::telemetry::sources::ActiveSource,
+        crate::telemetry::sources::FeedStatus,
+        crate::telemetry::sources::FeedStatus,
+    ),
     rates: [f64; PACKET_SLOTS],
     peak_memory: u64,
     first_memory: u64,
@@ -1147,11 +1162,21 @@ impl App {
         }
         self.last_counters = self.snapshot.counters.per_packet;
         self.last_status = now;
+        let sources = self.snapshot.sources;
+        let marker = (sources.active, sources.official, sources.bridge);
+        if marker != self.source_marker {
+            self.source_marker = marker;
+            self.log_event("telemetry_sources_changed");
+        }
         if !self.panel.visible() {
             return;
         }
         self.panel.session_status(
-            self.snapshot.connection(now).label(),
+            &format!(
+                "{} · {}",
+                sources.active.label(),
+                self.snapshot.connection(now).label()
+            ),
             self.usage.cpu,
             self.usage.memory,
             if !self.overlays_visible {
@@ -1174,7 +1199,14 @@ impl App {
                     let source = match c.source {
                         crate::telemetry::CapacitySource::GameFiles => "game vehicle files",
                         crate::telemetry::CapacitySource::Demo => "simulated demo",
+                        crate::telemetry::CapacitySource::Swofty => "Swofty Live API",
                     };
+                    if c.year == 0 {
+                        return format!(
+                            "Automatic ERS capacity: {:.2} MJ · {source}",
+                            c.joules / 1_000_000.0
+                        );
+                    }
                     format!(
                         "Automatic ERS capacity: {:.2} MJ · {} · {source}",
                         c.joules / 1_000_000.0,
@@ -1194,9 +1226,22 @@ impl App {
             .as_ref()
             .map(|g| g.adapter_name.as_str())
             .unwrap_or("device unavailable");
+        let intelligence = self.receiver.intelligence.status();
+        let udp_error = self
+            .snapshot
+            .last_parse_error
+            .map(|error| {
+                let packet = self
+                    .snapshot
+                    .last_error_packet_id
+                    .map(|id| id.to_string())
+                    .unwrap_or_else(|| "unknown".into());
+                format!("packet {packet}: {error}")
+            })
+            .unwrap_or_else(|| "none".into());
         self.panel.diagnostics(&format!(
-            "{}  |  {}:{}  |  {}\r\nRPM {} / {} · shift from 12500 RPM · rev lights {}%\r\nUDP Hz: Telemetry {:.1} · Status {:.1} · Damage {:.1} · Aero {:.1}   |   Errors {} / format {} / reordered {}\r\nDraw CPU p95 {} ms · interval p95 {} ms · RX→Present p95 {} ms · GPU p95 {} ms\r\nCPU {:.2}% · RAM {:.1} MB · frames {} · recreations {}   |   {}",
-            self.snapshot.connection(now).label(), self.settings.bind_ip, self.settings.port, adapter,
+            "{}  |  {}:{}  |  {}\r\nRPM {} / {} · shift from 12500 RPM · rev lights {}%\r\nUDP Hz: Telemetry {:.1} · Status {:.1} · Damage {:.1} · Aero {:.1}   |   Errors {} / format {} / reordered {}\r\nDraw CPU p95 {} ms · interval p95 {} ms · RX→Present p95 {} ms · GPU p95 {} ms\r\nCPU {:.2}% · RAM {:.1} MB · frames {} · recreations {}   |   {}\r\nRIE: valid laps {} · rejected {} · queue losses {} · recording {} · {}\r\nLast rejected lap: {}\r\nLast rejected UDP: {}",
+            &format!("{} · Swofty {:?}, v{:?}, {:.1} Hz · rejected {}", sources.active.label(), sources.bridge, sources.bridge_version, sources.live_hz, sources.rejected), self.settings.bind_ip, self.settings.port, adapter,
             self.snapshot.telemetry.map(|t| t.value.rpm.to_string()).unwrap_or_else(|| "--".into()),
             self.snapshot.status.map(|s| s.value.max_rpm.to_string()).unwrap_or_else(|| "--".into()),
             self.snapshot.telemetry.map(|t| t.value.rev_percent.to_string()).unwrap_or_else(|| "--".into()),
@@ -1204,7 +1249,10 @@ impl App {
             format(summary.draw_cpu_ms_p95), format(summary.frame_interval_ms_p95),
             format(summary.receive_to_present_submit_ms_p95), format(summary.gpu_ms_p95),
             self.usage.cpu, self.usage.memory as f64 / 1_048_576.0, summary.render_samples, summary.device_recreations,
-            self.graphics_error.as_deref().unwrap_or("Submission latency only; optical latency and game FPS are not measured.")));
+            self.graphics_error.as_deref().unwrap_or("Submission latency only; optical latency and game FPS are not measured."),
+            intelligence.analysis.eligible_laps, intelligence.analysis.rejected_laps, intelligence.dropped_inputs,
+            intelligence.recording, intelligence.recording_error.as_deref().unwrap_or(if intelligence.recording { "recording enabled; report saved on Exit" } else { "recording not started; use Avvia-registrazione.cmd" }),
+            intelligence.analysis.last_rejection.unwrap_or("none"), udp_error));
     }
 
     fn log_event(&mut self, event: &str) {
@@ -1217,6 +1265,7 @@ impl App {
             "visible": self.settings.effective_layouts(self.huds_visible(), self.rear_hidden, self.time_trial).map(|l| l.visible),
             "session_active": self.session_active,
             "connection": self.snapshot.connection(now).label(),
+            "telemetry_sources": self.snapshot.sources,
             "telemetry_age_ms": self.snapshot.telemetry.map(|v| age(v.received)),
             "lap_age_ms": self.snapshot.lap_status.map(|v| age(v.received)),
             "status_age_ms": self.snapshot.status.map(|v| age(v.received)),
@@ -1258,13 +1307,13 @@ impl App {
             "application": crate::APPLICATION_NAME, "version": env!("CARGO_PKG_VERSION"),
             "halo_model": self.settings.halo_model,
             "active_halo_profile": self.settings.active_halo_profile,
-            "source": if self.demo { "demo" } else { "udp" },
+            "source": if self.demo { "demo" } else { self.snapshot.sources.active.label() },
             "connection_state": self.snapshot.connection(now).label(),
             "socket_error": self.snapshot.socket_error,
             "source_epoch": self.snapshot.source_epoch,
             "ers_capacity": self.snapshot.ers_capacity.map(|c| serde_json::json!({
                 "joules": c.joules, "year": c.year,
-                "source": match c.source { crate::telemetry::CapacitySource::GameFiles => "game_files", crate::telemetry::CapacitySource::Demo => "demo" }
+                "source": match c.source { crate::telemetry::CapacitySource::GameFiles => "game_files", crate::telemetry::CapacitySource::Demo => "demo", crate::telemetry::CapacitySource::Swofty => "swofty_live" }
             })),
             "ers_energy_joules": self.snapshot.status.map(|s| s.value.ers_joules),
             "ers_deploy_mode": self.snapshot.status.map(|s| s.value.deploy_mode),
@@ -1310,6 +1359,17 @@ impl App {
                     "topmost": style & WS_EX_TOPMOST.0 != 0, "visible": unsafe { IsWindowVisible(o.hwnd) }.as_bool(), "width": r.right-r.left, "height": r.bottom-r.top })
             }).collect::<Vec<_>>(),
         });
+        report["race_intelligence"] =
+            serde_json::to_value(self.receiver.intelligence.status()).map_err(|e| e.to_string())?;
+        report["last_udp_error"] = self
+            .snapshot
+            .last_parse_error
+            .map(|error| {
+                serde_json::json!({
+                    "packet_id": self.snapshot.last_error_packet_id, "message": error.to_string()
+                })
+            })
+            .unwrap_or(serde_json::Value::Null);
         report["radar"] = serde_json::json!({
             "motion_age_ms": self.snapshot.motion.map(|m| now.saturating_duration_since(m.received).as_millis()),
             "range_m": self.settings.radar_radius_m, "volume_percent": self.settings.radar_volume_percent,
@@ -1319,6 +1379,13 @@ impl App {
         report["side_view_enabled"] = self.settings.hide_halo_side_view.into();
         report["time_trial_reference_error"] = self.snapshot.time_trial_reference_error.into();
         report["time_trial"] = serde_json::json!(self.snapshot.time_trial(now));
+        report["telemetry_sources"] = serde_json::json!(self.snapshot.sources);
+        report["udp_local"] = serde_json::json!(self.snapshot.udp_local);
+        report["swofty_live"] = self.snapshot.live_context.map(|context| {
+            let value = context.value;
+            let end = value.track_name.iter().position(|&b| b == 0).unwrap_or(value.track_name.len());
+            serde_json::json!({"vehicle_id": value.vehicle, "track_name": std::str::from_utf8(&value.track_name[..end]).ok().filter(|s| !s.is_empty()), "official_turn": value.turn, "hud_visible": value.visibility_available.then_some(value.visible)})
+        }).unwrap_or(serde_json::Value::Null);
         report["current_turn"] = serde_json::json!(self.snapshot.current_turn(now));
         report["current_corner"] = serde_json::json!(
             self.snapshot
@@ -1328,7 +1395,12 @@ impl App {
         report["engine_rpm"] = serde_json::json!(self.snapshot.telemetry.map(|t| t.value.rpm));
         report["ers_harvested_this_lap_mguk_joules"] =
             serde_json::json!(self.snapshot.status.map(|s| s.value.harvested_mguk_joules));
-        report["udp_format"] = serde_json::json!(self.snapshot.header.map(|h| h.format));
+        report["udp_format"] = serde_json::json!(
+            self.snapshot
+                .header
+                .map(|h| h.format)
+                .filter(|f| matches!(f, 2025 | 2026))
+        );
         report["swofty_track"] =
             serde_json::json!(self.snapshot.swofty_track.map(|track| serde_json::json!({
                 "id": track.id, "game_id": track.game_id, "key": track.key(),
