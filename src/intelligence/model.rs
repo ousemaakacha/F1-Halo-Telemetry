@@ -42,7 +42,17 @@ impl Context {
                 .zip(new.as_ref())
                 .is_some_and(|(old, new)| old != new)
         }
-        self.identity != observed.identity
+        let mut identity = observed.identity.clone();
+        // Auxiliary Live availability does not change the authoritative EA timing identity.
+        if matches!(
+            (self.identity.source, identity.source),
+            (Source::Udp, Source::Mixed) | (Source::Mixed, Source::Udp)
+        ) && matches!(self.format, Some(2025 | 2026))
+            && self.format == observed.format
+        {
+            identity.source = self.identity.source;
+        }
+        self.identity != identity
             || changed(&self.format, &observed.format)
             || changed(&self.game_year, &observed.game_year)
             || changed(&self.track_id, &observed.track_id)
@@ -114,6 +124,9 @@ pub struct Frame {
     pub position_m: Option<Channel<[f64; 3]>>,
     /// A loss at the bounded queue invalidates the active lap during replay too.
     pub discontinuity: bool,
+    /// Deferred until the next observable frame so live and replay see the same interruption.
+    #[serde(default)]
+    pub missing_source_context: bool,
 }
 
 impl Frame {
@@ -140,7 +153,8 @@ impl Frame {
                 || !(-10_000.0..=100_000.0).contains(&value.distance_m)
                 || context
                     .track_length_m
-                    .is_some_and(|length| value.distance_m > length)
+                    // Session length is whole metres; preserve fractional distance beyond it.
+                    .is_some_and(|length| value.distance_m >= length + 1.0)
                 || lap.age_us > self.captured_us
             {
                 return Err("invalid normalized lap");

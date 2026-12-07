@@ -49,3 +49,7 @@ harness = false
 name = "intelligence"
 harness = false
 
+[[bench]]
+name = "intelligence_allocations"
+harness = false
+

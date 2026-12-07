@@ -3,6 +3,7 @@ use f1_halo_telemetry::{
         analysis::Engine,
         recording::{DEFAULT_CAPTURE_LIMIT, Recorder, Replay},
         save_report, synthetic,
+        validation::{self, Calibration},
     },
     settings::Settings,
     udp::Receiver,
@@ -31,13 +32,35 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             save_report(Path::new(&arguments[2]), &engine.report())?;
             println!("Synthetic data only. Four laps recorded; reference 19.500 s. No real-session validation.");
         }
-        Some("analyze") if arguments.len() == 3 => {
-            let mut replay = Replay::open(Path::new(&arguments[1]))?;
-            let mut engine = Engine::default();
-            while let Some(frame) = replay.next_frame()? { engine.ingest(&frame)?; }
-            let report = serde_json::json!({ "analysis": engine.report(), "capture_complete": replay.complete(), "recovery": replay.recovery });
+        Some("analyze") if (3..=4).contains(&arguments.len()) => {
+            let calibration = arguments.get(3).map(|p| validation::read_json(Path::new(p))).transpose()?.unwrap_or_default();
+            let report = validation::analyze(Path::new(&arguments[1]), calibration)?;
             save_report(Path::new(&arguments[2]), &report)?;
-            println!("{} frames analyzed. Capture complete: {}.", replay.recovery.frames, replay.complete());
+            println!("{} frames analyzed. Capture complete: {}.", report.recovery.frames, report.capture_complete);
+        }
+        Some("prepare") if arguments.len() == 3 => {
+            let annotations = validation::prepare(Path::new(&arguments[1]))?;
+            save_report(Path::new(&arguments[2]), &annotations)?;
+            println!("{} candidate laps. Labels are empty: review independent evidence before evaluation.", annotations.laps.len());
+        }
+        Some("evaluate") if (4..=5).contains(&arguments.len()) => {
+            let labels = validation::read_json(Path::new(&arguments[2]))?;
+            let calibration = arguments.get(4).map(|p| validation::read_json(Path::new(p))).transpose()?.unwrap_or_default();
+            let report = validation::evaluate(Path::new(&arguments[1]), &labels, calibration)?;
+            save_report(Path::new(&arguments[3]), &report)?;
+            println!("{} independently reviewed laps. Synthetic data: {}. Capture complete: {}.", report.reviewed_laps, report.contains_synthetic, report.capture_complete);
+        }
+        Some("timeline") if arguments.len() == 3 => {
+            let (rows, complete) = validation::timeline(Path::new(&arguments[1]), Path::new(&arguments[2]))?;
+            println!("{rows} observation rows exported. Capture complete: {complete}. Empty cells are unavailable.");
+        }
+        Some("compare") if arguments.len() == 4 => {
+            let before = validation::read_json(Path::new(&arguments[1]))?;
+            let after = validation::read_json(Path::new(&arguments[2]))?;
+            save_report(Path::new(&arguments[3]), &validation::compare(&before, &after)?)?;
+        }
+        Some("calibration-template") if arguments.len() == 2 => {
+            save_report(Path::new(&arguments[1]), &Calibration::default())?;
         }
         Some("record") if (3..=4).contains(&arguments.len()) => {
             let seconds: f64 = arguments[2].parse()?;
@@ -68,7 +91,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
             println!("{} frames replayed; {} eligible laps. Capture complete: {}.", engine.diagnostics().frames, engine.diagnostics().eligible_laps, replay.complete());
         }
-        _ => return Err("race-intelligence\n  demo <new-capture.f1rie> <new-report.json>\n  record <new-capture.f1rie> <seconds> [port]\n  analyze <capture.f1rie> <new-report.json>\n  replay <capture.f1rie> <speed>\nFiles are never overwritten. The synthetic demo is not real-session validation.".into()),
+        _ => return Err("race-intelligence\n  demo <new-capture.f1rie> <new-report.json>\n  record <new-capture.f1rie> <seconds> [port]\n  analyze <capture.f1rie> <new-report.json> [calibration.json]\n  replay <capture.f1rie> <speed>\n  prepare <capture.f1rie> <new-annotations.json>\n  timeline <capture.f1rie> <new-timeline.csv>\n  evaluate <capture.f1rie> <annotations.json> <new-evaluation.json> [calibration.json]\n  compare <before-evaluation.json> <after-evaluation.json> <new-comparison.json>\n  calibration-template <new-calibration.json>\nFiles are never overwritten. The synthetic demo is not real-session validation.".into()),
     }
     Ok(())
 }

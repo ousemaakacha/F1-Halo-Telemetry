@@ -1,5 +1,57 @@
 # Verifica RIE
 
+## Prove libere con Swofty
+
+Tre regressioni aggiunte: frazione di metro oltre la lunghezza EA nominale
+attraverso adapter/worker/recorder/replay, continuità del dominio Mixed/UDP
+senza inventare input allineati e separazione di dieci cambi reali di identità
+o metadati. I primi due casi fallivano sulla build precedente. Suite finale:
+259 test passati; fmt/check/Clippy/Release e benchmark intelligence passati.
+Quattro giri recuperati dai due file reali di prove libere, con incompletezza
+dei file preservata. Esiti e limiti in PROJECT_STATUS.md.
+
+## Audit post implementazione
+
+Suite seriale completa: **254 test passati**, zero falliti/ignorati, inclusi
+26 RIE e 11 del validatore. Fmt, check all-targets, Clippy `-D warnings` e
+Release dei due binari passati. Benchmark intelligence, allocations, sources e
+parser passati. Ambiente GNU/LLVM come in Build.ps1; build Release isolata in
+`.cache/rie-audit/target` perché l'EXE dell'utente era in esecuzione.
+Quando l'istanza risultava chiusa, copiati anche i binari verificati in
+`target/release`, con hash identici.
+Risultati, numeri, variabilità e log: [PROJECT_STATUS.md](PROJECT_STATUS.md).
+
+Regressioni: ordine delle perdite nel canale, marker di contesto assente e
+parità live/replay, cattura incompleta su frame invalido, creazione senza
+sovrascrittura, clock arretrato al traguardo, curvatura firmata/scala/traslazione,
+deviazione campionaria e microsettori non lineari. Geometria sintetica identica
+anche all'artefatto preesistente. Test mapping isolati dal bridge reale.
+Verificato che giri ammessi senza coordinate non gonfino il supporto della pista.
+
+Validatore: TP/FP/FN/TN e metriche note, denominatori assenti, MAE, offset evento,
+fingerprint/ancore, scope/config, leakage per gruppo/UID, rollback profilo,
+confronto versioni, canali assenti e CSV. Osservazioni manuali di guida non
+diventano l'output di un coach inesistente.
+
+Self-check end-to-end, senza gioco e con artefatti nuovi conservati in cache:
+
+```powershell
+.\scripts\Test-RieValidation.ps1 -Executable '.\.cache\rie-audit\target\release\race-intelligence.exe'
+```
+
+Passato: fixture 801 frame, quattro tempi noti, batch ripetuto identico, CSV,
+protezione sovrascrittura, leakage per gruppo/impronta e UID anche con
+file/gruppi differenti. Tutti gli script PowerShell sottoposti a parsing.
+
+Due catture reali rianalizzate e riprodotte, ancora senza etichette indipendenti:
+nessuna metrica di accuratezza reale disponibile. Piano in
+[DATASET_GUIDE.md](DATASET_GUIDE.md), procedura in [RIE_VALIDATION.md](RIE_VALIDATION.md).
+Concluse anche due matrici native sintetiche (TT e gara UDP), sette casi da 5 s
+ciascuna: layout invisibili, singoli HUD, tutti e recorder; zero errori di
+presentazione/perdite e catture native live/replay identiche. Tyres nascosto in
+TT verificato, poi renderizzato in gara. Audio muto, nessuna misura FPS del
+gioco; test brevi non equivalgono alle ripetizioni lunghe del piano reale.
+
 ## Verifica della correzione TT reale
 
 Fmt, check all-targets, Clippy con `-D warnings` e build Release dei due binari

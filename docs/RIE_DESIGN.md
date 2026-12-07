@@ -1,5 +1,27 @@
 # Race Intelligence — progetto tecnico
 
+## Infrastruttura di audit e validazione
+
+`validation` lavora offline sopra lo stesso `Engine::ingest` del worker live.
+Profili JSON versionati forniscono Config, scope osservabile e provenienza della
+calibrazione; non fanno auto tuning né modificano il default live. Annotazioni
+esterne hanno impronta cattura, gruppo/split, revisore, evidenza, giro/ancore,
+prima occorrenza per motivo e osservazioni manuali di guida non classificate.
+Metriche con denominatore assente restano indisponibili. Il batch confronta
+revisioni sugli stessi dati senza confondere etichette e decisioni del motore.
+
+Il produttore fotografa il contatore perdite prima del `try_send`; il worker
+non attribuisce nuove perdite a elementi precedenti già in coda. Assenza di
+contesto viene conservata nel successivo frame osservabile, così il replay
+applica la stessa interruzione. Un frame non registrabile interrompe il recorder
+con errore/incompletezza. Apertura/header/flush/final sync del recorder avvengono
+sul worker; handshake soltanto all'avvio per restituire errori di creazione.
+
+Il riepilogo nativo include copertura dei canali e tempi misurati di coda,
+analisi e recorder. Nessuna percentuale di accuratezza senza annotazioni,
+nessuna nuova dashboard web e nessun nuovo runtime/dipendenza.
+Dettagli e limiti: [RIE_AUDIT.md](RIE_AUDIT.md), [RIE_VALIDATION.md](RIE_VALIDATION.md).
+
 ## Analisi del repository
 
 Un singolo crate Rust 2024 contiene parser indipendente, stato temporizzato, gestione multi-sorgente, input, Direct3D/Direct2D e pannello Win32. Non serve un Cargo workspace. Quattro overlay leggono una struttura `Snapshot: Copy` tramite `RwLock`; il renderer usa `try_read`. Il worker UDP gestisce sequenze, reset, flashback e sorgenti. I riferimenti TT esistenti salvano distanza e tempo ma non input e geometria.

@@ -1,5 +1,9 @@
 # Primo ciclo — Race Performance Intelligence
 
+Questo è il report storico del primo incremento. Per l'audit successivo,
+254 test, infrastruttura di validazione, ulteriori evidenze e limitazioni,
+vedere [RIE_AUDIT.md](RIE_AUDIT.md) e [PROJECT_STATUS.md](PROJECT_STATUS.md).
+
 6 dicembre 2026. Consegnato un nucleo deterministico utilizzabile e riproducibile.
 La piattaforma completa del master prompt resta in sviluppo.
 

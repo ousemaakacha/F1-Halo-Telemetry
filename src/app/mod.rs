@@ -1240,7 +1240,7 @@ impl App {
             })
             .unwrap_or_else(|| "none".into());
         self.panel.diagnostics(&format!(
-            "{}  |  {}:{}  |  {}\r\nRPM {} / {} · shift from 12500 RPM · rev lights {}%\r\nUDP Hz: Telemetry {:.1} · Status {:.1} · Damage {:.1} · Aero {:.1}   |   Errors {} / format {} / reordered {}\r\nDraw CPU p95 {} ms · interval p95 {} ms · RX→Present p95 {} ms · GPU p95 {} ms\r\nCPU {:.2}% · RAM {:.1} MB · frames {} · recreations {}   |   {}\r\nRIE: valid laps {} · rejected {} · queue losses {} · recording {} · {}\r\nLast rejected lap: {}\r\nLast rejected UDP: {}",
+            "{}  |  {}:{}  |  {}\r\nRPM {} / {} · shift from 12500 RPM · rev lights {}%\r\nUDP Hz: Telemetry {:.1} · Status {:.1} · Damage {:.1} · Aero {:.1}   |   Errors {} / format {} / reordered {}\r\nDraw CPU p95 {} ms · interval p95 {} ms · RX→Present p95 {} ms · GPU p95 {} ms\r\nCPU {:.2}% · RAM {:.1} MB · frames {} · recreations {}   |   {}\r\nRIE: valid laps {} · rejected {} · queue losses {} · recording {} · {}\r\nLast rejected lap: {}\r\nLast rejected UDP: {}\r\nRIE aligned inputs {} / {} · aligned positions {} / {} observations\r\nRIE mean: queue {} µs · analysis {} µs · recorder {} µs (excludes final sync)\r\nValidation: experimental deterministic core; accuracy requires independent labels. Coach / strategy / engineer radio unavailable.\r\nLast analysis error: {}",
             &format!("{} · Swofty {:?}, v{:?}, {:.1} Hz · rejected {}", sources.active.label(), sources.bridge, sources.bridge_version, sources.live_hz, sources.rejected), self.settings.bind_ip, self.settings.port, adapter,
             self.snapshot.telemetry.map(|t| t.value.rpm.to_string()).unwrap_or_else(|| "--".into()),
             self.snapshot.status.map(|s| s.value.max_rpm.to_string()).unwrap_or_else(|| "--".into()),
@@ -1252,7 +1252,11 @@ impl App {
             self.graphics_error.as_deref().unwrap_or("Submission latency only; optical latency and game FPS are not measured."),
             intelligence.analysis.eligible_laps, intelligence.analysis.rejected_laps, intelligence.dropped_inputs,
             intelligence.recording, intelligence.recording_error.as_deref().unwrap_or(if intelligence.recording { "recording enabled; report saved on Exit" } else { "recording not started; use Avvia-registrazione.cmd" }),
-            intelligence.analysis.last_rejection.unwrap_or("none"), udp_error));
+            intelligence.analysis.last_rejection.unwrap_or("none"), udp_error,
+            intelligence.analysis.aligned_input_observations, intelligence.analysis.lap_observations,
+            intelligence.analysis.aligned_position_observations, intelligence.analysis.lap_observations,
+            format(intelligence.timings.queue_wait.mean_us()), format(intelligence.timings.analysis.mean_us()),
+            format(intelligence.timings.recorder.mean_us()), intelligence.analysis_error.as_deref().unwrap_or("none")));
     }
 
     fn log_event(&mut self, event: &str) {

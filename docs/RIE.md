@@ -1,5 +1,21 @@
 # Usare il nucleo deterministico RIE
 
+## Audit, annotazioni e profili offline
+
+Disponibili `prepare`, `timeline`, `evaluate`, `compare` e
+`calibration-template`; `analyze` accetta facoltativamente un profilo JSON.
+Comandi completi, build isolata, schema, split e batch:
+[RIE_VALIDATION.md](RIE_VALIDATION.md). Stato reale/maturità:
+[RIE_AUDIT.md](RIE_AUDIT.md); piano sessioni: [DATASET_GUIDE.md](DATASET_GUIDE.md).
+
+Il formato binario rimane v1. Il payload Frame aggiunge l'opzionale
+`missing_source_context` (default falso nei file precedenti); non è possibile
+ricostruire retroattivamente interruzioni che i file vecchi non conservavano.
+I report aggiungono versione algoritmo, ancore temporali, eventi del primo
+motivo e contatori di allineamento; Config conserva il default 50.000 µs
+tramite `max_alignment_us`. Timing del worker esportati separatamente dai
+risultati deterministici. Vecchi report e catture non vengono riscritti.
+
 ## Avvio e acquisizione
 
 Per registrare senza terminale, chiudere l'overlay con **Exit** e aprire
@@ -76,6 +92,19 @@ confermato, verificando comunque la copertura residua. Una pausa con metadati
 assenti conserva i giri conclusi; il descrittore mantiene l'identità appresa,
 senza riempire i canali mancanti nei frame. Cambi noti separano i contesti;
 auto o gomme mancanti durante la guida impediscono l'ammissione del giro.
+
+La lunghezza EA della pista è espressa in metri interi, mentre `lapDistance`
+è un float: è ammesso uno scarto inferiore a 1 m oltre la lunghezza nominale,
+conservando la misura originale. Uno scarto maggiore o uguale a 1 m resta un
+frame non valido. La cattura reale in prove libere riportava 4323,068359375 m
+contro 4323 m nominali: la vecchia validazione fermava il recorder al traguardo.
+
+Le pubblicazioni UDP e Mixed condividono il contesto dei giri solo con formato
+EA noto e identica epoca, UID, generazione, timeline e vettura. La temporanea
+assenza degli input Live non spezza più il cronometro UDP al traguardo. Le
+sorgenti nei frame registrati restano originali e gli input Swofty non diventano
+allineati ai frame EA. Passaggi a Swofty-only e cambi noti restano separati.
+Queste regole appartengono alla revisione `rie-deterministic-3`.
 
 Il confronto usa il miglior giro ammesso fra quelli conservati dello stesso
 contesto. Il delta cumulativo è positivo se il giro è più lento. Il delta di

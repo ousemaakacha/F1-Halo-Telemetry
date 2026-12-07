@@ -10,7 +10,11 @@ use std::time::Instant;
 
 pub const OFFICIAL_NAME: &str = "Local\\SwoftyTelemetry";
 pub const OFFICIAL_SIZE: usize = 6920;
+#[cfg(not(test))]
 pub const BRIDGE_NAME: &str = "Local\\F1HaloSwoftyLive";
+// Mapping tests must never publish synthetic data into a running application's real feed.
+#[cfg(test)]
+pub const BRIDGE_NAME: &str = "Local\\F1HaloSwoftyLiveUnitTest";
 pub const BRIDGE_SIZE: usize = 17888;
 pub const LIVE_CARS: usize = 32;
 const CAR_OFFSET: usize = 480;
@@ -307,9 +311,7 @@ impl LiveFrame {
             status.deployed_joules = number(car, 120, 0.0, 1e9).unwrap_or(f32::NAN);
             status.harvest_limit_joules = number(car, 124, 1.0, 1e9).unwrap_or(f32::NAN);
         }
-        if has(8) {
-            out.ers_deploy_limit_joules = number(car, 112, 1.0, 1e9);
-        }
+        // ERS_POWER at 112 is watts, not a lap energy limit; retain the game-file limit in fusion.
         // Keep the local car first, then its class neighbours, then remaining racers.
         let mut slots = [None; CAR_COUNT];
         slots[0] = Some(player);

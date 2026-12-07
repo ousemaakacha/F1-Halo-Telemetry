@@ -144,6 +144,69 @@ fn missing_bits_invalid_values_and_unknown_turns_do_not_invent_data() {
 }
 
 #[test]
+fn live_ers_power_is_not_a_lap_energy_limit() {
+    let now = Instant::now();
+    let car = 480 + 544;
+    for watts in [126_300.0, 350_000.0] {
+        let mut bytes = LIVE.to_vec();
+        let have = u64::from_le_bytes(bytes[car + 8..car + 16].try_into().unwrap());
+        set64(&mut bytes, car + 8, have | (1 << 8) | (1 << 9));
+        setf(&mut bytes, car + 112, watts);
+        setf(&mut bytes, car + 116, 800_000.0);
+        setf(&mut bytes, car + 120, 500_000.0);
+        setf(&mut bytes, car + 124, 2_000_000.0);
+        let snapshot = parse_live(&bytes).unwrap().snapshot(now);
+        let status = snapshot.status.unwrap().value;
+        assert_eq!(status.harvested_mguk_joules, 800_000.0);
+        assert_eq!(status.deployed_joules, 500_000.0);
+        assert_eq!(status.harvest_limit_joules, 2_000_000.0);
+        assert!(snapshot.ers_deploy_limit_joules.is_none());
+    }
+}
+
+#[test]
+fn mixed_ers_lap_budget_keeps_energy_limit_across_finish_line() {
+    let now = Instant::now();
+    let car = 480 + 544;
+    for (watts, limit) in [(126_300.0, 4_000_000.0), (350_000.0, 13_000_000.0)] {
+        let mut manager = SourceManager::new(now);
+        for (index, (lap, distance, deployed)) in [
+            (5, 4990.0, limit - 400_000.0),
+            (6, 4.0, 0.0),
+            (6, 24.0, 500_000.0),
+            (6, 1000.0, 3_000_000.0),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let at = now + Duration::from_millis(index as u64 * 20);
+            let mut bytes = LIVE.to_vec();
+            let frame = 900 + index as u64;
+            let have = u64::from_le_bytes(bytes[car + 8..car + 16].try_into().unwrap());
+            set64(&mut bytes, car + 8, have | (1 << 8) | (1 << 9));
+            set64(&mut bytes, 16, frame);
+            setf(&mut bytes, car + 112, watts);
+            setf(&mut bytes, car + 120, deployed);
+            set32(&mut bytes, car + 132, lap - 1);
+            setf(&mut bytes, car + 136, distance);
+            assert!(manager.accept(parse_live(&bytes).unwrap(), at));
+
+            let mut udp = udp(at);
+            udp.ers_deploy_limit_joules = Some(limit);
+            udp.status.as_mut().unwrap().value.deployed_joules = f32::NAN;
+            udp.current_lap.as_mut().unwrap().value = lap as u8;
+            udp.lap_distance_m.as_mut().unwrap().value = distance;
+            let mixed = manager.fuse(&udp, at);
+            assert_eq!(mixed.sources.active, ActiveSource::Mixed);
+            assert_eq!(mixed.status.unwrap().received, at);
+            assert_eq!(mixed.status.unwrap().overall_frame, frame as u32);
+            assert_eq!(mixed.ers_deploy_limit_joules, Some(limit));
+            assert_eq!(mixed.status.unwrap().value.deployed_joules, deployed);
+        }
+    }
+}
+
+#[test]
 fn detects_sources_fuses_local_fields_and_preserves_udp_temperature_age() {
     let now = Instant::now();
     let mut manager = SourceManager::new(now);

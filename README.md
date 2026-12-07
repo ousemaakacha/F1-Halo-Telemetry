@@ -624,6 +624,15 @@ guida. Voce, LLM e coaching causale attendono dati reali annotati.
 [Uso e formato](docs/RIE.md), [stato e verifiche](docs/PROJECT_STATUS.md),
 [roadmap](docs/ROADMAP.md).
 
+Audit e strumenti successivi: [stato reale e maturità](docs/RIE_AUDIT.md),
+[annotazioni, timeline, calibrazione offline e confronto versioni](docs/RIE_VALIDATION.md),
+[16 prove personali da registrare](docs/DATASET_GUIDE.md). Verifiche dell'audit:
+254 test, fmt/check/Clippy/Release e benchmark passati; accuratezza del coach
+non misurabile perché il rilevatore non è implementato. I due EXE verificati
+sono aggiornati in `target/release`, con copia in `.cache/rie-audit/target/release`.
+Prove native sintetiche TT/gara degli overlay e recorder concluse; FPS del gioco
+e accuratezza reale dei consigli restano da misurare.
+
 ## Opzioni applicazione
 
 `--demo`, `--edit`, `--no-settings`, `--config <file>`, `--fps 60|120|adaptive`,

@@ -4,6 +4,8 @@
 |---|---|
 | Nessun giro nel report | Attraversare il traguardo dopo il giro da analizzare. Un giro in corso non è completo. |
 | `partial_start` | L'acquisizione è iniziata a giro avviato; completare il giro successivo. |
+| `invalid normalized lap` al traguardo | La build aggiornata conserva le frazioni di metro oltre la lunghezza EA intera. Controllare comunque la cattura: valori fuori limite restano errori e fermano il recorder. |
+| Giri spezzati fra `Mixed` e `UDP` | La revisione `rie-deterministic-3` mantiene lo stesso contesto EA quando cambia soltanto la disponibilità Live. Swofty-only resta separato. |
 | `non_unique_distance` in un vecchio report | Il vecchio motore scartava distanze quantizzate ripetute. Usare l'EXE aggiornato e rianalizzare la cattura; non occorre ripetere i giri registrati. |
 | `missing_comparison_metadata` | Auto o gomme non disponibili durante la guida: il giro non diventa un riferimento. Una pausa non cancella quelli già conclusi. |
 | UDP packet 11 / `historyCounts` | La build aggiornata accetta i numeri best lap inutilizzati `199` osservati in TT; conteggi oltre 100 giri o 8 stint restano errori. |

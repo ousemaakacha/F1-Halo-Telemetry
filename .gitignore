@@ -6,5 +6,6 @@
 *.log
 *.f1rie
 /exports/*.json
+/exports/*.csv
 /dist/
 

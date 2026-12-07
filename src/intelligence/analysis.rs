@@ -4,7 +4,10 @@ use super::{
 };
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
+pub const ALGORITHM_VERSION: &str = "rie-deterministic-3";
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
 pub struct Config {
     pub sample_step_m: f64,
     pub microsector_m: f64,
@@ -17,6 +20,12 @@ pub struct Config {
     pub max_laps: usize,
     pub max_samples: usize,
     pub max_sessions: usize,
+    #[serde(default = "default_alignment_us")]
+    pub max_alignment_us: u64,
+}
+
+fn default_alignment_us() -> u64 {
+    50_000
 }
 
 impl Default for Config {
@@ -33,6 +42,7 @@ impl Default for Config {
             max_laps: 32,
             max_samples: 16_384,
             max_sessions: 8,
+            max_alignment_us: default_alignment_us(),
         }
     }
 }
@@ -59,6 +69,7 @@ impl Config {
             || self.min_track_laps > self.max_laps
             || !(3..=65_536).contains(&self.max_samples)
             || !(1..=16).contains(&self.max_sessions)
+            || self.max_alignment_us > self.max_gap_us
         {
             return Err("invalid analysis limits");
         }
@@ -130,12 +141,28 @@ pub(crate) struct Lap {
     pub samples: Vec<Sample>,
     pub reasons: Vec<&'static str>,
     started: bool,
+    start_us: u64,
+    observation_us: u64,
+    observation_distance_m: Option<f64>,
+    events: Vec<RejectionEvent>,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq)]
+pub struct RejectionEvent {
+    pub reason: String,
+    pub detected_us: u64,
+    pub distance_m: Option<f64>,
 }
 
 impl Lap {
     fn reject(&mut self, reason: &'static str) {
         if !self.reasons.contains(&reason) {
             self.reasons.push(reason);
+            self.events.push(RejectionEvent {
+                reason: reason.into(),
+                detected_us: self.observation_us,
+                distance_m: self.observation_distance_m,
+            });
         }
     }
 
@@ -266,6 +293,9 @@ pub struct LapResult {
     pub observed_start_m: Option<f64>,
     pub observed_end_m: Option<f64>,
     pub comparison: Option<Comparison>,
+    pub start_us: u64,
+    pub end_us: u64,
+    pub rejection_events: Vec<RejectionEvent>,
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
@@ -289,11 +319,15 @@ pub struct Diagnostics {
     pub context_changes: u64,
     pub discontinuities: u64,
     pub omitted_sessions: u64,
+    pub lap_observations: u64,
+    pub aligned_input_observations: u64,
+    pub aligned_position_observations: u64,
 }
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Report {
     pub schema_version: u32,
+    pub algorithm_version: String,
     pub config: Config,
     pub diagnostics: Diagnostics,
     pub sessions: Vec<SessionReport>,
@@ -353,11 +387,13 @@ impl Engine {
         }
     }
 
-    fn finish(&mut self, total_ms: Option<u32>) {
+    fn finish(&mut self, total_ms: Option<u32>, detected_us: u64) {
         let Some(mut lap) = self.current.take() else {
             return;
         };
         lap.total_ms = total_ms.filter(|&v| v > 0);
+        lap.observation_us = detected_us;
+        lap.observation_distance_m = None;
         // The game can reset the lap clock before its distance crosses the timing line.
         if let Some(total) = lap.total_ms {
             lap.samples
@@ -418,12 +454,16 @@ impl Engine {
         }
         self.last_capture_us = Some(frame.captured_us);
         self.diagnostics.frames += 1;
+        if let Some(lap) = &mut self.current {
+            lap.observation_us = frame.captured_us;
+            lap.observation_distance_m = None;
+        }
         if self
             .sessions
             .last()
             .is_none_or(|s| s.context.conflicts_with(&frame.context))
         {
-            self.finish(None);
+            self.finish(None, frame.captured_us);
             if self.sessions.len() == self.config.max_sessions {
                 self.sessions.remove(0);
                 self.diagnostics.omitted_sessions += 1;
@@ -445,6 +485,9 @@ impl Engine {
             .enrich(&frame.context);
         if frame.discontinuity {
             self.interrupt("queue_loss");
+        }
+        if frame.missing_source_context {
+            self.interrupt("missing_source_context");
         }
         if frame
             .game_time_s
@@ -480,7 +523,8 @@ impl Engine {
                 && (progress.elapsed_ms < old.elapsed_ms || old.elapsed_ms == 0)
                 && (progress.number == old.number
                     || progress.number == old.number.saturating_add(1))
-                && received_us.saturating_sub(received) <= self.config.max_gap_us
+                && received_us >= received
+                && received_us - received <= self.config.max_gap_us
         });
         let started = self.previous.is_some_and(|(old, _)| {
             old.distance_m < 0.0 && (0.0..=self.config.boundary_m).contains(&progress.distance_m)
@@ -495,7 +539,7 @@ impl Engine {
                             <= self.config.max_gap_us
                 })
                 .map(|_| progress.previous_ms);
-            self.finish(confirmed);
+            self.finish(confirmed, frame.captured_us);
         }
         if self.current.is_none() {
             self.current = Some(Lap {
@@ -507,10 +551,16 @@ impl Engine {
                 started: crossed
                     || started
                     || (progress.distance_m == 0.0 && progress.elapsed_ms == 0),
+                start_us: frame.captured_us,
+                observation_us: frame.captured_us,
+                observation_distance_m: Some(progress.distance_m),
+                events: Vec::new(),
             });
             self.next_sequence = self.next_sequence.saturating_add(1);
         }
         let lap = self.current.as_mut().unwrap();
+        lap.observation_us = frame.captured_us;
+        lap.observation_distance_m = Some(progress.distance_m);
         if started {
             lap.started = true;
         }
@@ -572,7 +622,7 @@ impl Engine {
             let aligned = |source, frame_id, age_us: u64| {
                 source == channel.source
                     && frame_id == channel.frame
-                    && age_us.abs_diff(channel.age_us) <= 50_000
+                    && age_us.abs_diff(channel.age_us) <= self.config.max_alignment_us
             };
             let sample = Sample {
                 distance_m: progress.distance_m,
@@ -586,6 +636,10 @@ impl Engine {
                     .filter(|v| aligned(v.source, v.frame, v.age_us))
                     .map(|v| v.value),
             };
+            self.diagnostics.lap_observations += 1;
+            self.diagnostics.aligned_input_observations += u64::from(sample.inputs.is_some());
+            self.diagnostics.aligned_position_observations +=
+                u64::from(sample.position_m.is_some());
             if let Some(last) = lap
                 .samples
                 .last_mut()
@@ -654,6 +708,9 @@ impl Engine {
                             comparison: reference
                                 .filter(|r| lap.eligible() && r.sequence != lap.sequence)
                                 .map(|r| compare(lap, r, length, &self.config)),
+                            start_us: lap.start_us,
+                            end_us: lap.observation_us,
+                            rejection_events: lap.events.clone(),
                         })
                         .collect(),
                     track: track::learn(&session.laps, length, &self.config),
@@ -661,7 +718,7 @@ impl Engine {
             })
             .collect();
         Report {
-            schema_version: SCHEMA_VERSION, config: self.config.clone(), diagnostics: self.diagnostics, sessions,
+            schema_version: SCHEMA_VERSION, algorithm_version: ALGORITHM_VERSION.into(), config: self.config.clone(), diagnostics: self.diagnostics, sessions,
             limitations: [
                 "Observed differences are not proof of driving errors or their causes.",
                 "Comparisons are restricted to the same observed context; fuel, setup, assists and full track conditions remain unverified.",

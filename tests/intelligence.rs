@@ -190,6 +190,59 @@ fn missing_metadata_does_not_create_new_sessions_or_erase_completed_laps() {
 }
 
 #[test]
+fn mixed_and_udp_publications_keep_the_same_ea_lap_domain() {
+    let mut frames = synthetic::session();
+    for (index, frame) in frames.iter_mut().enumerate() {
+        frame.context.session_type = Some(1);
+        frame.context.identity.source = if index % 200 == 0 || index % 200 == 199 {
+            Source::Udp
+        } else {
+            Source::Mixed
+        };
+        frame.lap.as_mut().unwrap().source = Source::Udp;
+        frame.position_m.as_mut().unwrap().source = Source::Udp;
+        frame.inputs.as_mut().unwrap().source = if frame.context.identity.source == Source::Mixed {
+            Source::Swofty
+        } else {
+            Source::Udp
+        };
+    }
+    let report = analyze(&frames).report();
+    assert_eq!(report.sessions.len(), 1);
+    assert_eq!(report.diagnostics.eligible_laps, 4);
+    assert_eq!(report.diagnostics.aligned_input_observations, 9);
+    assert_eq!(report.diagnostics.aligned_position_observations, 801);
+}
+
+#[test]
+fn mixed_publications_still_separate_real_identity_and_metadata_changes() {
+    for scenario in 0..10 {
+        let mut frames = synthetic::session();
+        for frame in &mut frames {
+            frame.context.identity.source = Source::Udp;
+        }
+        for frame in &mut frames[250..] {
+            frame.context.identity.source = Source::Mixed;
+            match scenario {
+                0 => frame.context.identity.source = Source::Swofty,
+                1 => frame.context.identity.session_uid += 1,
+                2 => frame.context.identity.generation += 1,
+                3 => frame.context.identity.timeline += 1,
+                4 => frame.context.identity.car += 1,
+                5 => frame.context.identity.source_epoch += 1,
+                6 => frame.context.format = None,
+                7 => frame.context.mod_track = Some("synthetic/other-track".into()),
+                8 => frame.context.compound = Some(17),
+                _ => frame.context.format = Some(2025),
+            }
+        }
+        let report = analyze(&frames).report();
+        assert_eq!(report.sessions.len(), 2, "scenario {scenario}");
+        assert!(!report.sessions[1].laps[0].eligible, "scenario {scenario}");
+    }
+}
+
+#[test]
 fn missing_car_metadata_while_driving_excludes_the_lap_without_reusing_stale_values() {
     let mut frames = synthetic::session();
     frames[250].context.compound = None;
@@ -304,6 +357,78 @@ fn median_and_mad_resist_outliers_and_stddev_requires_two_laps() {
     assert!(robust_stats(&[]).is_none());
     assert!(robust_stats(&[f64::NAN]).is_none());
     assert!(robust_stats(&[f64::MAX, f64::MAX]).is_none());
+}
+
+#[test]
+fn sample_variance_signed_curvature_and_nonlinear_segment_deltas_have_known_answers() {
+    let stats = robust_stats(&[100.0, 102.0]).unwrap();
+    assert_eq!(stats.mean_ms, 101.0);
+    assert_eq!(stats.mad_ms, 1.0);
+    assert!((stats.sample_stddev_ms.unwrap() - 2.0_f64.sqrt()).abs() < 1e-12);
+    let a = [1.0, 9.0, 0.0];
+    let b = [0.0, 3.0, 1.0];
+    let c = [-1.0, -2.0, 0.0];
+    assert!((curvature(a, b, c).unwrap() - 1.0).abs() < 1e-12);
+    assert!((curvature(c, b, a).unwrap() + 1.0).abs() < 1e-12);
+    let translate_scale = |v: [f64; 3]| [100.0 + 2.0 * v[0], v[1], -50.0 + 2.0 * v[2]];
+    assert!(
+        (curvature(translate_scale(a), translate_scale(b), translate_scale(c)).unwrap() - 0.5)
+            .abs()
+            < 1e-12
+    );
+    assert_eq!(
+        curvature([0.0; 3], [1.0, 0.0, 0.0], [2.0, 0.0, 0.0]),
+        Some(0.0)
+    );
+    let mut frames = synthetic::session();
+    for frame in &mut frames {
+        let progress = &mut frame.lap.as_mut().unwrap().value;
+        if progress.number == 2 {
+            let extra = (100.0 * (progress.distance_m / 1000.0 * std::f64::consts::TAU).sin())
+                .round() as i32;
+            progress.elapsed_ms = (progress.elapsed_ms as i32 + extra) as u32;
+        }
+    }
+    let report = analyze(&frames).report();
+    assert_eq!(report.diagnostics.eligible_laps, 4);
+    let comparison = report.sessions[0].laps[1].comparison.as_ref().unwrap();
+    assert_eq!(
+        comparison
+            .trace
+            .iter()
+            .find(|p| p.distance_m == 250.0)
+            .unwrap()
+            .cumulative_delta_ms,
+        475.0
+    );
+    assert_eq!(
+        comparison
+            .microsectors
+            .iter()
+            .find(|p| p.start_m == 300.0)
+            .unwrap()
+            .delta_ms,
+        114.0
+    );
+}
+
+#[test]
+fn an_older_receive_clock_at_the_timing_line_cannot_confirm_the_previous_lap() {
+    let mut frames = synthetic::session();
+    frames[200].lap.as_mut().unwrap().age_us = 200_000;
+    let report = analyze(&frames).report();
+    assert!(
+        !report.sessions[0]
+            .laps
+            .iter()
+            .any(|lap| lap.eligible && lap.total_ms == Some(20_000))
+    );
+    assert!(
+        report.sessions[0].laps[0]
+            .rejection_reasons
+            .iter()
+            .any(|reason| reason == "sample_gap")
+    );
 }
 
 #[test]
@@ -607,6 +732,147 @@ fn worker_stops_with_outstanding_producer_clones() {
     let report = worker.finish().unwrap();
     assert_eq!(report.analysis.diagnostics.frames, 0);
     drop(feed);
+}
+
+fn observable_snapshot(now: Instant, frame: u32) -> Snapshot {
+    use f1_halo_telemetry::telemetry::{Connection, state::LapClock};
+    Snapshot {
+        source: Connection::Live,
+        header: Some(Header {
+            format: 2026,
+            game_year: 25,
+            session_uid: 123,
+            overall_frame: frame,
+            player: 0,
+            ..Header::default()
+        }),
+        session: Some(Timed {
+            value: SessionData {
+                track_id: 0,
+                track_length_m: 1000,
+                session_type: 18,
+                ..SessionData::default()
+            },
+            received: now,
+            overall_frame: frame,
+        }),
+        telemetry: Some(Timed {
+            value: CarTelemetry {
+                speed_kmh: 180,
+                throttle: 0.8,
+                gear: 6,
+                rpm: 11000,
+                ..CarTelemetry::default()
+            },
+            received: now,
+            overall_frame: frame,
+        }),
+        lap_status: Some(Timed {
+            value: 2,
+            received: now,
+            overall_frame: frame,
+        }),
+        driver_status: Some(Timed {
+            value: 1,
+            received: now,
+            overall_frame: frame,
+        }),
+        lap_clock: Some(Timed {
+            value: LapClock {
+                number: 1,
+                pit_status: 0,
+                timing: LapTiming {
+                    distance_m: 0.0,
+                    current_ms: 0,
+                    ..LapTiming::default()
+                },
+            },
+            received: now,
+            overall_frame: frame,
+        }),
+        ..Snapshot::default()
+    }
+}
+
+#[test]
+fn unobservable_source_interruptions_survive_recording_and_replay() {
+    let path = FilePath::new();
+    let mut worker = Worker::start(Config::default(), Some(path.0.clone())).unwrap();
+    let feed = worker.feed();
+    let now = Instant::now();
+    feed.snapshot(observable_snapshot(now, 1), now);
+    feed.snapshot(Snapshot::default(), now + Duration::from_millis(1));
+    let later = now + Duration::from_millis(2);
+    feed.snapshot(observable_snapshot(later, 2), later);
+    let live = worker.finish().unwrap();
+    assert_eq!(live.analysis.diagnostics.discontinuities, 1);
+    assert!(live.capture.unwrap().complete);
+    let mut replay = Replay::open(&path.0).unwrap();
+    let mut engine = Engine::default();
+    let mut marked = 0;
+    while let Some(frame) = replay.next_frame().unwrap() {
+        marked += usize::from(frame.missing_source_context);
+        engine.ingest(&frame).unwrap();
+    }
+    assert_eq!(marked, 1);
+    assert_eq!(
+        serde_json::to_value(live.analysis).unwrap(),
+        serde_json::to_value(engine.report()).unwrap()
+    );
+}
+
+#[test]
+fn invalid_normalized_inputs_cannot_leave_a_recording_marked_complete() {
+    let path = FilePath::new();
+    let mut worker = Worker::start(Config::default(), Some(path.0.clone())).unwrap();
+    let now = Instant::now();
+    let mut snapshot = observable_snapshot(now, 1);
+    snapshot.telemetry.as_mut().unwrap().value.throttle = f32::NAN;
+    worker.feed().snapshot(snapshot, now);
+    let report = worker.finish().unwrap();
+    assert_eq!(report.analysis.diagnostics.invalid_frames, 1);
+    assert!(report.analysis_error.is_some());
+    assert!(report.recording_error.unwrap().contains("unrecordable"));
+    assert!(!report.capture.unwrap().complete);
+    let mut replay = Replay::open(&path.0).unwrap();
+    assert!(replay.next_frame().unwrap().is_none());
+    assert!(!replay.complete());
+}
+
+#[test]
+fn nominal_track_length_roundoff_does_not_stop_recording_or_change_the_measurement() {
+    let path = FilePath::new();
+    let mut worker = Worker::start(Config::default(), Some(path.0.clone())).unwrap();
+    let now = Instant::now();
+    let mut snapshot = observable_snapshot(now, 20_001);
+    snapshot.sources.active = ActiveSource::Mixed;
+    snapshot.session.as_mut().unwrap().value.track_length_m = 4323;
+    let clock = &mut snapshot.lap_clock.as_mut().unwrap().value;
+    clock.number = 4;
+    clock.timing.distance_m = 4323.0684;
+    clock.timing.current_ms = 67_376;
+    clock.timing.last_ms = 67_708;
+    worker.feed().snapshot(snapshot, now);
+    let report = worker.finish().unwrap();
+    assert_eq!(report.analysis_error, None);
+    assert_eq!(report.recording_error, None);
+    assert_eq!(report.analysis.diagnostics.invalid_frames, 0);
+    assert!(report.capture.unwrap().complete);
+    let mut replay = Replay::open(&path.0).unwrap();
+    let mut frame = replay.next_frame().unwrap().unwrap();
+    assert_eq!(frame.lap.unwrap().value.distance_m, 4323.068359375);
+    frame.lap.as_mut().unwrap().value.distance_m = 4324.0;
+    assert_eq!(frame.validate(), Err("invalid normalized lap"));
+    assert!(replay.next_frame().unwrap().is_none());
+    assert!(replay.complete());
+}
+
+#[test]
+fn worker_reports_exclusive_recorder_creation_errors_without_overwriting() {
+    let path = FilePath::new();
+    fs::write(&path.0, b"preserve this capture").unwrap();
+    assert!(Worker::start(Config::default(), Some(path.0.clone())).is_err());
+    assert_eq!(fs::read(&path.0).unwrap(), b"preserve this capture");
 }
 
 #[test]

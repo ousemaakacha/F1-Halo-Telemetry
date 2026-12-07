@@ -46,31 +46,39 @@ pub(crate) fn learn(laps: &[Lap], length: f64, config: &Config) -> Option<TrackM
     if valid.len() < config.min_track_laps || length <= 0.0 {
         return None;
     }
-    let mut points = Vec::<TrackPoint>::new();
     let steps = (length / config.sample_step_m).floor() as usize;
+    let mut points = Vec::<TrackPoint>::with_capacity((steps + 1).min(100_001));
+    let mut coordinates = Vec::with_capacity(valid.len());
+    let mut scratch = Vec::with_capacity(valid.len());
+    let mut supporting = vec![false; valid.len()];
     for step in 0..=steps.min(100_000) {
         let distance_m = step as f64 * config.sample_step_m;
-        let coordinates: Vec<_> = valid
-            .iter()
-            .filter_map(|lap| lap.at(distance_m, config)?.position_m)
-            .collect();
+        coordinates.clear();
+        coordinates.extend(
+            valid
+                .iter()
+                .enumerate()
+                .filter_map(|(index, lap)| Some((index, lap.at(distance_m, config)?.position_m?))),
+        );
         if coordinates.len() < config.min_track_laps {
             continue;
         }
+        for &(index, _) in &coordinates {
+            supporting[index] = true;
+        }
         let position_m = std::array::from_fn(|axis| {
-            median(&mut coordinates.iter().map(|v| v[axis]).collect::<Vec<_>>())
+            scratch.clear();
+            scratch.extend(coordinates.iter().map(|(_, v)| v[axis]));
+            median(&mut scratch)
         });
-        let median_spread_m = median(
-            &mut coordinates
-                .iter()
-                .map(|v| {
-                    ((v[0] - position_m[0]).powi(2)
-                        + (v[1] - position_m[1]).powi(2)
-                        + (v[2] - position_m[2]).powi(2))
-                    .sqrt()
-                })
-                .collect::<Vec<_>>(),
-        );
+        scratch.clear();
+        scratch.extend(coordinates.iter().map(|(_, v)| {
+            ((v[0] - position_m[0]).powi(2)
+                + (v[1] - position_m[1]).powi(2)
+                + (v[2] - position_m[2]).powi(2))
+            .sqrt()
+        }));
+        let median_spread_m = median(&mut scratch);
         points.push(TrackPoint {
             distance_m,
             position_m,
@@ -139,7 +147,7 @@ pub(crate) fn learn(laps: &[Lap], length: f64, config: &Config) -> Option<TrackM
     }
     Some(TrackModel {
         kind: "driven_line_experimental",
-        supporting_laps: valid.len(),
+        supporting_laps: supporting.into_iter().filter(|&used| used).count(),
         coverage_fraction: points.len() as f64 / (steps + 1) as f64,
         points,
         curves,

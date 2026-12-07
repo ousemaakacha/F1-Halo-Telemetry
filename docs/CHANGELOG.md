@@ -1,5 +1,33 @@
 # Modifiche RIE
 
+## 6 dicembre 2026 — prove libere con Swofty
+
+- Conservata la frazione di metro oltre la lunghezza nominale EA intera:
+  4323,068359375 m contro 4323 m non arrestano più il recorder. Restano invalidi
+  valori oltre il margine di risoluzione, non finiti o fuori dai limiti assoluti.
+- Le pubblicazioni Mixed/UDP nello stesso contesto EA non spezzano più il giro
+  al traguardo. Provenienza originale e verifiche di allineamento restano attive;
+  Swofty-only, formato assente e cambi di identità restano separati.
+- Versione algoritmo `rie-deterministic-3`; tre nuove regressioni per errore
+  recorder, continuità del giro e separazione dei cambi reali.
+
+## 6 dicembre 2026 — audit, evidenze e validazione
+
+- Corrette parità live/replay per contesto assente, posizione temporale delle
+  perdite e catture erroneamente complete dopo errore di frame normalizzato.
+- Apertura/header/flush del recorder sul worker; test mapping isolati dalla
+  sorgente reale. Crossing esclude clock di ricezione arretrato.
+- Evidenze per motivo/giro, versione algoritmo, copertura e timing diagnostici;
+  allineamento 50 ms configurabile senza cambiare il default.
+- Annotazioni indipendenti, timeline, valutazione, profili offline, confronto e
+  batch JSON/CSV con split protetti; nessun coaching/accuracy inventato.
+- Buffer geometrici riutilizzati: 1.053 → 50 allocazioni nel caso sintetico,
+  risultato identico. Nessun miglioramento CPU/FPS dichiarato.
+- 254 test passati, fmt/check/Clippy/Release e quattro benchmark passati;
+  due catture reali rianalizzate, metriche reali assenti senza etichette.
+- Report, maturità, limiti e 16 prove personali in RIE_AUDIT.md,
+  RIE_VALIDATION.md, DATASET_GUIDE.md e PROJECT_STATUS.md.
+
 ## 6 dicembre 2026 — correzione dei giri validi scartati
 
 - Corretto un errore di quantizzazione temporale: pubblicare più volte lo stesso

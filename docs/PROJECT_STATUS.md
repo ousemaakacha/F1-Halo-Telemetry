@@ -1,5 +1,380 @@
 # Stato Race Performance Intelligence
 
+## Correzione giri in prove libere con Swofty — 6 dicembre 2026
+
+La cattura reale `sessione-20261206-230605-591.f1rie` conferma prove libere
+(`session_type=1`), formato EA 2026 e pubblicazioni prevalentemente Mixed.
+L'ultimo Lap Data raw locale contiene 4323,068359375 m contro una lunghezza
+Session di 4323 m, giro 4, cronometro 67.376 ms e invalidità falsa. Il confronto
+esatto con la lunghezza intera generava `invalid normalized lap` e arrestava
+il recorder con footer incompleto, da cui `recording false` nella schermata.
+
+Correzioni in `rie-deterministic-3`:
+
+- Ammesso lo scarto inferiore a 1 m dovuto alla risoluzione intera della
+  lunghezza Session; distanza float originale conservata. Uno scarto maggiore
+  o uguale a 1 m, NaN, limiti assoluti ed età impossibili restano errori.
+- Mixed e UDP condividono il dominio del cronometro EA solo con formato noto
+  uguale e identica epoca/UID/generazione/timeline/vettura. Al traguardo la
+  momentanea incompatibilità Live non spezza più il giro. Sorgenti dei frame
+  registrati e vincoli di allineamento input restano originali; Swofty-only,
+  formato assente e cambi noti restano contesti distinti.
+
+### Formattazione
+
+`cargo +stable-x86_64-pc-windows-gnu fmt -- --check`: passato.
+
+### Cargo check
+
+`cargo +stable-x86_64-pc-windows-gnu check --locked --all-targets`: passato.
+
+### Clippy
+
+`cargo +stable-x86_64-pc-windows-gnu clippy --locked --all-targets -- -D warnings`:
+passato.
+
+### Test
+
+Suite seriale completa: **259 passati, zero falliti/ignorati**, 29 RIE.
+Due nuove regressioni fallivano prima della correzione: frammentazione in
+otto contesti invece di uno e recorder interrotto per 4323,068359375 m.
+Ora passano, insieme al nuovo test con dieci cambi reali che devono continuare
+a separare i contesti. Il test Mixed/UDP verifica anche che gli input Live non
+diventino artificialmente allineati. Mapping di test isolato dalla sorgente
+reale; overlay preesistente lasciato aperto.
+
+### Build Release
+
+Build GNU/LLVM dei due binari passata con `--locked --release --bins` e
+`--target-dir .cache/fp-lap-fix/target`. Installati entrambi in `target/release`,
+hash identici alla build isolata; precedenti conservati in
+`.cache/fp-lap-fix/previous-*.exe`. SHA256 e percorsi in `install.json`.
+L'istanza già aperta usa il codice precedente: il pannello nascosto non è stato
+esposto dal controllo UI. Chiudere con Exit e riaprire `Avvia-registrazione.cmd`
+per applicare la correzione senza perdere il report dell'istanza precedente.
+Nessun processo terminato forzatamente; pacchetti dist/downloads non rigenerati.
+
+### Replay reale
+
+| Cattura prove libere | Osservazioni | Ammessi prima / dopo | Tempi ammessi dopo |
+|---|---:|---:|---|
+| `sessione-20261206-223928-550` | 144.184 | 0 / 3 | 75.409, 76.164, 75.882 ms |
+| `sessione-20261206-230605-591` | 87.962 | 0 / 1 | 67.708 ms |
+
+Report corretti in `exports/sessione-20261206-*-analisi-corretta-v3.json` per
+queste due catture. Entrambe restano incomplete: la prima aveva raggiunto il
+limite di spazio, la seconda il precedente errore di frame. Nessun dato
+successivo alla fine del file viene ricostruito. Il replay usa i frame
+normalizzati salvati; la regressione recorder copre separatamente il primo
+campione raw che aveva interrotto la cattura. Non sono nuove sessioni live.
+I due precedenti file TT conservano i risultati: 77.134/76.861 ms e 97.013 ms.
+Replay CLI reale a 100× passato: 87.962 frame, un giro ammesso, file incompleto.
+
+### Benchmark sintetico
+
+Benchmark intelligence passato: ingest medio **104,0 ns/frame**, p95 delle
+medie su batch 181,4 ns/frame; normalizzazione 129,9 ns, serializzazione
+1.267,4 ns, report 130 µs. Pipeline sintetica completa su 801 frame, cinque
+esecuzioni: media 9,943 ms, massimo 10,974 ms; replay medio 11,303 ms.
+Desktop e overlay non isolati; nessuna misura di FPS del gioco.
+
+Log: `.cache/fp-lap-fix/{fmt,check,clippy,tests,release,bench}.log`,
+`regression-before.log`, `regression-after.log`, `before-*.json`.
+Resta da verificare una nuova cattura live dopo il riavvio dell'overlay;
+nessuna validazione estesa ad altri circuiti o al solo feed Swofty.
+
+## Correzione deploy ERS Swofty — 6 dicembre 2026
+
+Corretto il passaggio da pieno a zero poco dopo il traguardo: il normalizzatore
+leggeva `SwoftyLiveCar.ers_max_deploy` (offset 112, **watt**) come limite
+energetico del giro in joule. In modalità mista quel valore sovrascriveva il
+limite corretto dei file di handling. Ora la fusione conserva quest'ultimo;
+i contatori Live ERS_LAP continuano ad aggiornarsi e ad azzerarsi al traguardo.
+Fonte delle unità: [API Live Swofty](https://launcher.swofty.net/reference/std/live.html).
+
+Il bridge Live v1 non esporta il limite di deploy del giro: senza contesto UDP
+e limite verificato la barra resta indisponibile. Nessun limite dedotto dalla
+potenza o dalla capacità batteria; nessuna modifica al bridge o nuova dipendenza.
+
+### Formattazione
+
+`cargo +stable-x86_64-pc-windows-gnu fmt -- --check`: passato.
+
+### Cargo check
+
+`cargo +stable-x86_64-pc-windows-gnu check --locked --all-targets`: passato.
+
+### Clippy
+
+`cargo +stable-x86_64-pc-windows-gnu clippy --locked --all-targets -- -D warnings`:
+passato.
+
+### Test
+
+`cargo +stable-x86_64-pc-windows-gnu test --locked -- --test-threads=1`:
+**256 passati, zero falliti/ignorati**. I due nuovi test fallivano prima della
+correzione: potenza Live distinta dal limite energetico e fusione attraverso
+il traguardo con 126.300 W/4 MJ e 350.000 W/13 MJ, inclusi reset e consumo
+successivo di 500.000 J. Verificati anche timestamp e frame del canale Live.
+Suite sorgenti mirata: 11 test passati.
+
+### Build Release
+
+Build GNU/LLVM passata con `--locked --release --bins` e
+`--target-dir .cache/ers-deploy-fix/target`, Rust 1.99.1 e flag di Build.ps1.
+I due EXE verificati sono installati in `target/release`, con hash identici
+alla build isolata. I precedenti sono conservati nello stesso percorso come
+`*.before-ers-deploy-fix-*.bak`; dettagli e SHA256 in
+`.cache/ers-deploy-fix/install.json`.
+
+Gioco e overlay preesistenti lasciati in esecuzione. La sostituzione è avvenuta
+rinominando il vecchio EXE, senza terminare processi. L'overlay aperto usa ancora
+il vecchio codice: chiuderlo con Exit e riavviarlo dal launcher abituale per
+applicare la correzione. Il gioco può restare aperto.
+
+### Benchmark sintetico sorgenti
+
+`cargo +stable-x86_64-pc-windows-gnu bench --locked --bench sources
+--target-dir .cache/ers-deploy-fix/target`: passato, 20.000 operazioni per caso.
+Media/p95: normalizzazione Live **231,7/300 ns**, UDP-only **129,4/200 ns**,
+Swofty-only **262,5/300 ns**, misto **427,7/500 ns**. Desktop e gioco non isolati;
+nessuna misura di FPS, socket, mapping reale o rendering.
+
+Log: `.cache/ers-deploy-fix/{fmt,check,clippy,tests,release,bench-sources}.log`,
+`regression-before.log` e `regression-after.log`. `git diff --check`: passato.
+La cattura esistente mostra frame in modalità Mixed durante la guida; questo
+conferma il percorso interessato, non valida la correzione in pista. Resta da
+confrontare la barra aggiornata con il gioco dopo il riavvio dell'overlay.
+
+## Audit post implementazione — 6 dicembre 2026
+
+Report completo: [RIE_AUDIT.md](RIE_AUDIT.md). Procedure e strumenti:
+[RIE_VALIDATION.md](RIE_VALIDATION.md); piano personale con 16 prove:
+[DATASET_GUIDE.md](DATASET_GUIDE.md).
+
+Stato effettivo: nucleo deterministico utilizzabile con prime evidenze TT, non
+piattaforma VRE completa. Coach causale, motore predittivo/strategico, adaptive
+learning, orchestratore VRE e radio manager sono assenti. Radar/chime/banner e
+indicatori ricevuti non equivalgono a queste macro-funzionalità. Nessuna
+accuratezza reale di tali moduli è stata dichiarata.
+
+### Correzioni e strumenti consegnati
+
+- Interruzioni senza contesto conservate nel successivo frame normalizzato e
+  riprodotte dal medesimo motore; vecchi file senza marker restano leggibili,
+  ma non ricostruiscono retroattivamente assenze non registrate.
+- Perdite della coda associate dal produttore al primo snapshot successivo alla
+  perdita, senza attribuirle al dequeue di un campione precedente.
+- Errori di frame non più ignorati con possibile cattura completa: diagnostica
+  di analisi e footer incompleto, senza fingere equivalenza con un replay parziale.
+- Apertura/header/flush del recorder sul worker RIE; handshake soltanto all'avvio
+  per restituire errori di creazione. Test mapping isolati dalla sorgente reale.
+- Crossing vietato con clock canale arretrato. Evidenze del primo motivo per
+  giro, ancore temporali, versione algoritmo `rie-deterministic-2`, conteggi di
+  canali allineati e timing effettivi del worker nella diagnostica nativa.
+- `prepare`, `timeline`, `evaluate`, `compare`, `calibration-template`; profili
+  offline con revisione/scope/motivazione e protezione degli split per gruppo/UID.
+  Etichette umane inizialmente vuote; percentuali senza denominatore restano
+  `null`. Osservazioni di guida manuali conservate senza inventare un detector.
+- Batch `scripts/Validate-Rie.ps1`, self-check ripetibile
+  `scripts/Test-RieValidation.ps1`, profilo sperimentale versionato e manifest
+  vuoto in `validation`. Nessun auto tuning o applicazione automatica al live.
+- Buffer geometrici riutilizzati: risultato della pista sintetica identico,
+  verificato anche contro `artifacts/rie-demo-live.json` preesistente.
+  Il supporto globale conta soltanto i giri che contribuiscono a punti
+  ricostruiti, escludendo giri senza coordinate utilizzate.
+- Nessuna dipendenza aggiunta; Cargo.lock invariato, niente AI/cloud. CSV
+  telemetrici in `exports` esclusi dal controllo versione insieme alle catture.
+
+### Formattazione
+
+`cargo +stable-x86_64-pc-windows-gnu fmt -- --check`: passato.
+Log: `.cache/rie-audit/fmt.log`.
+
+### Cargo check
+
+`cargo +stable-x86_64-pc-windows-gnu check --locked --all-targets`: passato.
+Log: `.cache/rie-audit/check.log`.
+
+### Clippy
+
+`cargo +stable-x86_64-pc-windows-gnu clippy --locked --all-targets -- -D warnings`:
+passato, senza soppressioni aggiunte. Un primo passaggio segnalava soltanto
+`field_reassign_with_default` in un nuovo test; inizializzatore corretto.
+Log finale: `.cache/rie-audit/clippy.log`; prima segnalazione conservata in
+`clippy-initial-failure.log`.
+
+### Test
+
+`cargo +stable-x86_64-pc-windows-gnu test --locked -- --test-threads=1`:
+**254 passati, zero falliti/ignorati**; 26 test RIE, 11 del nuovo validatore.
+Inclusi round trip live/replay con contesto assente, errore recorder, ordine
+delle perdite, clock invertito al traguardo, formule note, curvatura firmata,
+delta non lineari, metriche con risposta nota, denominatori nulli, annotazioni,
+assenze, split e regressioni esistenti Win32/protocollo/sorgenti.
+Log: `.cache/rie-audit/tests.log`.
+
+Self-check CLI/batch sintetico passato: 801 righe timeline, quattro tempi noti,
+etichette vuote senza accuracy, ripetizione senza cambiamenti, rifiuto della
+sovrascrittura e del leakage sia per gruppo/impronta sia per UID con file e
+gruppi differenti. Tutti gli script PowerShell sottoposti a parsing; nessuna
+asserzione di produzione indebolita. Log: `.cache/rie-audit/cli-self-check-final.log`.
+
+### Build Release
+
+Build GNU/LLVM dei due binari passata con `--locked --release --bins` e
+`--target-dir .cache/rie-audit/target`. Rust **1.99.1**, Windows,
+AMD Ryzen 5 7600, 12 processori logici; flag di link come in Build.ps1.
+Log: `.cache/rie-audit/release.log`.
+
+L'app dell'utente era in esecuzione da `target/release`; un primo tentativo di
+benchmark/build in quella directory ha ricevuto `Accesso negato` sull'EXE.
+Nessun processo dell'utente fermato: build/benchmark inizialmente isolati.
+Alla verifica finale l'istanza preesistente risultava chiusa: i due EXE verificati
+sono stati copiati anche in **`target/release`**, con hash identici alla build
+isolata e copie precedenti conservate in `.cache/rie-audit/previous-*.exe`.
+Il launcher ordinario usa quindi il codice aggiornato. Eseguite poi solo istanze
+di prova con configurazioni separate e uscita temporizzata; app lasciata chiusa.
+Packaging/dist/downloads non rigenerati.
+
+SHA256 della build isolata verificata:
+
+- `race-intelligence.exe`: `EEF435D3736C1E4BE270EBBC198B4D5042753BEEE72FEB1D41D5E2640A965D38`.
+- `f1-halo-telemetry.exe`: `E684FF97900CE8C87FA416F3AFCE6F088ECECF9B298FBB6B92F25A15598E307B`.
+
+### Replay e strumenti su dati reali
+
+Entrambe le catture complete, zero perdite dichiarate, zero frame invalidi:
+
+| Cattura | Osservazioni / raw | Ammessi / scartati | Tempi ammessi |
+|---|---|---|---|
+| `sessione-20261206-183001-859` | 82.635 / 109.614 | 2 / 3 | 77.134 e 76.861 ms |
+| `sessione-20261206-194452-698` | 82.894 / 109.938 | 1 / 1 | 97.013 ms |
+
+Gli stessi tempi del baseline precedente alle modifiche sono conservati. Replay
+CLI reale a 100× passato: 82.635 frame, due giri ammessi. Timeline complete
+esportate: 82.635 e 82.894 righe. Template con cinque e due candidati, **zero
+giri etichettati come revisionati**. Valutazione e batch ripetuto con confronto
+passati; metriche reali precision/recall/F1/MAE correttamente indisponibili.
+Rianalisi finale con la build indicata sopra: report byte per byte identici ai
+report precedenti alla correzione del conteggio di supporto geometrico.
+
+Copertura osservata, senza trasformarla in accuracy o in campioni indipendenti:
+51.257 input e 66.928 posizioni allineati su 82.599 osservazioni giro nella prima
+cattura; 37.892 e 49.476 su 61.060 nella seconda. Include ripubblicazioni dello
+Snapshot, non è un rapporto fra misure fisiche uniche.
+
+Report/etichette/timeline locali: `.cache/rie-audit/real-*-final.json`,
+`labels-real-*.json`, `timeline-real-*.csv`, `eval-real-*.json`.
+Batch: `batch-baseline`, `batch-repeat` e rispettivi `summary.csv`/confronti.
+
+### Benchmark CPU e allocazioni
+
+Benchmark sintetici passati per intelligence, allocations, sources e parser.
+Nessun carico di gioco; carico desktop non isolato. I risultati non
+dimostrano una riduzione degli FPS né una latenza completa live.
+
+| Caso | Prima | Dopo / verifica |
+|---|---:|---:|
+| Allocazioni/reallocazioni report con pista, fixture 801 frame | 1.053 | **50** (−95,3%) |
+| Bytes totali richiesti dal report | 203.404 | 139.120 |
+| Picco heap Rust vivo aggiuntivo del report | 81.004 B | 77.484 B |
+| Ingest 801 frame, conteggio allocazioni | — | 32 chiamate; picco 91.507 B; nessun byte residuo nello scope |
+
+L'allocator è strumentato solo nell'eseguibile benchmark; non misura heap
+Windows/COM/GPU, working set o processi del gioco. Log:
+`allocations-before-isolated.log`, `allocations-final.log` in `.cache/rie-audit`.
+Il passaggio intermedio `allocations-after.log` contava 49 chiamate, prima di
+aggiungere il conteggio esatto dei giri che supportano i punti ricostruiti.
+
+Baseline CPU prima degli interventi: 77,8 ns/frame medi, p95 delle medie batch
+87,5 ns. Dopo gli interventi, primo passaggio 175,3 ns/frame; tre ripetizioni
+dirette 133,4–139,3 ns/frame, p95 delle medie batch 229,3–320,8 ns. Il lavoro
+diagnostico è aumentato e i tempi sono rumorosi: **nessun miglioramento CPU
+dimostrato**. Non confondere questi percentili con latenze dei singoli frame.
+Report con pista 119–168 µs nelle tre ripetizioni; normalizzazione 155,8–196,6 ns
+medi; serializzazione 1.141,5–1.427,2 ns medi. Log `baseline-bench.log`,
+`bench-intelligence.log`, `bench-direct-1.log` … `bench-direct-3.log`.
+
+Ultima build, `bench-intelligence-final.log`: ingest medio **93,4 ns/frame**,
+p95 delle medie batch 120,8 ns; report 117 µs; normalizzazione 156,3 ns medi,
+serializzazione 1.066,3 ns medi. Si conserva la variabilità sopra riportata;
+il confronto col baseline non dimostra un miglioramento CPU.
+
+Matrice sintetica finale, cinque esecuzioni per caso, `bench-intelligence-final.log`.
+Pipeline comprende open/close/sync finale; replay con cache OS calda:
+
+| Stage su 801 frame | Pipeline media / max ms | Replay medio / max ms | File B |
+|---|---:|---:|---:|
+| Pass-through | <0,001 / <0,001 | n/a | 0 |
+| Analisi e report | 0,176 / 0,221 | n/a | 0 |
+| Recorder raw | 5,133 / 7,426 | 7,497 / 8,247 | 1.191.287 |
+| Recorder normalizzato | 5,023 / 5,553 | 9,272 / 9,903 | 662.469 |
+| Analisi + raw + normalizzato + report | 8,045 / 8,784 | 9,809 / 11,202 | 1.853.558 |
+
+Nel primo passaggio la pipeline completa impiegava 15,521 ms medi: variabilità
+conservata nei log, non selezionata come prova di velocità del disco dal vivo.
+Raw della matrice sintetici; “pass-through” è uno stage offline, non app nativa
+con tutti i moduli disattivati.
+
+Sorgenti sintetiche: UDP-only 182,1 ns medi, Swofty-only 265,1 ns, misto 390,0 ns;
+parser Telemetry 49,76 ns/pacchetto su 2 milioni di operazioni. Sono operazioni
+CPU senza socket/mapping reale/render/audio. Log `bench-sources.log`, `bench-parser.log`.
+
+### CPU/RAM di un replay reale e misure mancanti
+
+Una analisi offline Release della prima cattura, inclusi lancio e report:
+713,985 ms wall; 21 campioni del processo; working set massimo **campionato**
+7.544.832 B (7,20 MiB), private bytes 2.383.872 B (2,27 MiB); ultimo campione CPU
+prima dell'uscita 468,75 ms. Sono una singola prova e limiti inferiori del picco
+campionato, non il totale CPU finale o la RAM della live app. Log/nota:
+`.cache/rie-audit/process-profile.json`.
+Misura eseguita prima dell'ultima correzione del supporto geometrico; questa
+cattura non ricostruisce una pista perché ha soltanto due giri ammessi.
+
+### Overlay nativi: matrice sintetica finale
+
+Dopo la chiusura dell'istanza preesistente, eseguite sette prove Demo TT e sette
+prove UDP **sintetiche** in modalità gara, cinque secondi ciascuna, una ripetizione.
+Scala 0,65, Halo Modern, limite 60 Hz, audio a zero; configurazioni separate
+senza modificare quelle dell'utente. Nel TT Tyres resta intenzionalmente nascosto:
+lo zero rendering del caso dedicato conferma la regola, non misura quel renderer.
+La successiva matrice gara verifica anche Tyres visibile e tutti e quattro gli HUD.
+
+| UDP sintetico gara | CPU processo % | Working set MiB | Picco private campionato MiB | Draw p95 ms | GPU p95 ms | RX→submit p95 ms | Cicli render |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Layout invisibili, RIE attivo | 0,68 | 58,71 | 74,42 | n/a | n/a | n/a | 0 |
+| Halo | 1,93 | 71,82 | 82,10 | 3,23 | 5,91 | 9,92 | 283 |
+| Tyres | 1,54 | 67,70 | 85,26 | 1,48 | 0,23 | 12,87 | 285 |
+| Radar | 1,07 | 65,36 | 75,89 | 1,00 | 0,91 | 6,34 | 282 |
+| Corners | 0,68 | 59,96 | 72,63 | 0,54 | 3,00 | 10,85 | 279 |
+| Tutti | 5,55 | 73,96 | 91,62 | 13,05 | 9,56 | 18,22 | 283 |
+| Tutti + recorder | 4,97 | 74,44 | 92,38 | 11,95 | 12,82 | 26,53 | 279 |
+
+Zero errori di presentazione, zero perdite di coda e zero datagrammi malformati
+in tutti i casi. CPU normalizzata sui 12 processori logici; GPU è un intervallo
+timestamp, non una percentuale di utilizzo; RX→submit non è latenza ottica.
+Prove brevi con startup/cache/contesa: il costo inferiore del caso recorder non
+dimostra un beneficio dell'I/O. Con tutti gli HUD il draw p95 di circa 13 ms
+si avvicina al periodo di 16,67 ms: prioritario un profilo più lungo a risoluzione
+e layout effettivi prima di dichiarare un budget stabile o ottimizzare alla cieca.
+
+Recorder Demo: 302 osservazioni, zero raw, completo. Recorder UDP sintetico
+gara: 2.346 osservazioni, 2.345 raw, 4.415.953 B, completo, zero perdite/errori.
+Per entrambi **analisi live/replay identiche**. Nessuna di queste catture è una
+sessione reale né fa parte del dataset reale di valutazione.
+
+Log, configurazioni, report e CSV: `.cache/rie-audit/native` e
+`.cache/rie-audit/native-race-synthetic`. Il relay di prova cambia soltanto il
+tipo sessione del generatore UDP esistente; non invia comandi al gioco. Queste
+prove non misurano effetti sugli FPS di F1, audio riprodotto o utilità dei messaggi.
+Restano da eseguire le ripetizioni lunghe con gioco/audio del piano personale.
+
+Mancano sessioni annotate di gara/qualifica/FP/bagnato/mod e sorgenti Swofty-only
+e miste rappresentative. Piano dettagliato pronto in DATASET_GUIDE.md.
+Restano aperti validità tardiva History RIE, contesto fisico incompleto,
+calibrazione empirica e macro-moduli assenti. Nessuna soglia promossa a validata.
+
 ## Correzione del conteggio giri — 6 dicembre 2026
 
 Segnalazione reale: Time Trial con zero giri ammessi, sette scartati e

@@ -4,6 +4,7 @@ pub mod model;
 pub mod recording;
 pub mod synthetic;
 pub mod track;
+pub mod validation;
 
 use crate::telemetry::Snapshot;
 use analysis::{Config, Diagnostics, Engine, Report};
@@ -18,12 +19,12 @@ use std::{
         mpsc::{self, SyncSender},
     },
     thread::{self, JoinHandle},
-    time::Instant,
+    time::{Duration, Instant},
 };
 
 #[allow(clippy::large_enum_variant)]
 enum Input {
-    Snapshot(Snapshot, Instant),
+    Snapshot(Snapshot, Instant, u64),
     Datagram(Vec<u8>, Instant),
     Stop,
 }
@@ -39,7 +40,11 @@ impl Feed {
     pub fn snapshot(&self, snapshot: Snapshot, now: Instant) {
         if self
             .sender
-            .try_send(Input::Snapshot(snapshot, now))
+            .try_send(Input::Snapshot(
+                snapshot,
+                now,
+                self.dropped.load(Ordering::Relaxed),
+            ))
             .is_err()
         {
             self.dropped.fetch_add(1, Ordering::Relaxed);
@@ -66,6 +71,34 @@ pub struct Status {
     pub recorded_frames: u64,
     pub recorded_datagrams: u64,
     pub recording_error: Option<String>,
+    pub analysis_error: Option<String>,
+    pub timings: WorkerTimings,
+}
+
+#[derive(Clone, Copy, Debug, Default, Serialize)]
+pub struct Timing {
+    pub samples: u64,
+    pub total_ns: u64,
+    pub max_ns: u64,
+}
+
+impl Timing {
+    fn observe(&mut self, elapsed: Duration) {
+        let ns = elapsed.as_nanos().min(u128::from(u64::MAX)) as u64;
+        self.samples = self.samples.saturating_add(1);
+        self.total_ns = self.total_ns.saturating_add(ns);
+        self.max_ns = self.max_ns.max(ns);
+    }
+    pub fn mean_us(&self) -> Option<f64> {
+        (self.samples > 0).then(|| self.total_ns as f64 / self.samples as f64 / 1000.0)
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, Serialize)]
+pub struct WorkerTimings {
+    pub queue_wait: Timing,
+    pub analysis: Timing,
+    pub recorder: Timing,
 }
 
 #[derive(Serialize)]
@@ -74,6 +107,8 @@ pub struct RunReport {
     pub capture: Option<CaptureStats>,
     pub dropped_inputs: u64,
     pub recording_error: Option<String>,
+    pub analysis_error: Option<String>,
+    pub timings: WorkerTimings,
 }
 
 pub fn save_report(path: &Path, report: &impl Serialize) -> io::Result<()> {
@@ -95,17 +130,15 @@ pub struct Worker {
 impl Worker {
     pub fn start(config: Config, path: Option<PathBuf>) -> io::Result<Self> {
         let engine = Engine::new(config).map_err(io::Error::other)?;
-        let recorder = path
-            .as_deref()
-            .map(|path| Recorder::create(path, DEFAULT_CAPTURE_LIMIT))
-            .transpose()?;
-        let recording = Arc::new(AtomicBool::new(recorder.is_some()));
+        let requested = path.is_some();
+        let recording = Arc::new(AtomicBool::new(requested));
         let dropped = Arc::new(AtomicU64::new(0));
         let status = Arc::new(RwLock::new(Status {
-            recording: recorder.is_some(),
+            recording: requested,
             ..Status::default()
         }));
         let (sender, inbox) = mpsc::sync_channel(64);
+        let (ready, initialized) = mpsc::sync_channel(1);
         let feed = Feed {
             sender,
             dropped: dropped.clone(),
@@ -117,40 +150,81 @@ impl Worker {
             .name("f1-race-intelligence".into())
             .spawn(move || {
                 let mut engine = engine;
-                let mut recorder = recorder;
+                let mut recorder = match path
+                    .as_deref()
+                    .map(|path| Recorder::create(path, DEFAULT_CAPTURE_LIMIT))
+                    .transpose()
+                {
+                    Ok(recorder) => recorder,
+                    Err(error) => {
+                        let _ = ready.send(Err(error));
+                        return Err(io::Error::other("recorder initialization failed"));
+                    }
+                };
+                let _ = ready.send(Ok(()));
                 let mut current = Status {
                     recording: recorder.is_some(),
                     ..Status::default()
                 };
                 let mut capture = None;
                 let mut seen_dropped = 0;
+                let mut missing_source_context = false;
                 while let Ok(input) = inbox.recv() {
                     let losses = dropped.load(Ordering::Relaxed);
                     let result = match input {
                         Input::Stop => break,
-                        Input::Snapshot(snapshot, now) => {
+                        Input::Snapshot(snapshot, now, preceding_losses) => {
+                            current
+                                .timings
+                                .queue_wait
+                                .observe(Instant::now().saturating_duration_since(now));
+                            let processing = Instant::now();
                             if let Some(mut frame) = adapter::normalize(&snapshot, start, now) {
-                                frame.discontinuity = losses != seen_dropped;
-                                seen_dropped = losses;
-                                match engine.ingest(&frame) {
-                                    Ok(()) => recorder
-                                        .as_mut()
-                                        .map_or(Ok(()), |writer| writer.frame(&frame)),
-                                    Err(_) => Ok(()),
+                                frame.discontinuity = preceding_losses != seen_dropped;
+                                frame.missing_source_context = missing_source_context;
+                                missing_source_context = false;
+                                seen_dropped = preceding_losses;
+                                let ingested = engine.ingest(&frame);
+                                current.timings.analysis.observe(processing.elapsed());
+                                match ingested {
+                                    Ok(()) => recorder.as_mut().map_or(Ok(()), |writer| {
+                                        let writing = Instant::now();
+                                        let result = writer.frame(&frame);
+                                        current.timings.recorder.observe(writing.elapsed());
+                                        result
+                                    }),
+                                    Err(error) => {
+                                        current.analysis_error = Some(error.into());
+                                        if recorder.is_some() {
+                                            Err(io::Error::other(format!(
+                                                "unrecordable normalized input: {error}"
+                                            )))
+                                        } else {
+                                            Ok(())
+                                        }
+                                    }
                                 }
                             } else {
-                                engine.interrupt("missing_source_context");
+                                missing_source_context = true;
+                                current.timings.analysis.observe(processing.elapsed());
                                 Ok(())
                             }
                         }
                         Input::Datagram(bytes, now) => recorder.as_mut().map_or(Ok(()), |writer| {
-                            writer.datagram(
+                            current
+                                .timings
+                                .queue_wait
+                                .observe(Instant::now().saturating_duration_since(now));
+                            let writing = Instant::now();
+                            let result = writer.datagram(
                                 now.saturating_duration_since(start)
                                     .as_micros()
                                     .min(u128::from(u64::MAX))
                                     as u64,
                                 &bytes,
-                            )
+                            );
+                            current.timings.recorder.observe(writing.elapsed());
+                            result
                         }),
                     };
                     if let Err(error) = result {
@@ -158,6 +232,8 @@ impl Worker {
                         recording.store(false, Ordering::Relaxed);
                         if let Some(writer) = recorder.take() {
                             let recorded = writer.stats.clone();
+                            current.recorded_frames = recorded.frames;
+                            current.recorded_datagrams = recorded.datagrams;
                             capture = Some(
                                 writer
                                     .finish(losses, current.recording_error.clone())
@@ -189,8 +265,17 @@ impl Worker {
                     capture,
                     dropped_inputs: losses,
                     recording_error: current.recording_error,
+                    analysis_error: current.analysis_error,
+                    timings: current.timings,
                 })
             })?;
+        if let Err(error) = initialized
+            .recv()
+            .map_err(|_| io::Error::other("RIE initialization failed"))?
+        {
+            let _ = thread.join();
+            return Err(error);
+        }
         Ok(Self {
             feed: Some(feed),
             status,
@@ -246,7 +331,9 @@ mod tests {
         feed.snapshot(Snapshot::default(), Instant::now());
         feed.snapshot(Snapshot::default(), Instant::now());
         assert_eq!(dropped.load(Ordering::Relaxed), 1);
-        assert!(inbox.try_recv().is_ok());
+        assert!(matches!(inbox.try_recv(), Ok(Input::Snapshot(_, _, 0))));
         assert!(inbox.try_recv().is_err());
+        feed.snapshot(Snapshot::default(), Instant::now());
+        assert!(matches!(inbox.try_recv(), Ok(Input::Snapshot(_, _, 1))));
     }
 }

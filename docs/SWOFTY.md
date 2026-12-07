@@ -62,7 +62,8 @@ Damage 10 Hz (D), History a rotazione (H). Live aggiorna sul flow tick, senza Hz
 | Energia ERS / J | V F | V F | C | C | C ERS_STORE | Halo; UDP |
 | Capacità ERS / J | File gioco | File gioco | — | — | C ERS_STORE | Halo: capacità reale Live, poi file solo UDP |
 | Modalità ERS | V F | V F | — | — | C ERS_MODE | Halo; UDP |
-| Recupero, deploy e limiti giro / J | V F, limite assente | V F | — | — | C ERS_LAP | f1 tv; UDP; nessuna percentuale senza limite |
+| Recupero, deploy e limite recupero giro / J | V F, limite assente | V F | — | — | C ERS_LAP | f1 tv; UDP; nessuna percentuale senza limite |
+| Limite deploy giro / J | File gioco | File gioco | — | — | — | f1 tv: file di handling con contesto UDP verificato |
 | Potenza ERS / W | — | — | — | — | C ERS_POWER | Non usata dagli HUD |
 | Fuel kg e margine giri | V F | V F | — | V25; 26 non verificato | — | Halo Fuel richiede UDP diretto |
 | Temperatura superficie / °C | V F | V F | — | V25; 26 non verificato | — | Tyres; UDP diretto |
@@ -154,6 +155,11 @@ Temperature mancanti diventano `None`; energia/fuel mancanti usano NaN soltanto
 come sentinella interna del modello precedente e vengono filtrati prima del
 rendering. Mescola 255 indica assente, modalità ERS 255 indica sconosciuta.
 Nessun HUD stampa NaN, una temperatura zero inventata o una modalità presunta.
+`ers_max_deploy` del gruppo Live ERS_POWER è una potenza in watt: non fornisce
+il limite energetico del giro. In modalità mista si conserva il limite in joule
+letto dai file di handling; con il solo bridge Live la barra deploy resta
+indisponibile. I contatori ERS_LAP ricevuti continuano a essere aggiornati,
+compreso il loro reset al traguardo, senza dedurre il limite da potenza o batteria.
 Il numero curva Live viene accettato soltanto da una tabella ufficiale, non learned.
 
 Il mapping ausiliario v1 è little endian Windows x64, 17888 byte: version/size

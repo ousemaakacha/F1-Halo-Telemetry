@@ -1,5 +1,21 @@
 # Architettura e scelte native
 
+## Audit e validazione del nucleo RIE
+
+Il produttore associa a ciascuno snapshot il conteggio delle perdite precedenti
+all'accodamento; la discontinuità viene applicata nel corretto ordine. Il worker
+conserva nel successivo frame normalizzato l'eventuale interruzione per contesto
+assente e segnala frame non registrabili con cattura incompleta. Anche creazione,
+header e flush iniziale del recorder sono sul worker RIE; soltanto l'avvio usa
+un handshake per propagare errori. Nessun nuovo recorder I/O nel loop UI/UDP.
+
+`intelligence::validation` è un consumatore offline dello stesso motore:
+annotazioni legate alla cattura, timeline CSV, valutazione dei motivi esistenti,
+profili espliciti e confronto revisioni. Le osservazioni manuali di errori di
+guida restano separate dalle decisioni deterministiche. La diagnostica Win32
+esistente legge conteggi e timing, senza generare accuracy/confidenza artificiale.
+[Report](RIE_AUDIT.md), [procedura](RIE_VALIDATION.md), [esiti](PROJECT_STATUS.md).
+
 ## Motore multi-sorgente
 
 Il worker in `udp` ora coordina ricezione EA e lettori Swofty in sola lettura.

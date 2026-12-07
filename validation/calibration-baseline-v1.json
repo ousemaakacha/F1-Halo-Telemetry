@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "experimental-baseline",
+  "revision": 1,
+  "rationale": "Existing deterministic defaults; no empirical calibration or accuracy claim.",
+  "calibration_session_groups": [],
+  "calibration_session_uids": [],
+  "scope": {
+    "format": null,
+    "game_year": null,
+    "track_id": null,
+    "mod_track": null,
+    "session_type": null,
+    "formula": null,
+    "team_id": null,
+    "compound": null
+  },
+  "config": {
+    "sample_step_m": 5.0,
+    "microsector_m": 100.0,
+    "max_gap_m": 50.0,
+    "max_gap_us": 250000,
+    "boundary_m": 25.0,
+    "min_track_laps": 3,
+    "curve_radius_m": 300.0,
+    "min_curve_length_m": 20.0,
+    "max_laps": 32,
+    "max_samples": 16384,
+    "max_sessions": 8,
+    "max_alignment_us": 50000
+  }
+}

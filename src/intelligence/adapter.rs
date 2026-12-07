@@ -169,5 +169,6 @@ pub fn normalize(snapshot: &Snapshot, start: Instant, now: Instant) -> Option<Fr
         inputs,
         position_m,
         discontinuity: false,
+        missing_source_context: false,
     })
 }
