@@ -12,6 +12,7 @@ della memoria di F1 25.
 - Per provare gli HUD senza F1 25, seleziona **Demo (simulated data)** e premi
   **Apply and save**.
 - Per usare telemetria reale, configura UDP oppure l'addon Swofty descritto sotto.
+- Per condividere la telemetria con altre app, usare il [gateway UDP locale](docs/GATEWAY.md): `Avvia-gateway.cmd`.
 - Per compilare dai sorgenti, installa Rust e segui [Compilazione Windows](#compilazione-windows).
 
 Il sorgente include app, esempi, test, script e documentazione. Impostazioni
@@ -512,7 +513,7 @@ in questa sessione:
 
 ```powershell
 cargo build --locked --release
-cargo test --locked
+cargo test --locked --features test-sources -- --test-threads=1
 cargo clippy --locked --all-targets -- -D warnings
 ```
 

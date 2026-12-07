@@ -7,6 +7,9 @@ rust-version = "1.85"
 description = "Native Windows DirectX HUD for F1 25, Swofty mods and 2026 Season Pack"
 license = "MIT"
 
+[features]
+test-sources = []
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
@@ -43,6 +46,10 @@ harness = false
 
 [[bench]]
 name = "sources"
+harness = false
+
+[[bench]]
+name = "gateway"
 harness = false
 
 [[bench]]

@@ -1,5 +1,87 @@
 # Stato Race Performance Intelligence
 
+## Gateway UDP locale — 7 dicembre 2026
+
+Aggiunto `f1-telemetry-gateway`, processo autonomo che distribuisce datagrammi
+opachi a più programmi sullo stesso PC. `gateway.json` usa ingresso
+`127.0.0.1:20777`, Halo su `20778` e una seconda integrazione su `20779`.
+Avvio con `Avvia-gateway.cmd`; configurazione e limiti in [GATEWAY.md](GATEWAY.md).
+Il gateway conserva tutti i byte, anche ID sconosciuti ed estensioni Swofty.
+Socket separati e invii non bloccanti isolano gli errori delle uscite.
+Non interpreta o registra telemetria, non cambia la fusione, il RIE o il renderer.
+Nessuna nuova dipendenza.
+
+### Formattazione
+
+`cargo +stable-x86_64-pc-windows-gnu fmt -- --check`: passato.
+
+### Cargo check
+
+`cargo +stable-x86_64-pc-windows-gnu check --locked --all-targets`: passato.
+
+### Clippy
+
+`cargo +stable-x86_64-pc-windows-gnu clippy --locked --all-targets --all-features -- -D warnings`:
+passato, inclusa la configurazione riservata ai test.
+
+### Test
+
+`cargo +stable-x86_64-pc-windows-gnu test --locked --features test-sources -- --test-threads=1`:
+**266 passati, zero falliti/ignorati**. Sette nuovi test coprono validazione,
+errore forzato su una sola uscita, copie byte per byte a due consumer, payload
+vuoto/opaco/EA/ID 200 e massimo IPv4 di 65.507 byte, consumer assente e riaperto,
+porta occupata, rilascio dei socket e avvio del binario con configurazione esterna.
+Usate porte effimere loopback; nessun avvio del gateway sulla porta del gioco.
+
+Il primo passaggio senza isolamento è fallito nel test TT UDP: il receiver
+leggeva il feed Swofty reale attivo prima ancora di ricevere i pacchetti di test.
+La feature `test-sources` estende l'isolamento dei mapping anche ai test di
+integrazione e al feed ufficiale. La suite completa passa con F1_25 aperto.
+`scripts/Build.ps1 -Test` abilita la feature soltanto per i test; la build Release
+continua a usare i nomi pubblici reali. Nessun processo del gioco interrotto.
+
+### Build Release
+
+Build GNU/LLVM dei tre binari passata con `--locked --release --bins`,
+Rust 1.99.1 e i flag di Build.ps1. Target isolato `.cache/gateway/target`.
+Installato soltanto il nuovo `target/release/f1-telemetry-gateway.exe`,
+620.544 byte, SHA256 identico alla build isolata:
+`206165E3F8070C831BB21EC786D5318D1BA7D55B0A8D7AEACFC03BF6DE338022`.
+L'avvio con `--help` passa. Hash dei preesistenti EXE Halo e RIE invariati;
+verifica e percorsi in `.cache/gateway/install.json`.
+Configurazione JSON e sintassi PowerShell Build/Package verificate.
+Lo script Package include ora gateway, configurazione e launcher;
+i precedenti archivi dist non sono stati rigenerati.
+
+### Benchmark sintetico
+
+`cargo +stable-x86_64-pc-windows-gnu bench --locked --bench gateway`: passato.
+Due consumer, 5.000 datagrammi per dimensione; byte verificati a entrambe
+le uscite a ogni iterazione. La misura include invio, relay, ricezione e confronto,
+non soltanto il lavoro del proxy.
+
+| Payload (byte) | Media (µs) | p95 (µs) | p99 (µs) | Errori uscite |
+|---:|---:|---:|---:|---:|
+| 64 | 22,531 | 31,900 | 109,600 | 0 |
+| 1.448 | 23,790 | 39,600 | 111,700 | 0 |
+| 4.096 | 23,093 | 36,500 | 96,100 | 0 |
+
+Totale 15.000 ingressi e 30.000 copie verificate. Senza dati, dieci letture
+bloccanti hanno atteso 1.091,9 ms senza incrementare i contatori.
+F1_25 era aperto; carico del PC e desktop non isolati. Non sono misure di FPS,
+latenza ottica o validazione di una sessione reale attraverso il gateway.
+
+### Limiti e verifica reale
+
+Configurazione statica, solo loopback sul medesimo PC; ogni programma deve
+supportare il formato UDP originale e ascoltare sulla propria porta.
+UDP deve restare attivo nel gioco. I contatori di invio indicano accettazione
+dal sistema operativo, non conferma di consegna o stato della connessione.
+Resta da provare una sessione reale con Halo e l'altra integrazione scelta.
+Non sono state cambiate impostazioni del gioco o delle applicazioni dell'utente.
+
+Log: `.cache/gateway/{fmt,check,clippy,tests,tests-unisolated,release,bench-gateway}.log`.
+
 ## Correzione giri in prove libere con Swofty — 6 dicembre 2026
 
 La cattura reale `sessione-20261206-230605-591.f1rie` conferma prove libere

@@ -8,12 +8,15 @@ use crate::telemetry::{
 };
 use std::time::Instant;
 
+#[cfg(not(any(test, feature = "test-sources")))]
 pub const OFFICIAL_NAME: &str = "Local\\SwoftyTelemetry";
+#[cfg(any(test, feature = "test-sources"))]
+pub const OFFICIAL_NAME: &str = "Local\\F1HaloSwoftyOfficialUnitTest";
 pub const OFFICIAL_SIZE: usize = 6920;
-#[cfg(not(test))]
+#[cfg(not(any(test, feature = "test-sources")))]
 pub const BRIDGE_NAME: &str = "Local\\F1HaloSwoftyLive";
 // Mapping tests must never publish synthetic data into a running application's real feed.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-sources"))]
 pub const BRIDGE_NAME: &str = "Local\\F1HaloSwoftyLiveUnitTest";
 pub const BRIDGE_SIZE: usize = 17888;
 pub const LIVE_CARS: usize = 32;

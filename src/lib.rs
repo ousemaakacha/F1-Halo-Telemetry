@@ -9,6 +9,7 @@ pub mod app;
 mod branding;
 pub mod diagnostics;
 pub mod game_data;
+pub mod gateway;
 #[cfg(windows)]
 pub mod graphics;
 #[cfg(windows)]

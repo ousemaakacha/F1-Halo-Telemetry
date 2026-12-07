@@ -1,5 +1,15 @@
 # Architettura e scelte native
 
+## Gateway UDP locale
+
+`f1-telemetry-gateway` è un processo autonomo: riceve datagrammi locali su una
+porta e inoltra copie byte per byte alle destinazioni di `gateway.json`.
+Non dipende dallo stato Halo/RIE e non interpreta i pacchetti. Gli invii non
+bloccanti hanno socket separati, così gli errori di una destinazione non
+interrompono le altre né il socket di ingresso. Le app mantengono parsing,
+sessioni, scadenze e registrazione. Nessun nuovo lavoro su thread UI/UDP/RIE.
+[Configurazione e limiti](GATEWAY.md).
+
 ## Audit e validazione del nucleo RIE
 
 Il produttore associa a ciascuno snapshot il conteggio delle perdite precedenti

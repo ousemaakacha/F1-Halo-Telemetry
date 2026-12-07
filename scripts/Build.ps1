@@ -63,7 +63,7 @@ try {
         & cargo "+$toolchain" fmt -- --check
         if ($LASTEXITCODE -ne 0) { throw 'Formattazione Rust non valida.' }
         # Win32/GDI tests share process and desktop state; run every case without overlap.
-        & cargo "+$toolchain" test --locked -- --test-threads=1
+        & cargo "+$toolchain" test --locked --features test-sources -- --test-threads=1
         if ($LASTEXITCODE -ne 0) { throw 'Test falliti.' }
         & cargo "+$toolchain" clippy --locked --all-targets -- -D warnings
         if ($LASTEXITCODE -ne 0) { throw 'Clippy fallito.' }
@@ -77,6 +77,8 @@ try {
     if ($Bench) {
         & cargo "+$toolchain" bench --locked --bench parser
         if ($LASTEXITCODE -ne 0) { throw 'Benchmark parser fallito.' }
+        & cargo "+$toolchain" bench --locked --bench gateway
+        if ($LASTEXITCODE -ne 0) { throw 'Benchmark gateway fallito.' }
     }
     Write-Output (Join-Path $workspace 'target\release\f1-halo-telemetry.exe')
 } finally {

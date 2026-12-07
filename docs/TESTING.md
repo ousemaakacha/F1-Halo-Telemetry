@@ -1,5 +1,24 @@
 # Verifica RIE
 
+## Isolamento dei test dal gioco
+
+La suite completa usa `cargo test --locked --features test-sources -- --test-threads=1`.
+La feature sostituisce entrambi i nomi Shared Memory Swofty con nomi riservati
+ai test, anche nella libreria compilata per i test di integrazione. Questi non
+leggono una sessione reale aperta. `scripts/Build.ps1 -Test` abilita la feature
+soltanto per la suite; la successiva build Release usa i nomi Swofty reali.
+La feature non va abilitata per usare l'app con il gioco.
+
+## Gateway UDP
+
+I test del gateway usano esclusivamente porte loopback effimere e un processo
+CLI con durata limitata. Verificano forwarding completo su due porte, payload
+opachi/EA/Swofty, datagrammi vuoti e grandi, uscita assente/riaperta, isolamento
+degli errori, porta occupata, rilascio e validazione della configurazione.
+Il benchmark `gateway` verifica i byte a entrambi i destinatari per tre dimensioni
+di payload e misura separatamente l'attesa senza dati. Nessuna prova sintetica
+viene presentata come validazione live del gioco. [Esiti](PROJECT_STATUS.md).
+
 ## Prove libere con Swofty
 
 Tre regressioni aggiunte: frazione di metro oltre la lunghezza EA nominale
@@ -87,6 +106,6 @@ I test sintetici devono coprire confronto spaziale con campionamenti diversi, de
 
 Il formato richiede round trip, versioni sconosciute, record sovradimensionati, dati non finiti, cattura troncata, limite di spazio e rifiuto della sovrascrittura. Il replay deve produrre lo stesso report degli stessi frame live.
 
-Eseguire `cargo fmt -- --check`, `cargo check --locked --all-targets`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`, `cargo build --locked --release --bins` e il benchmark RIE. Su Windows usare ambiente e toolchain indicati in `scripts/Build.ps1`. Non esiste un frontend web da compilare: pannello e HUD vengono compilati e testati con Rust.
+Eseguire `cargo fmt -- --check`, `cargo check --locked --all-targets`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked --features test-sources -- --test-threads=1`, `cargo build --locked --release --bins` e il benchmark RIE. Su Windows usare ambiente e toolchain indicati in `scripts/Build.ps1`. Non esiste un frontend web da compilare: pannello e HUD vengono compilati e testati con Rust.
 
 Registrare i risultati effettivi in [PROJECT_STATUS.md](PROJECT_STATUS.md). Benchmark CPU sintetici non misurano gli FPS del gioco, la latenza ottica o precision/recall delle diagnosi. Prima di attivare coaching, raccogliere sessioni reali e confrontare gli eventi con annotazioni umane.
