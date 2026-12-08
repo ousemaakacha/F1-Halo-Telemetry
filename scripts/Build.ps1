@@ -62,10 +62,12 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Componenti di controllo Rust non disponibili.' }
         & cargo "+$toolchain" fmt -- --check
         if ($LASTEXITCODE -ne 0) { throw 'Formattazione Rust non valida.' }
+        & cargo "+$toolchain" check --locked --all-targets
+        if ($LASTEXITCODE -ne 0) { throw 'Cargo check fallito.' }
         # Win32/GDI tests share process and desktop state; run every case without overlap.
         & cargo "+$toolchain" test --locked --features test-sources -- --test-threads=1
         if ($LASTEXITCODE -ne 0) { throw 'Test falliti.' }
-        & cargo "+$toolchain" clippy --locked --all-targets -- -D warnings
+        & cargo "+$toolchain" clippy --locked --all-targets --all-features -- -D warnings
         if ($LASTEXITCODE -ne 0) { throw 'Clippy fallito.' }
     }
     & cargo "+$toolchain" build --locked --release
@@ -75,10 +77,10 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Build strumenti di test fallita.' }
     }
     if ($Bench) {
-        & cargo "+$toolchain" bench --locked --bench parser
-        if ($LASTEXITCODE -ne 0) { throw 'Benchmark parser fallito.' }
-        & cargo "+$toolchain" bench --locked --bench gateway
-        if ($LASTEXITCODE -ne 0) { throw 'Benchmark gateway fallito.' }
+        foreach ($benchmark in @('intelligence', 'intelligence_allocations', 'recording', 'sources', 'parser', 'gateway')) {
+            & cargo "+$toolchain" bench --locked --bench $benchmark
+            if ($LASTEXITCODE -ne 0) { throw "Benchmark $benchmark fallito." }
+        }
     }
     Write-Output (Join-Path $workspace 'target\release\f1-halo-telemetry.exe')
 } finally {

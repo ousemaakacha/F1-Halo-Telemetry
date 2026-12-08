@@ -51,6 +51,7 @@ impl ResponsiveLayout {
                 Page::Connection => 86,
                 Page::Diagnostics => 32,
                 Page::Shortcuts => 0,
+                Page::Recorder => 0,
             }
         } else {
             0
@@ -478,6 +479,7 @@ impl ResponsiveLayout {
                 }
                 self.main(bounds)
             }
+            Page::Recorder => self.main(bounds),
             Page::Diagnostics => {
                 if x == 244 && y == 196 {
                     return (self.main_x, y + self.body_shift, self.main_width, 170);
@@ -577,8 +579,13 @@ mod tests {
                 .map(|i| (244 + i % 2 * 320, 196 + i / 2 * 146, 300, 126))
                 .collect(),
             Page::Connection => vec![(244, 196, 620, 154), (244, 370, 620, 240)],
-            Page::Shortcuts => vec![(244, 196, 620, 166), (244, 382, 620, 166)],
+            Page::Shortcuts => vec![
+                (244, 196, 620, 166),
+                (244, 382, 620, 166),
+                (244, 568, 620, 74),
+            ],
             Page::Diagnostics => vec![(244, 196, 620, 138), (244, 354, 620, 286)],
+            Page::Recorder => vec![(244, 196, 620, 220), (244, 420, 620, 230)],
         }
     }
 

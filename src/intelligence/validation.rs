@@ -39,6 +39,9 @@ pub const REASONS: &[&str] = &[
     "progress_reversed",
     "lap_counter_jump",
     "sample_limit",
+    "history_invalidated",
+    "history_time_conflict",
+    "comparison_conditions_changed",
 ];
 
 fn invalid(message: impl Into<String>) -> io::Error {
@@ -76,23 +79,37 @@ fn hash(previous: u64, bytes: &[u8]) -> u64 {
 }
 
 pub fn fingerprint(path: &Path) -> io::Result<Fingerprint> {
-    let mut file = File::open(path)?;
-    if file.metadata()?.len() > 1024 * 1024 * 1024 {
-        return Err(invalid("capture exceeds 1 GiB"));
-    }
+    let files = super::segmented::capture_files(path)?;
     let mut buffer = [0; 65536];
     let mut bytes = 0;
     let mut value = 0xcbf29ce484222325;
-    loop {
-        let count = file.read(&mut buffer)?;
-        if count == 0 {
-            break;
+    for path in &files {
+        if files.len() > 1 {
+            let name = path.file_name().unwrap().to_string_lossy();
+            value = hash(value, &(name.len() as u64).to_le_bytes());
+            value = hash(value, name.as_bytes());
         }
-        bytes += count as u64;
-        if bytes > 1024 * 1024 * 1024 {
-            return Err(invalid("capture grew beyond 1 GiB"));
+        if !path.exists() && files.len() > 1 {
+            value = hash(value, b"missing segment");
+            continue;
         }
-        value = hash(value, &buffer[..count]);
+        let mut file = File::open(path)?;
+        if file.metadata()?.len() > 1024 * 1024 * 1024 {
+            return Err(invalid("segment exceeds 1 GiB"));
+        }
+        let mut segment_bytes = 0;
+        loop {
+            let count = file.read(&mut buffer)?;
+            if count == 0 {
+                break;
+            }
+            bytes += count as u64;
+            segment_bytes += count as u64;
+            if segment_bytes > 1024 * 1024 * 1024 {
+                return Err(invalid("capture grew beyond 1 GiB"));
+            }
+            value = hash(value, &buffer[..count]);
+        }
     }
     Ok(Fingerprint {
         bytes,
@@ -198,6 +215,7 @@ pub struct OfflineReport {
     pub capture_complete: bool,
     pub recovery: Recovery,
     pub calibration: Calibration,
+    pub session_manifest: Option<super::segmented::SessionManifest>,
 }
 
 pub fn analyze(path: &Path, calibration: Calibration) -> io::Result<OfflineReport> {
@@ -216,6 +234,7 @@ pub fn analyze(path: &Path, calibration: Calibration) -> io::Result<OfflineRepor
         analysis: engine.report(),
         capture_header: replay.header.clone(),
         capture_complete: replay.complete(),
+        session_manifest: replay.session_manifest().cloned(),
         recovery: replay.recovery,
         calibration,
     })
@@ -235,14 +254,14 @@ pub fn timeline(path: &Path, output: &Path) -> io::Result<(u64, bool)> {
     );
     writeln!(
         writer,
-        "captured_us,source,source_epoch,session_uid,generation,timeline,car,lap_number,distance_m,elapsed_ms,driving,caution,lap_frame,lap_age_us,input_frame,input_age_us,position_frame,position_age_us,discontinuity,missing_source_context"
+        "captured_us,source,source_epoch,session_uid,generation,timeline,car,lap_number,distance_m,elapsed_ms,driving,caution,lap_frame,lap_age_us,input_frame,input_age_us,position_frame,position_age_us,discontinuity,missing_source_context,input_source,position_source,speed_mps,throttle,brake,gear,rpm,steering,steering_source,steering_frame,steering_age_us,lap_game_time_s,input_game_time_s,position_game_time_s,fuel_kg,actual_compound,tyre_age_laps,weather,track_temperature_c,history_frame,history_age_us"
     )?;
     let mut rows = 0;
     while let Some(frame) = replay.next_frame()? {
         let id = &frame.context.identity;
         writeln!(
             writer,
-            "{},{:?},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
+            "{},{:?},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
             frame.captured_us,
             id.source,
             id.source_epoch,
@@ -262,7 +281,48 @@ pub fn timeline(path: &Path, output: &Path) -> io::Result<(u64, bool)> {
             cell(frame.position_m.map(|v| v.frame)),
             cell(frame.position_m.map(|v| v.age_us)),
             frame.discontinuity,
-            frame.missing_source_context
+            frame.missing_source_context,
+            cell(frame.inputs.map(|v| format!("{:?}", v.source))),
+            cell(frame.position_m.map(|v| format!("{:?}", v.source))),
+            cell(frame.inputs.map(|v| v.value.speed_mps)),
+            cell(frame.inputs.map(|v| v.value.throttle)),
+            cell(frame.inputs.map(|v| v.value.brake)),
+            cell(frame.inputs.map(|v| v.value.gear)),
+            cell(frame.inputs.map(|v| v.value.rpm)),
+            cell(frame.extra.steering.map(|v| v.value)),
+            cell(frame.extra.steering.map(|v| format!("{:?}", v.source))),
+            cell(frame.extra.steering.map(|v| v.frame)),
+            cell(frame.extra.steering.map(|v| v.age_us)),
+            cell(
+                frame
+                    .lap
+                    .filter(|v| v.source == super::model::Source::Udp)
+                    .and(frame.extra.udp_packet_game_time_s[2])
+            ),
+            cell(
+                frame
+                    .inputs
+                    .filter(|v| v.source == super::model::Source::Udp)
+                    .and(frame.extra.udp_packet_game_time_s[6])
+            ),
+            cell(
+                frame
+                    .position_m
+                    .filter(|v| v.source == super::model::Source::Udp)
+                    .and(frame.extra.udp_packet_game_time_s[0])
+            ),
+            cell(frame.extra.resources.and_then(|v| v.value.fuel_kg)),
+            cell(frame.extra.tyre_state.and_then(|v| v.value.actual_compound)),
+            cell(frame.extra.tyre_state.and_then(|v| v.value.age_laps)),
+            cell(frame.extra.conditions.and_then(|v| v.value.weather)),
+            cell(
+                frame
+                    .extra
+                    .conditions
+                    .and_then(|v| v.value.track_temperature_c)
+            ),
+            cell(frame.extra.history.as_ref().map(|v| v.frame)),
+            cell(frame.extra.history.as_ref().map(|v| v.age_us))
         )?;
         rows += 1;
     }
@@ -564,9 +624,17 @@ pub fn evaluate(
         }
         let mut event_seen = BTreeSet::new();
         for event in &label.events {
+            let event_end_us = if matches!(
+                event.reason.as_str(),
+                "history_invalidated" | "history_time_conflict"
+            ) {
+                report.analysis.sessions[label.session_index].observed_end_us
+            } else {
+                label.end_us
+            };
             if !reasons.contains(&event.reason)
                 || !event_seen.insert(&event.reason)
-                || !(label.start_us..=label.end_us).contains(&event.onset_us)
+                || !(label.start_us..=event_end_us).contains(&event.onset_us)
                 || event.evidence.trim().is_empty()
                 || event.distance_m.is_some_and(|v| {
                     !v.is_finite()

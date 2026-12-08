@@ -59,7 +59,7 @@ impl<T: Copy> Timed<T> {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, serde::Serialize)]
 pub struct NetworkCounters {
     pub received: u64,
     pub accepted: u64,
@@ -93,15 +93,25 @@ pub struct Snapshot {
     pub live_context: Option<Timed<super::sources::LiveContext>>,
     /// UDP temperatures retain their own age when Live replaces the basic inputs.
     pub udp_temperatures: Option<Timed<CarTelemetry>>,
+    /// Full UDP groups survive HUD fusion with their original receive clocks.
+    pub udp_status: Option<Timed<CarStatus>>,
+    pub setup: Option<Timed<super::protocol::CarSetup>>,
+    pub motion_ex: Option<Timed<super::protocol::MotionEx>>,
+    pub history_records: Option<Timed<super::protocol::HistoryRecords>>,
+    pub live_position_m: Option<Timed<[f32; 3]>>,
+    pub live_dynamics: Option<Timed<super::protocol::MotionDynamics>>,
     /// True only after an accepted datagram from this machine.
     pub udp_local: bool,
     pub motion: Option<Timed<Motion>>,
     pub radar_active: Option<Timed<[bool; CAR_COUNT]>>,
     pub source_epoch: u64,
     pub session_generation: u64,
+    /// Latched only by an accepted EA SEND; staleness and pauses are not session ends.
+    pub session_ended: bool,
     pub ers_capacity: Option<ErsCapacity>,
     pub ers_deploy_limit_joules: Option<f32>,
     pub header: Option<Header>,
+    pub packet_game_time_s: [Option<f32>; PACKET_SLOTS],
     pub telemetry: Option<Timed<CarTelemetry>>,
     pub status: Option<Timed<CarStatus>>,
     pub damage: Option<Timed<Damage>>,
@@ -553,7 +563,15 @@ impl TelemetryState {
     }
 
     fn clear_values(&mut self) {
+        self.snapshot.session_ended = false;
         self.snapshot.udp_local = false;
+        self.snapshot.udp_status = None;
+        self.snapshot.udp_temperatures = None;
+        self.snapshot.setup = None;
+        self.snapshot.motion_ex = None;
+        self.snapshot.history_records = None;
+        self.snapshot.live_position_m = None;
+        self.snapshot.live_dynamics = None;
         self.snapshot.motion = None;
         self.snapshot.radar_active = None;
         self.time_trial_tracker.reset();
@@ -583,6 +601,7 @@ impl TelemetryState {
         self.snapshot.driver_names = None;
         self.snapshot.race_position = None;
         self.sequence = [None; PACKET_SLOTS];
+        self.snapshot.packet_game_time_s = [None; PACKET_SLOTS];
     }
 
     pub fn apply(&mut self, packet: Packet, now: Instant) -> bool {
@@ -698,6 +717,7 @@ impl TelemetryState {
             }
         }
         self.sequence[id] = Some(h.overall_frame);
+        self.snapshot.packet_game_time_s[id] = Some(h.session_time);
         if self
             .high
             .is_none_or(|v| serial_newer(h.overall_frame, v.overall_frame))
@@ -726,6 +746,10 @@ impl TelemetryState {
                 self.snapshot.motion = timed!(v)
             }
             Packet::Telemetry(_, v) if !self.ended => self.snapshot.telemetry = timed!(v),
+            Packet::Setup(_, v) if !self.ended => self.snapshot.setup = timed!(v),
+            Packet::MotionEx(_, v) if !self.ended && alert_lag <= FAST_TTL.as_secs_f32() => {
+                self.snapshot.motion_ex = timed!(v)
+            }
             Packet::Status(_, v) => {
                 self.snapshot.status = timed!(v);
                 if alert_lag <= FAST_TTL.as_secs_f32() {
@@ -753,6 +777,7 @@ impl TelemetryState {
                     self.time_trial_tracker.reset();
                     self.snapshot.time_trial = None;
                     self.snapshot.lap_history = None;
+                    self.snapshot.history_records = None;
                     self.snapshot.race_penalties = RaceControl::default();
                 }
                 self.snapshot.session = timed!(session);
@@ -854,6 +879,11 @@ impl TelemetryState {
                 self.time_trial_tracker.history(history);
                 self.snapshot.lap_history = timed!(history)
             }
+            Packet::HistoryRecords(_, history, records) if !self.ended => {
+                self.time_trial_tracker.history(history);
+                self.snapshot.lap_history = timed!(history);
+                self.snapshot.history_records = timed!(records);
+            }
             Packet::Participants(_, names) => {
                 self.snapshot.participants = Some(names.active_cars);
                 self.snapshot.driver_names = timed!(names);
@@ -863,6 +893,7 @@ impl TelemetryState {
                     self.time_trial_tracker.reset();
                     self.snapshot.time_trial = None;
                     self.snapshot.lap_history = None;
+                    self.snapshot.history_records = None;
                     self.snapshot.lap_distance_m = None;
                     self.snapshot.lap_clock = None;
                 }
@@ -874,6 +905,7 @@ impl TelemetryState {
             Packet::Event(_, code) => match &code {
                 b"SEND" => {
                     self.clear_values();
+                    self.snapshot.session_ended = true;
                     self.snapshot.session_generation =
                         self.snapshot.session_generation.wrapping_add(1);
                     self.sequence[id] = Some(h.overall_frame);

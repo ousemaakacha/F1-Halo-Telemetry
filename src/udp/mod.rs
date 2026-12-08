@@ -61,8 +61,17 @@ impl Receiver {
         wake: impl Fn() + Send + 'static,
     ) -> Result<Self, String> {
         let endpoint = settings.endpoint()?;
-        let intelligence =
-            Worker::start(Default::default(), recording_path).map_err(|e| e.to_string())?;
+        let intelligence = Worker::start_controlled(
+            Default::default(),
+            recording_path,
+            intelligence::recorder_control::Preferences {
+                mode: settings.recording_mode,
+                directory: settings.recording_directory.clone(),
+                options: settings.recording.clone(),
+            },
+            Some(serde_json::to_value(settings).map_err(|e| e.to_string())?),
+        )
+        .map_err(|e| e.to_string())?;
         let analysis = intelligence.feed();
         let shared = Arc::new(RwLock::new(Snapshot::default()));
         let copy = shared.clone();
@@ -488,6 +497,43 @@ impl Drop for Pacer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn disabled_and_stopped_recorders_keep_the_receiver_and_live_analysis_running() {
+        use crate::intelligence::recorder_control::{Mode, Preferences};
+        let probe = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let port = probe.local_addr().unwrap().port();
+        drop(probe);
+        let settings = Settings {
+            port,
+            recording_mode: Mode::Disabled,
+            ..Default::default()
+        };
+        let mut receiver = Receiver::start(&settings, true, || ()).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while receiver.intelligence.status().analysis.frames < 3 {
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(5));
+        }
+        let before = receiver.intelligence.status().analysis.frames;
+        let recorder = receiver.intelligence.recorder.as_ref().unwrap();
+        assert!(!recorder.status().recording);
+        recorder
+            .configure(Preferences {
+                mode: Mode::Manual,
+                directory: settings.recording_directory.clone(),
+                options: settings.recording.clone(),
+            })
+            .unwrap();
+        while receiver.intelligence.status().analysis.frames < before + 3 {
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(5));
+        }
+        let report = receiver.finish().unwrap();
+        assert!(report.analysis.diagnostics.frames > before);
+        assert!(report.capture.is_none());
+        assert_eq!(report.recording_error, None);
+    }
+
     #[test]
     fn a_previous_source_cannot_publish_after_a_synchronous_reset() {
         let analysis = Worker::start(Default::default(), None).unwrap();

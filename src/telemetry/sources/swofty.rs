@@ -130,6 +130,9 @@ pub fn parse_live(b: &[u8]) -> Result<LiveFrame, FeedError> {
                 return Err(FeedError::Invalid);
             }
         }
+        if u32_at(car, 208) != 0 && u32_at(car, 224) != i as u32 {
+            return Err(FeedError::Invalid);
+        }
     }
     Ok(LiveFrame {
         bytes: b.try_into().unwrap(),
@@ -266,6 +269,8 @@ impl LiveFrame {
                         .filter(|v| (-1..=8).contains(v))?,
                     throttle: number(car, 44, 0.0, 1.0)?,
                     brake: number(car, 48, 0.0, 1.0)?,
+                    speed_mps: number(car, 28, 0.0, 200.0),
+                    steering: has(5).then(|| number(car, 56, -1.0, 1.0)).flatten(),
                     ..CarTelemetry::default()
                 })
             })
@@ -280,6 +285,61 @@ impl LiveFrame {
             }
             out.telemetry = Some(timed(basic));
         }
+        if has(23) {
+            let position = std::array::from_fn(|i| f32_at(car, 68 + i * 4));
+            if position.iter().all(|v| v.is_finite() && v.abs() <= 1e6) {
+                out.live_position_m = Some(Timed {
+                    value: position,
+                    received: now,
+                    overall_frame: self.frame() as u32,
+                });
+            }
+            let velocity = std::array::from_fn(|i| f32_at(car, 80 + i * 4));
+            if velocity.iter().all(|v| v.is_finite() && v.abs() < 1e4) {
+                out.live_dynamics = Some(Timed {
+                    value: crate::telemetry::protocol::MotionDynamics {
+                        velocity_mps: velocity,
+                        ..Default::default()
+                    },
+                    received: now,
+                    overall_frame: self.frame() as u32,
+                });
+            }
+        }
+        let detail = &car[208..368];
+        let detail_has =
+            |bit: u32| u32_at(detail, 0) != 0 && u64_at(detail, 8) & (1u64 << bit) != 0 && has(bit);
+        if detail_has(30) && has(11) && (has(14) || has(26)) && detail[23] & !3 == 0 {
+            if let (Some(number), Some(distance_m)) = (
+                i32_at(car, 132)
+                    .checked_add(1)
+                    .and_then(|v| u8::try_from(v).ok())
+                    .filter(|v| *v > 0),
+                number(car, 136, -10000.0, 100000.0),
+            ) {
+                out.lap_clock = Some(Timed {
+                    value: crate::telemetry::state::LapClock {
+                        timing: crate::telemetry::LapTiming {
+                            current_ms: u32_at(detail, 44),
+                            last_ms: u32_at(detail, 56),
+                            distance_m,
+                            invalid: detail[23] & 1 == 0,
+                            ..Default::default()
+                        },
+                        number,
+                        pit_status: if has(26) {
+                            car[172]
+                        } else if has(14) {
+                            u8::from(car[149] >= 2)
+                        } else {
+                            0
+                        },
+                    },
+                    received: now,
+                    overall_frame: self.frame() as u32,
+                });
+            }
+        }
         let mut status = CarStatus {
             visual_compounds: [u8::MAX; CAR_COUNT],
             fuel_remaining_laps: f32::NAN,
@@ -292,6 +352,12 @@ impl LiveFrame {
         };
         if has(3) {
             status.max_rpm = number(car, 36, 1.0, 40000.0).unwrap_or(0.0).round() as u16;
+        }
+        if has(15) {
+            status.actual_compound = Some(car[151]);
+        }
+        if detail_has(31) {
+            status.tyre_age_laps = Some(detail[21]);
         }
         if has(7) {
             status.ers_joules = number(car, 92, 0.0, 1e9).unwrap_or(f32::NAN);

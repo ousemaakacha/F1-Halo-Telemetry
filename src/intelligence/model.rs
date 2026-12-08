@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-pub const SCHEMA_VERSION: u32 = 1;
+pub const SCHEMA_VERSION: u32 = 2;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub enum Source {
@@ -111,6 +111,95 @@ pub struct Inputs {
     pub rpm: u16,
 }
 
+/// Additive v2 channels. A group exists only when its source exports the fields.
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
+pub struct Extensions {
+    pub steering: Option<Channel<f64>>,
+    pub dynamics: Option<Channel<Dynamics>>,
+    pub wheels: Option<Channel<Wheels>>,
+    pub tyres: Option<Channel<Tyres>>,
+    pub tyre_state: Option<Channel<Tyres>>,
+    pub tyre_wear_pct: Option<Channel<[f64; 4]>>,
+    pub resources: Option<Channel<Resources>>,
+    pub setup: Option<Channel<Setup>>,
+    pub conditions: Option<Channel<Conditions>>,
+    pub history: Option<Channel<Vec<HistoryLap>>>,
+    pub udp_packet_game_time_s: [Option<f64>; 18],
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq)]
+pub struct Dynamics {
+    pub velocity_world_mps: Option<[f64; 3]>,
+    /// X lateral, Y vertical, Z longitudinal, in g; unavailable if scaling is unproven.
+    pub acceleration_g: Option<[f64; 3]>,
+    pub acceleration_quantized_native: Option<[i16; 3]>,
+    /// Yaw, pitch, roll; radians. Not a derived heading from the driven line.
+    pub orientation_rad: Option<[f64; 3]>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq)]
+pub struct Wheels {
+    /// EA labels these as wheel speed without specifying units; never assume m/s or rad/s.
+    pub speed_native: [f64; 4],
+    pub slip_ratio: [f64; 4],
+    pub slip_angle_rad: [f64; 4],
+    pub angular_velocity_rad_s: [f64; 3],
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq)]
+pub struct Tyres {
+    pub surface_c: Option<[f64; 4]>,
+    pub inner_c: Option<[f64; 4]>,
+    pub pressure_psi: Option<[f64; 4]>,
+    pub actual_compound: Option<u8>,
+    pub visual_compound: Option<u8>,
+    pub age_laps: Option<u8>,
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq)]
+pub struct Resources {
+    pub fuel_kg: Option<f64>,
+    pub fuel_capacity_kg: Option<f64>,
+    pub ers_store_j: Option<f64>,
+    pub ers_deployed_lap_j: Option<f64>,
+    pub ers_harvested_lap_j: Option<f64>,
+    pub traction_control: Option<u8>,
+    pub abs: Option<bool>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq)]
+pub struct Setup {
+    pub wings: [u8; 2],
+    pub differential_pct: [u8; 2],
+    pub camber_deg: [f64; 2],
+    pub toe_deg: [f64; 2],
+    pub suspension: [u8; 2],
+    pub anti_roll_bars: [u8; 2],
+    pub ride_height: [u8; 2],
+    pub brake_pressure_pct: u8,
+    pub brake_bias_pct: u8,
+    pub engine_braking_pct: u8,
+    pub tyre_pressure_psi: [f64; 4],
+    pub ballast: u8,
+    pub fuel_load_kg: f64,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct Conditions {
+    pub weather: Option<u8>,
+    pub track_temperature_c: Option<i8>,
+    pub air_temperature_c: Option<i8>,
+    pub paused: bool,
+    pub spectating: bool,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct HistoryLap {
+    pub number: u8,
+    pub total_ms: u32,
+    pub valid: bool,
+}
+
 /// Normalized observations only. Algorithms below this boundary never read UDP.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 pub struct Frame {
@@ -122,6 +211,8 @@ pub struct Frame {
     pub lap: Option<Channel<LapProgress>>,
     pub inputs: Option<Channel<Inputs>>,
     pub position_m: Option<Channel<[f64; 3]>>,
+    #[serde(default)]
+    pub extra: Extensions,
     /// A loss at the bounded queue invalidates the active lap during replay too.
     pub discontinuity: bool,
     /// Deferred until the next observable frame so live and replay see the same interruption.
@@ -182,6 +273,100 @@ impl Frame {
                     .any(|v| !v.is_finite() || v.abs() > 1_000_000.0)
         }) {
             return Err("invalid normalized position");
+        }
+        self.extra.validate(self.captured_us)?;
+        Ok(())
+    }
+}
+
+impl Extensions {
+    fn validate(&self, captured_us: u64) -> Result<(), &'static str> {
+        fn fresh<T>(channel: &Option<Channel<T>>, now: u64) -> bool {
+            channel.as_ref().is_none_or(|v| v.age_us <= now)
+        }
+        fn finite(values: &[f64]) -> bool {
+            values.iter().all(|v| v.is_finite() && v.abs() <= 1e12)
+        }
+        if !fresh(&self.steering, captured_us)
+            || !fresh(&self.dynamics, captured_us)
+            || !fresh(&self.wheels, captured_us)
+            || !fresh(&self.tyres, captured_us)
+            || !fresh(&self.tyre_state, captured_us)
+            || !fresh(&self.tyre_wear_pct, captured_us)
+            || !fresh(&self.resources, captured_us)
+            || !fresh(&self.setup, captured_us)
+            || !fresh(&self.conditions, captured_us)
+            || !fresh(&self.history, captured_us)
+            || self
+                .steering
+                .is_some_and(|v| !v.value.is_finite() || !(-1.0..=1.0).contains(&v.value))
+            || self.dynamics.is_some_and(|v| {
+                [
+                    v.value.velocity_world_mps,
+                    v.value.acceleration_g,
+                    v.value.orientation_rad,
+                ]
+                .iter()
+                .flatten()
+                .any(|v| !finite(v))
+            })
+            || self.wheels.is_some_and(|v| {
+                !finite(&v.value.speed_native)
+                    || !finite(&v.value.slip_ratio)
+                    || !finite(&v.value.slip_angle_rad)
+                    || !finite(&v.value.angular_velocity_rad_s)
+            })
+            || [self.tyres, self.tyre_state].iter().flatten().any(|v| {
+                [v.value.surface_c, v.value.inner_c, v.value.pressure_psi]
+                    .iter()
+                    .flatten()
+                    .any(|v| !finite(v) || v.iter().any(|v| *v < 0.0))
+            })
+            || self.tyre_wear_pct.is_some_and(|v| {
+                v.value
+                    .iter()
+                    .any(|v| !v.is_finite() || !(0.0..=100.0).contains(v))
+            })
+            || self.resources.is_some_and(|v| {
+                [
+                    v.value.fuel_kg,
+                    v.value.fuel_capacity_kg,
+                    v.value.ers_store_j,
+                    v.value.ers_deployed_lap_j,
+                    v.value.ers_harvested_lap_j,
+                ]
+                .iter()
+                .flatten()
+                .any(|v| !v.is_finite() || !(0.0..=1e12).contains(v))
+                    || v.value.traction_control.is_some_and(|v| v > 2)
+            })
+            || self.setup.is_some_and(|v| {
+                !finite(&v.value.camber_deg)
+                    || !finite(&v.value.toe_deg)
+                    || !finite(&v.value.tyre_pressure_psi)
+                    || !v.value.fuel_load_kg.is_finite()
+                    || v.value.fuel_load_kg < 0.0
+                    || v.value.brake_pressure_pct > 100
+                    || v.value.brake_bias_pct > 100
+                    || v.value.engine_braking_pct > 100
+            })
+            || self
+                .conditions
+                .is_some_and(|v| v.value.weather.is_some_and(|v| v > 5))
+            || self
+                .udp_packet_game_time_s
+                .iter()
+                .flatten()
+                .any(|v| !v.is_finite() || *v < 0.0)
+            || self.history.as_ref().is_some_and(|v| {
+                v.value.len() > 100
+                    || v.value
+                        .iter()
+                        .enumerate()
+                        .any(|(i, lap)| usize::from(lap.number) != i + 1)
+            })
+        {
+            return Err("invalid extended channels");
         }
         Ok(())
     }

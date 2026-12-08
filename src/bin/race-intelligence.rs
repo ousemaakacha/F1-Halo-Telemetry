@@ -38,6 +38,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             save_report(Path::new(&arguments[2]), &report)?;
             println!("{} frames analyzed. Capture complete: {}.", report.recovery.frames, report.capture_complete);
         }
+        Some("reparse-udp" | "recover-udp-inputs") if arguments.len() == 3 => {
+            let report = f1_halo_telemetry::intelligence::raw_replay::analyze(Path::new(&arguments[1]), arguments[0] == "recover-udp-inputs")?;
+            save_report(Path::new(&arguments[2]), &report)?;
+            println!("{} raw packets; {} restored input observations; {} eligible laps. Mode: {}. Complete: {}.", report.raw_packets, report.restored_input_observations, report.analysis.diagnostics.eligible_laps, report.mode, report.capture_complete);
+        }
+        Some("bundle") if (3..=4).contains(&arguments.len()) => {
+            let report = f1_halo_telemetry::intelligence::bundle::export(Path::new(&arguments[1]), Path::new(&arguments[2]), arguments.get(3).map(Path::new))?;
+            println!("Bundle exported: {} frames, {} eligible laps. Complete: {}. Independently reviewed: {}.", report.frames, report.eligible_laps, report.capture_complete, report.independently_reviewed_laps);
+        }
         Some("prepare") if arguments.len() == 3 => {
             let annotations = validation::prepare(Path::new(&arguments[1]))?;
             save_report(Path::new(&arguments[2]), &annotations)?;
@@ -62,13 +71,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         Some("calibration-template") if arguments.len() == 2 => {
             save_report(Path::new(&arguments[1]), &Calibration::default())?;
         }
-        Some("record") if (3..=4).contains(&arguments.len()) => {
+        Some("record") if (3..=5).contains(&arguments.len()) => {
             let seconds: f64 = arguments[2].parse()?;
             if !seconds.is_finite() || !(0.1..=86400.0).contains(&seconds) { return Err("Duration: 0.1–86400 seconds".into()); }
             let mut settings = Settings::default();
             if let Some(port) = arguments.get(3) { settings.port = port.parse()?; }
+            if let Some(path) = arguments.get(4) { settings.recording = validation::read_json(Path::new(path))?; }
             let mut receiver = Receiver::start_with_intelligence(&settings, false, None, Some(arguments[1].clone().into()), || ()).map_err(io::Error::other)?;
-            println!("Recording on {}. Local file limit: 256 MiB.", settings.endpoint()?);
+            println!("Recording on {}. Segment {} bytes; session budget {} bytes. Keep every segment and the manifest.", settings.endpoint()?, settings.recording.segment_bytes, settings.recording.session_bytes);
             let deadline = Instant::now() + Duration::from_secs_f64(seconds);
             while Instant::now() < deadline { std::thread::sleep(deadline.saturating_duration_since(Instant::now()).min(Duration::from_millis(100))); }
             let report = receiver.finish().map_err(io::Error::other)?;
@@ -91,7 +101,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
             println!("{} frames replayed; {} eligible laps. Capture complete: {}.", engine.diagnostics().frames, engine.diagnostics().eligible_laps, replay.complete());
         }
-        _ => return Err("race-intelligence\n  demo <new-capture.f1rie> <new-report.json>\n  record <new-capture.f1rie> <seconds> [port]\n  analyze <capture.f1rie> <new-report.json> [calibration.json]\n  replay <capture.f1rie> <speed>\n  prepare <capture.f1rie> <new-annotations.json>\n  timeline <capture.f1rie> <new-timeline.csv>\n  evaluate <capture.f1rie> <annotations.json> <new-evaluation.json> [calibration.json]\n  compare <before-evaluation.json> <after-evaluation.json> <new-comparison.json>\n  calibration-template <new-calibration.json>\nFiles are never overwritten. The synthetic demo is not real-session validation.".into()),
+        _ => return Err("race-intelligence\n  demo <new-capture.f1rie> <new-report.json>\n  record <new-capture.f1rie> <seconds> [port] [recording-options.json]\n  analyze <capture.f1rie> <new-report.json> [calibration.json]\n  reparse-udp <capture-or-manifest> <new-report.json>\n  recover-udp-inputs <capture-or-manifest> <new-report.json>\n  bundle <capture-or-manifest> <new-directory> [annotations.json]\n  replay <capture.f1rie> <speed>\n  prepare <capture.f1rie> <new-annotations.json>\n  timeline <capture.f1rie> <new-timeline.csv>\n  evaluate <capture.f1rie> <annotations.json> <new-evaluation.json> [calibration.json]\n  compare <before-evaluation.json> <after-evaluation.json> <new-comparison.json>\n  calibration-template <new-calibration.json>\nFiles are never overwritten. The synthetic demo is not real-session validation.".into()),
     }
     Ok(())
 }

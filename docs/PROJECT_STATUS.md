@@ -1,5 +1,319 @@
 # Stato Race Performance Intelligence
 
+## Telemetry Recorder: controlli e lifecycle — 8 dicembre 2026
+
+Implementati Disabled, Manual e Automatic nel pannello Win32. **Manual è il
+default e riparte inattivo**; Start recording / Stop & Save funzionano senza
+riavvio. REC rosso, durata, dimensioni, segmenti, giri, sorgente, avvisi/errori,
+cartella, esportazione report e hotkey configurabile **Ctrl+Shift+R**.
+Dimensione segmento, budget, directory, raw UDP e frame normalizzati sono
+configurabili; impostazioni storiche e manifest senza il nuovo flag mantengono
+i frame abilitati. Nessun formato storico viene migrato o riscritto.
+
+### Causa del comportamento precedente
+
+Il launcher passava sempre `--record-telemetry`: era una richiesta esplicita
+all'avvio, anche se non visibile come comando nel pannello. Il recorder era
+legato alla vita del worker/app e non chiudeva su fine sessione. Ora il launcher
+apre soltanto i controlli; il flag CLI resta disponibile intenzionalmente,
+con precedenza di Disabled. Lo stato attivo non viene persistito.
+
+Automatic segue sessioni osservate, `SEND` accettato, cambio UID/epoca/
+generazione e timeout di **30 s**. Interruzioni brevi, pausa nota e flashback
+mantengono la cattura; restart crea un file nuovo. Il solo traffico raw non
+mantiene indefinitamente aperta una cattura senza metadati validi di sessione.
+Sessione non identificabile
+rimane in attesa, senza identità inventate. Una pausa nota senza ulteriori dati
+richiede ripresa, fine esplicita, nuova identità o Exit: il silenzio da solo non
+dimostra l'abbandono. Manual resta disponibile anche senza contesto completo.
+
+### Stop, salvataggio e indipendenza dell'analisi
+
+Scrittura/rotazione/spazio/sync su worker recorder dedicato, coda dati da 512
+elementi; verifica e report su massimo due job di salvataggio. Comandi UI su
+coda limitata e `try_send`. Stop chiude l'ammissione, drena i producer già in
+volo, finalizza footer/manifest, rilegge tramite Replay e salva run report e
+diagnostica per file. Exit normale attende i salvataggi; errori irrisolti e
+perdite impediscono di dichiarare la cattura completa. Nessuna cancellazione
+automatica. Avviso al 90% del budget e vicino alla riserva di spazio libero.
+
+UDP/Swofty, HUD, radar, RIE e riferimenti continuano con recorder inattivo e
+durante Stop & Save. L'analisi per-file parte dal prefisso realmente acquisito;
+non incorpora giri precedenti alla pressione di Start. Con frame disabilitati
+rimane la registrazione raw: il replay normalizzato non può inventare i frame,
+mentre `reparse-udp` può rielaborare i raw disponibili.
+
+### Formattazione
+
+`cargo +stable-x86_64-pc-windows-gnu fmt -- --check`: passato, anche dopo la
+correzione finale del repaint. Log `completed-fmt.log`.
+
+### Cargo check
+
+`check --locked --all-targets`: passato; `completed-check.log`.
+
+### Clippy
+
+`clippy --locked --all-targets --all-features -- -D warnings`: passato;
+`completed-clippy.log`.
+
+### Test
+
+Suite seriale `--features test-sources -- --test-threads=1`: **309 passati,
+zero falliti/ignorati**; `completed-tests.log`. Coperti start/stop, automatico,
+fine/restart, pausa/flashback, disconnessione breve/lunga, rotazione, shutdown,
+manifest, metadati sessione assenti con raw ancora attivi, errori/budget/
+collisione report, catture consecutive, raw/frame,
+replay, hotkey/rollback e ricezione/analisi con recorder disabilitato.
+
+Il test UDP ha rilevato una regressione dello startup esplicito, risolta con
+handshake iniziale prima del bind: **108/108 raw** e analisi live/replay uguali.
+I comandi interattivi restano asincroni. La verifica visiva ha poi rilevato un
+crash user32 nel disegno di testo vuoto: il painter ora lo salta e il test
+Win32 forza `UpdateWindow` sulla pagina Recorder. Repaint e riapertura Release
+sono passati; i log dei tentativi falliti sono conservati.
+
+### Build Release e installazione
+
+GNU/LLVM locali e flag di Build.ps1. Build `--locked --release --bins --examples`
+passata; build finale dei binari dopo il fix di repaint passata. Installati
+Halo e CLI in `target/release`, SHA-256 uguali alla build verificata. Copie
+precedenti in `.cache/recorder-controls-20261208/previous-*.exe`; dettagli in
+`install.json`. Gateway installato e pacchetti dist non sostituiti.
+Smoke finale dell'EXE installato, Demo di 3 s: uscita 0, recorder inattivo,
+181 osservazioni RIE, 168 frame renderizzati, zero errori Present. La prova
+usa configurazione isolata; non crea catture implicite. Matrice delle catture
+precedenti ripetuta anche con la CLI installata, in `replay-installed-compatibility.json`.
+
+### Benchmark recorder
+
+`bench --locked --bench recording`: passato, tre esecuzioni per caso.
+Scrittura/replay medi: 801 Frame / una parte **14,167/5,152 ms**; 801 Frame /
+15 parti **54,117/11,940 ms**; 16.020 Frame / 18 parti **266,094/85,329 ms**.
+Nel controllo Manual sintetico, 100 Frame per esecuzione: richiesta Start
+**0,2–6,9 µs**, Stop **0,2–0,3 µs**; Stop/drain/sync/verifica/report complessivi
+**13,684–16,402 ms**, zero perdite e catture complete. I tempi delle richieste
+misurano l'accodamento, non la conclusione dell'I/O. Carico non isolato;
+nessuna misura di FPS del gioco o endurance reale.
+
+### Prova nativa e compatibilità reale
+
+Prova **sintetica Demo** tramite UI/Computer Use, Halo Replica scala 0,65,
+60 Hz, audio muto, configurazione isolata: tre catture da **1.371/2.032/4.214
+Frame**, **51/76/157 segmenti** da 64 KiB, tutte complete, zero perdite,
+intere analisi per-file uguali a Replay. Verificati Start/Stop, REC, hotkey,
+export report, apertura cartella e chiusura normale con cattura attiva.
+16.349 osservazioni live totali contro 7.617 registrate: l'analisi continua
+fuori dalle finestre di registrazione. Zero errori Present; 16.333 frame
+renderizzati, 59,98 Hz osservati. Prova breve di un solo HUD Demo, non una
+validazione degli FPS di F1 o del lifecycle Automatic durante una sessione reale.
+
+Tutte le **nove catture precedenti** schema 1 sono leggibili; le quattro già
+revisionate mantengono identici `analysis` e `recovery`. Il TT recente conserva
+462.692 Frame, 512.727 raw e **9/5 giri ammessi/rifiutati**, analisi interamente
+uguale al run report. I nove segmenti sono finalizzati; `complete: false`
+resta corretto per le **105 perdite già presenti**, senza parti mancanti.
+
+Confronto finale SHA-256/dimensioni/ultima scrittura dei **258 file protetti**:
+**zero variazioni**, compresi tutti gli originali TT e i diagnostici dell'app.
+Le 19 copie preservate rimangono nell'audit preliminare; eseguibili di quella
+verifica congelati come `verified-integrity-*.exe`. Audit corrente in
+`.cache/recorder-controls-20261208/`, inclusi risultati, replay, prove native,
+impronte e installazione. Automatic va ancora verificato su nuova guida reale.
+
+## Integrità TT e compatibilità recorder — 7 dicembre 2026
+
+Verificata prima delle modifiche la cattura `sessione-20261207-225209-255`:
+**9 giri ammessi, 5 rifiutati, 9 segmenti, 2.184.395.099 B**, 462.692 Frame e
+512.727 raw. Manifest e tutti i footer finalizzati, checksum e lunghezze validi,
+nessuna parte mancante o coda file troncata. Il replay iniziale e quello della
+build ricompilata riproducono l'intera analisi live senza differenze.
+
+L'acquisizione rimane **incompleta per 105 perdite della coda**, già presenti
+nella diagnostica prima di Exit; nessun errore recorder/analisi dichiarato.
+Il footer finale aggiunge esattamente 100 B rispetto al contatore live;
+manifest, run report e replay concordano su `complete: false`. Non correggere
+questo flag: finalizzazione riuscita e acquisizione completa sono proprietà
+distinte. Log `shutdown` presente per il processo 5832.
+
+Preservati gli originali e verificata una copia separata dei 12 file della
+sessione e dei sette file diagnostici/configurazioni/riferimenti dell'app.
+Confronto SHA-256 finale dei 258 file protetti: nessuna variazione. Sorgenti
+applicativi e binari installati invariati; aggiunti soltanto test, fixture e
+documentazione. [Report completo](RECORDER_INTEGRITY_TT_20261207.md).
+
+### Compatibilità delle catture precedenti
+
+Nove file schema 1 rianalizzati, compresi quattro vuoti e tre incompleti.
+Le quattro analisi storiche revisionate mantengono identici `analysis` e
+`recovery`: 2/1/3/1 giri ammessi e gli stessi tempi. La quinta cattura con dati,
+non revisionata indipendentemente, resta incompleta con 93.420 Frame e zero
+ammessi. Nessun originale migrato o riscritto.
+
+Quattro regressioni nuove: fixture reale del formato sintetico pre-v4,
+footer v1 troncato, v2 singolo senza manifest con età/assenze conservate e
+rotazione con chiusura/105 perdite. File iniziale e manifest danno lo stesso
+stream. Nessuna modifica al formato o al controllo applicativo del recorder.
+
+### Formattazione
+
+`cargo +stable-x86_64-pc-windows-gnu fmt -- --check`: passato.
+
+### Cargo check
+
+`cargo +stable-x86_64-pc-windows-gnu check --locked --all-targets`: passato.
+
+### Clippy
+
+`cargo +stable-x86_64-pc-windows-gnu clippy --locked --all-targets --all-features -- -D warnings`:
+passato.
+
+### Test
+
+Suite seriale `--locked --features test-sources -- --test-threads=1`:
+**295 passati, zero falliti/ignorati**, inclusi 29 foundation. Gioco lasciato
+aperto e sorgenti dei test isolate; nessun processo utente interrotto.
+
+### Build Release
+
+Build GNU/LLVM locale `--locked --release --bins --examples`: passata.
+Target separato `.cache/recorder-integrity-tt-20261207-225209/target`;
+nessun eseguibile installato sostituito.
+
+### Benchmark recorder
+
+`cargo +stable-x86_64-pc-windows-gnu bench --locked --bench recording`: passato.
+Tre esecuzioni sintetiche per caso. Scrittura/replay medi: 801 Frame in una
+parte **15,237/5,050 ms**; 801 Frame in 15 parti da 64 KiB **73,344/11,935 ms**;
+16.020 Frame in 18 parti da 1 MiB **284,363/85,104 ms**. Include sync finale e
+letture di integrità; gioco aperto/carico non isolato. Non è validazione di
+endurance reale o impatto sugli FPS.
+
+Audit, copie preservate, hash e log in
+`.cache/recorder-integrity-tt-20261207-225209/`. Le 105 perdite rimangono un
+limite della cattura; la loro causa non è stata diagnosticata in questo lavoro.
+
+## Foundation hardening e Driving Coach readiness — 7 dicembre 2026
+
+Consegnato `rie-deterministic-4`, Frame/header schema 2 con lettura v1/v2.
+Report completo: [RIE_FOUNDATION_HARDENING_REPORT.md](RIE_FOUNDATION_HARDENING_REPORT.md).
+Le modifiche documentali già presenti e il precedente report sono preservati;
+nessuna cattura originale riscritta. Base effettiva Git `8be6768`, branch
+`feature/swofty-telemetry`; nessuna nuova dipendenza, cloud, ML o controllo del gioco.
+
+Correzioni: input UDP già conservati nello Snapshot misto usati dal RIE senza
+equiparare i frame Live/EA; buffer/deduplicazione limitati, diagnostica per
+campioni sorgente e motivi; gruppi fisici opzionali e clock per pacchetto;
+History completa con conferme/invalidazioni latched e ricalcolo dipendenze;
+riferimenti per condizioni osservate; geometria periodica solo con supporto;
+recorder segmentato/manifest/budget/spazio/errori, replay continuo/seek,
+raw reprocessing e bundle locale. LAP_TIMES/WORLD pubblici Swofty sono letti
+con maschere, senza inventare identità pista o orientamento.
+Gruppi Swofty vuoti e condizioni senza maschere HUD/WATCHED restano assenti,
+con regressione sulle singole maschere mancanti.
+
+### Formattazione
+
+`cargo +stable-x86_64-pc-windows-gnu fmt -- --check`: passato.
+
+### Cargo check
+
+`cargo +stable-x86_64-pc-windows-gnu check --locked --all-targets`: passato.
+
+### Clippy
+
+`cargo +stable-x86_64-pc-windows-gnu clippy --locked --all-targets --all-features -- -D warnings`:
+passato.
+
+### Test automatici
+
+Suite seriale con `--features test-sources`: **291 passati, zero falliti/ignorati**;
+conservati i 266 precedenti e aggiunti 25 foundation. Coperti ritardo/deduplica/
+domini, History tardiva/ambigua/tempo, etichette successive al giro, condizioni
+prima/durante il giro, formati estesi, rotazione/seek, parti mancanti/corrotte,
+manifest assente, interruzione/budget/record eccessivi, raw replay, bundle e
+geometria. I test Win32/HUD, protocollo, TT e sorgenti restano passati.
+
+Una regressione sulle condizioni durante la preparazione falliva prima del fix
+e passa dopo: nel raw TT2 TC/ABS cambiavano ancora a distanza negativa dalla
+linea, senza dover invalidare il giro utile. Cambi durante il giro restano esclusi.
+Il test CSV è stato esteso a 41 colonne con nuovi assert sulle assenze.
+
+### Build Release
+
+GNU/LLVM locali, Rust 1.99.1, flag di Build.ps1. Build `--locked --release --bins
+--examples` passata, target `.cache/rie-hardening/target`. Installati Halo, CLI e
+gateway in **`target/release`**, hash identici alla build verificata; precedenti
+in `.cache/rie-hardening/previous-*.exe`. Dettagli/SHA256 in `install.json` e nel
+report. Nessuna istanza utente fermata; dist/downloads non rigenerati.
+
+### Benchmark sintetici
+
+Passati i cinque benchmark esistenti più `recording`. Baseline immutata e
+current compilati separatamente; esecuzioni seriali senza gioco, desktop non
+completamente isolato. Non sono misure di FPS.
+
+| Fixture | Baseline v3 | V4 |
+|---|---:|---:|
+| Ingest medio ns/Frame | 116,7 | 719,2 |
+| p95 medie batch ns/Frame | 206,6 | 1.040,7 |
+| Normalizzazione media ns | 115,8 | 338,4 |
+| Serializzazione media ns | 1.075,3 | 1.219,3 |
+| Pipeline completa media ms / 801 Frame | 7,688 | 12,672 |
+| Picco heap Rust ingest B | 91.507 | 127.059 |
+
+Diagnostica/contratto hanno un costo maggiore misurato; nessun miglioramento
+CPU generale dichiarato. Report: 53 alloc/realloc, picco 84.279 B; residuo zero
+nello scope sintetico. Recorder V2: 801 Frame/15 segmenti da 64 KiB, scrittura
+75,972 ms medi; 16.020 Frame/18 segmenti da 1 MiB, 324,499 ms medi e replay
+93,936 ms medi, tre esecuzioni. Non è endurance reale della durata simulata.
+Parser Telemetry 62,89 ns/pacchetto; gateway a due consumer senza errori.
+
+### Replay delle quattro catture reali
+
+Dodici analisi passate: normalizzati originali, recupero input da raw esatto e
+parser/stato/adapter rieseguiti sui raw. Tutti conservano **2/1/3/1 giri ammessi**
+e i tempi storici: 77.134/76.861; 97.013; 75.409/76.164/75.882; 67.708 ms.
+397.675 osservazioni e 445.176 raw; due file completi e due incompleti.
+
+Recupero offline, senza modifica degli originali: input diretti Race
+**1.734→102.649**, FP1 **1.399→62.543**. Associazioni per stamp lap unici:
+Race 20.233/20.234, FP1 12.039/12.040; TT 100%. Queste non sono misure di
+accuratezza né nuove catture live. In gara 1.863 punti di confronto input contro
+zero; geometria reale ancora sperimentale, gap di chiusura 14 m non forzato.
+Raw replay: zero errori nei pacchetti riconosciuti, 11 conferme History incluse
+quelle di giri esclusi; nessuna nuova revoca tardiva osservata.
+
+Replay temporizzato FP1 a 100× passato, incompleto preservato. Due valutazioni
+TT reali: zero giri revisionati, precision/recall/F1/FPR/FNR/MAE `null`.
+Il quinto file del 7 dicembre è tenuto distinto: 93.420 Frame, nessun footer,
+zero ammessi, provenienza/procedura non revisionate.
+
+### Prove native, bundle e tooling
+
+Due prove sintetiche da 8 s, audio muto, ricreazione device a 3 s. Demo Shift:
+482 Frame, 9 segmenti. UDP gara con quattro HUD: 2.884 Frame/2.883 raw,
+80 segmenti. Entrambe complete, zero perdite di coda/errori Present e analisi
+live/replay identiche. Origine sintetica esplicita, esclusa dal dataset reale.
+
+`Test-RieValidation.ps1`, batch, `Export-RieSession.ps1` su nuova cattura
+segmentata e bundle sono passati. Script PowerShell sottoposti a parsing;
+profilo JSON valido, `git diff --check` passato. Assert C dell'ABI compilati con
+warning negati; fixture rigenerate identiche. Hash dei sorgenti invariati
+durante la suite finale. Log/impronte in **`.cache/rie-hardening/`**.
+
+### Verifica in gioco e prossima milestone
+
+**Nessuna nuova sessione in pista svolta dall'agente.** H01/H02 del
+[DATASET_GUIDE](DATASET_GUIDE.md) verificano acquisizione mista, History e rotazione
+aggiornate; A/B reale con frametime/FPS indipendenti ancora necessario. Procedura:
+`Avvia-registrazione.cmd` → guida → Exit → `Esporta-sessione.cmd`.
+
+Prerequisiti/onset/filtri/compatibilità/traffico e dataset minimo del primo
+osservatore di frenata definiti in [DRIVING_COACH_V1.md](DRIVING_COACH_V1.md).
+Prossimo incremento: annotazioni indipendenti, poi prototipo offline/shadow.
+Coaching live, interpretazione causale e metriche reali non sono abilitati o inventati.
+
 ## Gateway UDP locale — 7 dicembre 2026
 
 Aggiunto `f1-telemetry-gateway`, processo autonomo che distribuisce datagrammi
@@ -585,3 +899,78 @@ Materiale ancora mancante: ulteriori sessioni reali annotate, catture UDP 2025/2
 Le modifiche originali dell'integrazione Swofty sono preservate insieme al RIE
 sul branch `feature/swofty-telemetry`. Catture reali, build e file di cache
 restano esclusi dal repository.
+
+## Report conclusivo RIE/VRE e verifica indipendente — 7 dicembre 2026
+
+Salvato [RACE_INTELLIGENCE_STATUS_REPORT.md](RACE_INTELLIGENCE_STATUS_REPORT.md).
+Analisi del codice senza modifiche applicative; le modifiche concorrenti del
+gateway e di `test-sources` sono state preservate e incluse nella verifica finale.
+Riferimento: `c12f107e733d100ded4a5ac4674ec9531cabe7ef` più working tree locale.
+Confronto SHA256 dei sorgenti/script/manifest prima e dopo l'ultima suite:
+zero variazioni. Nessuna installazione di binari o nuova sessione in pista
+effettuata da questa analisi.
+
+### Formattazione
+
+`cargo +stable-x86_64-pc-windows-gnu fmt -- --check`: passato.
+
+### Cargo check
+
+`cargo +stable-x86_64-pc-windows-gnu check --locked --all-targets`: passato.
+
+### Clippy
+
+`cargo +stable-x86_64-pc-windows-gnu clippy --locked --all-targets --all-features -- -D warnings`:
+passato.
+
+### Test
+
+Suite seriale con `--features test-sources`: **266 passati, zero falliti/ignorati**,
+inclusi 29 test intelligence e 11 validation. Log finale `final-tests.log`.
+Il primo passaggio aveva 261 passati durante le modifiche concorrenti, quindi
+non identifica una baseline atomica; 259 è il conteggio storico pre-gateway.
+Un successivo passaggio senza isolamento ha dato 250 passati e un fallimento
+nel test TT UDP che leggeva il feed Swofty reale con F1_25 attivo, interrompendo
+la suite prima dei gruppi successivi. La verifica finale con la nuova feature
+passa anche con il gioco aperto; nessun processo del gioco è stato fermato.
+
+### Build Release
+
+Build GNU/LLVM dei tre binari passata, senza feature di test, con target
+separato `.cache/status-report-20261207/current-target`. Passata anche la build
+del commit iniziale esportato immutato. I tentativi intermedi bloccati dal
+benchmark gateway ancora assente e dal riuso della cache fra due copie dei
+sorgenti sono conservati nei log; non rappresentano l'esito finale della build.
+SHA256 dei tre EXE in `final-binaries.json`; nessun EXE distribuito sostituito
+da questa analisi.
+
+### Benchmark
+
+Passati intelligence, allocations, sources, parser e gateway. Working tree:
+ingest medio 112,8 ns/frame, p95 delle medie batch 200,7 ns/frame; report 124 µs;
+normalizzazione 155,4 ns e serializzazione 1.388,0 ns medie. Pipeline completa
+801 frame, cinque esecuzioni: media 10,098 ms, massimo 18,605 ms; replay medio
+11,519 ms. Allocazioni report: 50, contro 1.053 nella baseline storica; picco
+heap Rust richiesto 77.484 B. Parser 140,13 ns/pacchetto; gateway locale a due
+consumer: medie 15,499/16,656/16,367 µs per payload 64/1.448/4.096 B, zero errori.
+Carico desktop/gioco/compilazioni non isolato: nessuna conclusione causale su
+CPU, FPS o latenza ottica. Dettagli, percentili e confronto con la base immutata
+nel report conclusivo.
+
+### Replay reale e strumenti
+
+Quattro file rianalizzati con `rie-deterministic-3`: 397.675 osservazioni,
+445.176 raw, sette giri ammessi. Due TT completi e due file incompleti conservano
+i tempi già recuperati. Il file `223928` ha `session_type=15` (Race, verificato
+nella specifica EA locale p. 29), non FP1; `230605` ha `session_type=1`.
+La gara produce tre giri ammessi, pista sperimentale da 931 punti/14 segmenti,
+ma zero delta input disponibili nei due confronti: non è validazione geometrica
+indipendente o del coach. Due valutazioni TT ripetute: zero giri revisionati,
+metriche reali correttamente `null`. Replay reale a 100× passato, mantenendo
+il file incompleto. Self-check CLI/batch sintetico passato; parsing di tutti
+gli script PowerShell passato.
+
+Log, riepiloghi e impronte: `.cache/status-report-20261207/`. I risultati finali
+sono `final-results.json` e `isolated-current-results.json`; i passaggi intermedi
+restano distinti. RIE deterministico con prime evidenze reali limitate; VRE,
+coach, strategia, radio semantica e Adaptive Learning ancora mancanti.

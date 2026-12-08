@@ -259,13 +259,25 @@ fn timeline_exports_recorded_time_and_provenance_without_filling_missing_cells_o
     let content = fs::read_to_string(&csv).unwrap();
     assert_eq!(content.lines().count(), 802);
     let first: Vec<_> = content.lines().nth(1).unwrap().split(',').collect();
-    assert_eq!(first.len(), 20);
+    assert_eq!(first.len(), 41);
     assert_eq!(first[0], "0");
     assert_eq!(first[1], "Synthetic");
     assert_eq!(first[3], "1");
     assert_eq!(first[7], "1");
     assert_eq!(first[9], "0");
     assert_eq!(&first[14..18], &["", "", "", ""]);
+    assert!(first[20..].iter().all(|cell| cell.is_empty()));
+    let columns: Vec<_> = content.lines().next().unwrap().split(',').collect();
+    assert_eq!(
+        &columns[20..25],
+        &[
+            "input_source",
+            "position_source",
+            "speed_mps",
+            "throttle",
+            "brake"
+        ]
+    );
     assert!(validation::timeline(&capture.0, &csv).is_err());
     assert_eq!(fs::read_to_string(&csv).unwrap(), content);
     fs::remove_file(csv).unwrap();

@@ -1,5 +1,58 @@
 # Annotazioni, calibrazione e confronto RIE
 
+## Fondazione v4 / catture v2
+
+Comandi `analyze`, `replay`, `prepare`, `timeline` ed `evaluate` accettano il file
+iniziale o `.f1rie.manifest.json`; vengono attraversati tutti i segmenti.
+Mancanze/troncamenti sono espliciti e interrompono la continuità analitica.
+Una sessione non è completa se manca una parte. Gli stamp del produttore e le
+impronte dei segmenti sono verificati; i file v1 restano leggibili.
+
+`quality` globale e per sessione distingue osservazioni, stamp sorgente unici,
+duplicati, associazioni dirette/tardive, motivi di scarto, età, intervalli e scarti
+dei clock disponibili. La deduplicazione/associazione è limitata a 64 stamp;
+non misura indipendenza statistica. I canali lenti dichiarano un budget proprio.
+CSV timeline v2: 41 colonne, con prefisso delle precedenti 20 e nuovi valori,
+sorgenti/clock/età. Leggere i nomi delle colonne; una riga di Snapshot non è
+automaticamente un input fisico allineato al suo lap clock.
+
+History aggiunge `history_invalidated` e `history_time_conflict`; cambi noti delle
+condizioni nel giro aggiungono `comparison_conditions_changed`. Le annotazioni
+dei due eventi History possono seguire la fine del giro, entro `observed_end_us`
+della stessa sessione. Le altre ancore/eventi di guida mantengono i limiti del giro.
+Indice ambiguo e tempo zero non diventano etichette di invalidità.
+
+Le impronte delle catture segmentate includono manifest e tutte le parti
+dichiarate, con marker espliciti delle parti assenti. Le annotazioni dei file
+storici singoli mantengono la loro impronta precedente. Modificare/rimuovere un
+segmento cambia il legame con le etichette.
+
+```powershell
+$rie = '.\target\release\race-intelligence.exe'
+& $rie recover-udp-inputs '.\exports\vecchia.f1rie' '.\exports\recupero-input.json'
+& $rie reparse-udp '.\exports\vecchia.f1rie' '.\exports\parser-corrente.json'
+& $rie bundle '.\exports\sessione.f1rie' '.\exports\bundle-nuovo'
+# Con annotazioni già revisionate:
+& $rie bundle '.\exports\sessione.f1rie' '.\exports\bundle-revisionato' '.\exports\annotazioni.json'
+```
+
+Il recupero input conserva le osservazioni storiche e usa solo raw EA con UID,
+vettura, formato, frame esatto e ricezione coerente. `reparse-udp` riesegue
+parser/stato/adapter con clock simulato; non riproduce mapping Swofty, peer,
+eventi OS o cadenza originale. Il replay normalizzato da solo non valida il parser.
+I report risultanti restano distinti e gli originali non vengono riscritti.
+
+`Esporta-sessione.cmd` / `scripts/Export-RieSession.ps1` raccolgono registrazioni,
+manifest/configurazione, report analitico/live quando disponibile, CSV giri/
+qualità/timeline, annotazioni vuote o revisionate e REPORT.md. Se non ci sono
+etichette indipendenti non vengono inventate metriche. Video/audio vanno aggiunti
+esplicitamente. Procedura minima: [DATASET_GUIDE](DATASET_GUIDE.md).
+
+Recorder: rotazione 256 MiB per segmento, budget telemetrico 4 GiB, riserva
+libera 64 MiB; opzioni JSON configurabili. Nessuna cancellazione automatica.
+Profilo di raccolta breve in `validation/recording-pilot-v2.json` (8 MiB/2 GiB).
+Le indicazioni storiche di un singolo file da 256 MiB sotto descrivono il recorder v1.
+
 ## Build e raccolta
 
 I due EXE verificati sono aggiornati in **`target/release`**, con una copia

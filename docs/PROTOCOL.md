@@ -35,12 +35,35 @@ Riferimenti aggiuntivi verificati:
 | 2 | Lap Data | 1285 | 1399 | 57 / 57 |
 | 3 | Event | 45 | 45 | — |
 | 4 | Participants | 1284 | 1470 | 57 / 60 |
+| 5 | Car Setup | 1133 | 1233 | 50 / 50 |
 | 6 | Car Telemetry | 1352 | 1448 | 60 / 59 |
 | 7 | Car Status | 1239 | 1445 | 55 / 59 |
 | 10 | Car Damage | 1041 | 1133 | 46 / 46 |
 | 11 | Session History | 1460 | 1460 | 14 per giro |
+| 13 | MotionEx | 273 | 273 | vettura locale |
 | 16 | Car Telemetry 2 | assente | 269 | — / 10 |
 | 200 | Swofty Track | 98 | 98 se presente | — |
+
+## Estensione RIE v2 — 7 dicembre 2026
+
+Verificati nuovamente gli allegati ufficiali 2025/2026 sopra collegati. Il parser
+legge ora steering (offset locale 6), pressioni (2025: 40; 2026: 39), fuel in
+tank/capacità (Status 5/9), TC/ABS, mescola effettiva ed età gomme. Motion conserva
+velocità mondo e yaw/pitch/roll; i float G 2025 diventano assi laterale/verticale/
+longitudinale dichiarati. Gli Int16 G 2026 restano nativi perché la scala non è
+specificata nelle strutture consultate: non sono promossi automaticamente a g.
+
+Setup ID 5 e MotionEx ID 13 applicano dimensione/versione esatta e validazione
+numerica. Le ruote seguono RL, RR, FL, FR. Wheel speed conserva l'unità nativa
+non specificata, slip ratio e slip angle/rad restano distinti, velocità angolare
+in rad/s. History esporta tutti i record completati e relativi flag, mantenendo
+il riassunto legacy per il TT HUD. Numeri best lap inutilizzati `199` non sono
+indici. Source/state e renderer restano separati dal modello RIE.
+
+Regressioni con buffer costruiti indipendentemente da `demo::encode` verificano
+stride, ultimo slot, troncamenti, versioni, setup/MotionEx e G/orientamento nei
+due formati. Replay raw e replay normalizzato hanno portate differenti:
+[RIE_VALIDATION](RIE_VALIDATION.md).
 
 Gli array 2025 contengono **22** slot; quelli 2026 **24**. Le strutture
 interne mantengono 24 slot e azzerano quelli non trasmessi. Indici giocatore,

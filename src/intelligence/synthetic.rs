@@ -49,6 +49,7 @@ pub fn session() -> Vec<Frame> {
                 caution: Some(false),
                 discontinuity: false,
                 missing_source_context: false,
+                extra: Default::default(),
                 lap: Some(stamp(LapProgress {
                     number: lap_index as u8 + 1,
                     distance_m,

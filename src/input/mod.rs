@@ -36,10 +36,15 @@ pub fn parse_hotkey(text: &str) -> Result<(HOT_KEY_MODIFIERS, u32), String> {
     Ok((modifiers, key.ok_or("Hotkey: missing key")?))
 }
 
-pub fn parse_hotkeys(text: [&str; 2]) -> Result<[(HOT_KEY_MODIFIERS, u32); 2], String> {
-    let keys = [parse_hotkey(text[0])?, parse_hotkey(text[1])?];
-    if keys[0] == keys[1] {
-        return Err("Edit and HUD visibility hotkeys must be different".into());
+pub fn parse_hotkeys<const N: usize>(
+    text: [&str; N],
+) -> Result<[(HOT_KEY_MODIFIERS, u32); N], String> {
+    let mut keys = [(MOD_NOREPEAT, 0); N];
+    for (index, value) in text.into_iter().enumerate() {
+        keys[index] = parse_hotkey(value)?;
+        if keys[..index].contains(&keys[index]) {
+            return Err("Hotkeys must be different".into());
+        }
     }
     Ok(keys)
 }
@@ -51,29 +56,36 @@ pub struct HotkeyBinding {
     pub key: u32,
 }
 
-pub fn register_window_hotkeys(
+pub fn register_window_hotkeys<const N: usize>(
     hwnd: HWND,
-    text: [&str; 2],
-) -> ([Option<HotkeyBinding>; 2], Vec<String>) {
+    text: [&str; N],
+) -> ([Option<HotkeyBinding>; N], Vec<String>) {
     register_hotkeys(text, |binding| unsafe {
         RegisterHotKey(Some(hwnd), binding.id, binding.modifiers, binding.key)
             .map_err(|error| error.to_string())
     })
 }
 
-pub fn register_hotkeys(
-    text: [&str; 2],
+pub fn register_hotkeys<const N: usize>(
+    text: [&str; N],
     mut register: impl FnMut(HotkeyBinding) -> Result<(), String>,
-) -> ([Option<HotkeyBinding>; 2], Vec<String>) {
+) -> ([Option<HotkeyBinding>; N], Vec<String>) {
     let keys = text.map(parse_hotkey);
-    let duplicate =
-        matches!((&keys[0], &keys[1]), (Ok(edit), Ok(visibility)) if edit == visibility);
-    let mut bindings = [None; 2];
+    let mut bindings = [None; N];
     let mut errors = Vec::new();
     for (index, parsed) in keys.into_iter().enumerate() {
         let result = parsed.and_then(|(modifiers, key)| {
-            if index == 1 && duplicate {
-                return Err("Edit and HUD visibility hotkeys must be different".into());
+            if text[..index]
+                .iter()
+                .filter_map(|text| parse_hotkey(text).ok())
+                .any(|previous| previous == (modifiers, key))
+            {
+                return Err(if N == 2 {
+                    "Edit and HUD visibility hotkeys must be different"
+                } else {
+                    "Hotkeys must be different"
+                }
+                .into());
             }
             let binding = HotkeyBinding {
                 id: index as i32 + 1,
@@ -81,7 +93,7 @@ pub fn register_hotkeys(
                 key,
             };
             register(binding).map_err(|error| {
-                let label = if index == 0 { "Edit" } else { "HUD visibility" };
+                let label = hotkey_label(index);
                 format!("{label} hotkey is occupied or unavailable: {error}")
             })?;
             Ok(binding)
@@ -94,12 +106,12 @@ pub fn register_hotkeys(
     (bindings, errors)
 }
 
-pub fn replace_window_hotkeys(
+pub fn replace_window_hotkeys<const N: usize>(
     hwnd: HWND,
-    current: [Option<HotkeyBinding>; 2],
-    text: [&str; 2],
+    current: [Option<HotkeyBinding>; N],
+    text: [&str; N],
     apply: impl FnOnce() -> Result<(), String>,
-) -> Result<[Option<HotkeyBinding>; 2], String> {
+) -> Result<[Option<HotkeyBinding>; N], String> {
     replace_hotkeys(
         current,
         text,
@@ -114,15 +126,15 @@ pub fn replace_window_hotkeys(
     )
 }
 
-pub fn replace_hotkeys(
-    current: [Option<HotkeyBinding>; 2],
-    text: [&str; 2],
+pub fn replace_hotkeys<const N: usize>(
+    current: [Option<HotkeyBinding>; N],
+    text: [&str; N],
     mut register: impl FnMut(HotkeyBinding) -> Result<(), String>,
     mut unregister: impl FnMut(i32),
     apply: impl FnOnce() -> Result<(), String>,
-) -> Result<[Option<HotkeyBinding>; 2], String> {
+) -> Result<[Option<HotkeyBinding>; N], String> {
     let keys = parse_hotkeys(text)?;
-    let mut next = [None, None];
+    let mut next = [None; N];
     for (index, (modifiers, key)) in keys.into_iter().enumerate() {
         if let Some(binding) = current
             .iter()
@@ -132,7 +144,7 @@ pub fn replace_hotkeys(
             next[index] = Some(*binding);
             continue;
         }
-        let id = (1..=4)
+        let id = (1..=(N * 2) as i32)
             .find(|id| {
                 !current
                     .iter()
@@ -140,11 +152,11 @@ pub fn replace_hotkeys(
                     .flatten()
                     .any(|binding| binding.id == *id)
             })
-            .expect("At most four hotkey registrations");
+            .expect("At most twice the hotkey count is registered");
         let binding = HotkeyBinding { id, modifiers, key };
         if let Err(error) = register(binding) {
             release_staged(current, next, &mut unregister);
-            let label = if index == 0 { "Edit" } else { "HUD visibility" };
+            let label = hotkey_label(index);
             return Err(format!(
                 "{label} hotkey is occupied or unavailable: {error}"
             ));
@@ -166,9 +178,17 @@ pub fn replace_hotkeys(
     Ok(next)
 }
 
-fn release_staged(
-    current: [Option<HotkeyBinding>; 2],
-    next: [Option<HotkeyBinding>; 2],
+fn hotkey_label(index: usize) -> &'static str {
+    match index {
+        0 => "Edit",
+        1 => "HUD visibility",
+        _ => "Recorder",
+    }
+}
+
+fn release_staged<const N: usize>(
+    current: [Option<HotkeyBinding>; N],
+    next: [Option<HotkeyBinding>; N],
     unregister: &mut impl FnMut(i32),
 ) {
     for binding in next
@@ -203,6 +223,27 @@ mod tests {
             assert!(parse_hotkeys(["Ctrl+Shift+H", alias]).is_err());
         }
         assert!(parse_hotkeys(["Ctrl+Shift+H", "Ctrl+Shift+O"]).is_ok());
+    }
+
+    #[test]
+    fn recorder_hotkey_participates_in_validation_and_transactional_rollback() {
+        assert!(parse_hotkeys(["Ctrl+Shift+H", "Ctrl+Shift+O", "Ctrl+Shift+H"]).is_err());
+        let registered = RefCell::new(Vec::new());
+        let (current, errors) = register_hotkeys(
+            ["Ctrl+Shift+H", "Ctrl+Shift+O", "Ctrl+Shift+R"],
+            |binding| register(&registered, binding),
+        );
+        assert!(errors.is_empty());
+        let before = registered.borrow().clone();
+        let result = replace_hotkeys(
+            current,
+            ["Ctrl+Alt+H", "Ctrl+Alt+O", "Ctrl+Alt+R"],
+            |binding| register(&registered, binding),
+            |id| registered.borrow_mut().retain(|binding| binding.id != id),
+            || Err("settings could not be saved".into()),
+        );
+        assert!(result.is_err());
+        assert_eq!(*registered.borrow(), before);
     }
 
     fn replace(

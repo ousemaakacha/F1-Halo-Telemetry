@@ -1,14 +1,20 @@
 pub mod adapter;
 pub mod analysis;
+pub mod bundle;
 pub mod model;
+pub mod quality;
+pub mod raw_replay;
+pub mod recorder_control;
 pub mod recording;
+pub mod segmented;
 pub mod synthetic;
 pub mod track;
 pub mod validation;
 
 use crate::telemetry::Snapshot;
 use analysis::{Config, Diagnostics, Engine, Report};
-use recording::{CaptureStats, DEFAULT_CAPTURE_LIMIT, Recorder};
+use recording::CaptureStats;
+use segmented::{RecordingOptions, SessionRecorder};
 use serde::Serialize;
 use std::{
     io::{self, Write},
@@ -26,6 +32,7 @@ use std::{
 enum Input {
     Snapshot(Snapshot, Instant, u64),
     Datagram(Vec<u8>, Instant),
+    Attach(recorder_control::RecorderFeed),
     Stop,
 }
 
@@ -34,6 +41,8 @@ pub struct Feed {
     sender: SyncSender<Input>,
     dropped: Arc<AtomicU64>,
     recording: Arc<AtomicBool>,
+    raw_udp: bool,
+    controlled: Option<recorder_control::RecorderFeed>,
 }
 
 impl Feed {
@@ -52,7 +61,11 @@ impl Feed {
     }
 
     pub fn datagram(&self, bytes: &[u8], now: Instant) {
-        if self.recording.load(Ordering::Relaxed)
+        if (self
+            .controlled
+            .as_ref()
+            .is_some_and(|feed| feed.wants_raw())
+            || self.raw_udp && self.recording.load(Ordering::Relaxed))
             && self
                 .sender
                 .try_send(Input::Datagram(bytes.to_vec(), now))
@@ -65,11 +78,16 @@ impl Feed {
 
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Status {
+    pub recorder: recorder_control::RecorderStatus,
     pub analysis: Diagnostics,
     pub dropped_inputs: u64,
     pub recording: bool,
     pub recorded_frames: u64,
     pub recorded_datagrams: u64,
+    pub recorded_segments: usize,
+    pub recorded_bytes: u64,
+    pub segment_limit_bytes: u64,
+    pub session_budget_bytes: u64,
     pub recording_error: Option<String>,
     pub analysis_error: Option<String>,
     pub timings: WorkerTimings,
@@ -109,6 +127,15 @@ pub struct RunReport {
     pub recording_error: Option<String>,
     pub analysis_error: Option<String>,
     pub timings: WorkerTimings,
+    pub acquisition: Option<AcquisitionDiagnostics>,
+}
+
+#[derive(Serialize)]
+pub struct AcquisitionDiagnostics {
+    pub network: crate::telemetry::state::NetworkCounters,
+    pub sources: crate::telemetry::sources::SourceDiagnostics,
+    pub last_parse_error: Option<String>,
+    pub last_error_packet_id: Option<u8>,
 }
 
 pub fn save_report(path: &Path, report: &impl Serialize) -> io::Result<()> {
@@ -122,13 +149,63 @@ pub fn save_report(path: &Path, report: &impl Serialize) -> io::Result<()> {
 }
 
 pub struct Worker {
+    pub recorder: Option<recorder_control::RecorderService>,
+    clock: Instant,
     feed: Option<Feed>,
     status: Arc<RwLock<Status>>,
     thread: Option<JoinHandle<io::Result<RunReport>>>,
 }
 
 impl Worker {
+    pub fn start_controlled(
+        config: Config,
+        path: Option<PathBuf>,
+        preferences: recorder_control::Preferences,
+        metadata: Option<serde_json::Value>,
+    ) -> io::Result<Self> {
+        let mut worker = Self::start_with_recording_metadata(
+            config.clone(),
+            None,
+            preferences.options.clone(),
+            metadata.clone(),
+        )?;
+        let feed = worker.feed.as_mut().unwrap();
+        let service = recorder_control::RecorderService::start(
+            preferences,
+            config,
+            metadata,
+            path,
+            feed.dropped.clone(),
+            worker.clock,
+        )?;
+        let recording_feed = service.feed();
+        feed.controlled = Some(recording_feed.clone());
+        feed.sender
+            .try_send(Input::Attach(recording_feed))
+            .map_err(|_| io::Error::other("Cannot attach recorder"))?;
+        worker.recorder = Some(service);
+        Ok(worker)
+    }
     pub fn start(config: Config, path: Option<PathBuf>) -> io::Result<Self> {
+        Self::start_with_recording_options(config, path, RecordingOptions::default())
+    }
+
+    pub fn start_with_recording_options(
+        config: Config,
+        path: Option<PathBuf>,
+        options: RecordingOptions,
+    ) -> io::Result<Self> {
+        Self::start_with_recording_metadata(config, path, options, None)
+    }
+
+    pub fn start_with_recording_metadata(
+        config: Config,
+        path: Option<PathBuf>,
+        options: RecordingOptions,
+        acquisition_config: Option<serde_json::Value>,
+    ) -> io::Result<Self> {
+        let recording_config = config.clone();
+        let recording_limits = (options.segment_bytes, options.session_bytes);
         let engine = Engine::new(config).map_err(io::Error::other)?;
         let requested = path.is_some();
         let recording = Arc::new(AtomicBool::new(requested));
@@ -143,6 +220,8 @@ impl Worker {
             sender,
             dropped: dropped.clone(),
             recording: recording.clone(),
+            raw_udp: options.raw_udp,
+            controlled: None,
         };
         let shared = status.clone();
         let start = Instant::now();
@@ -150,9 +229,17 @@ impl Worker {
             .name("f1-race-intelligence".into())
             .spawn(move || {
                 let mut engine = engine;
+                let recording_path = path.clone();
                 let mut recorder = match path
                     .as_deref()
-                    .map(|path| Recorder::create(path, DEFAULT_CAPTURE_LIMIT))
+                    .map(|path| {
+                        SessionRecorder::create_with_metadata(
+                            path,
+                            options,
+                            recording_config,
+                            acquisition_config,
+                        )
+                    })
                     .transpose()
                 {
                     Ok(recorder) => recorder,
@@ -164,16 +251,33 @@ impl Worker {
                 let _ = ready.send(Ok(()));
                 let mut current = Status {
                     recording: recorder.is_some(),
+                    segment_limit_bytes: recording_limits.0,
+                    session_budget_bytes: recording_limits.1,
                     ..Status::default()
                 };
                 let mut capture = None;
                 let mut seen_dropped = 0;
                 let mut missing_source_context = false;
+                let mut acquisition = None;
+                let mut controlled: Option<recorder_control::RecorderFeed> = None;
                 while let Ok(input) = inbox.recv() {
                     let losses = dropped.load(Ordering::Relaxed);
                     let result = match input {
                         Input::Stop => break,
+                        Input::Attach(feed) => {
+                            controlled = Some(feed);
+                            Ok(())
+                        }
                         Input::Snapshot(snapshot, now, preceding_losses) => {
+                            if let Some(feed) = &controlled {
+                                feed.observe(&snapshot, now);
+                            }
+                            acquisition = Some(AcquisitionDiagnostics {
+                                network: snapshot.counters,
+                                sources: snapshot.sources,
+                                last_parse_error: snapshot.last_parse_error.map(|e| e.to_string()),
+                                last_error_packet_id: snapshot.last_error_packet_id,
+                            });
                             current
                                 .timings
                                 .queue_wait
@@ -185,6 +289,13 @@ impl Worker {
                                 missing_source_context = false;
                                 seen_dropped = preceding_losses;
                                 let ingested = engine.ingest(&frame);
+                                if let Some(feed) = &controlled {
+                                    match &ingested {
+                                        Ok(()) if feed.recording() => feed.frame(frame.clone()),
+                                        Err(error) => feed.fail(error),
+                                        _ => (),
+                                    }
+                                }
                                 current.timings.analysis.observe(processing.elapsed());
                                 match ingested {
                                     Ok(()) => recorder.as_mut().map_or(Ok(()), |writer| {
@@ -210,22 +321,27 @@ impl Worker {
                                 Ok(())
                             }
                         }
-                        Input::Datagram(bytes, now) => recorder.as_mut().map_or(Ok(()), |writer| {
-                            current
-                                .timings
-                                .queue_wait
-                                .observe(Instant::now().saturating_duration_since(now));
-                            let writing = Instant::now();
-                            let result = writer.datagram(
-                                now.saturating_duration_since(start)
-                                    .as_micros()
-                                    .min(u128::from(u64::MAX))
-                                    as u64,
-                                &bytes,
-                            );
-                            current.timings.recorder.observe(writing.elapsed());
-                            result
-                        }),
+                        Input::Datagram(bytes, now) => {
+                            if let Some(feed) = &controlled {
+                                feed.datagram(&bytes, now);
+                            }
+                            recorder.as_mut().map_or(Ok(()), |writer| {
+                                current
+                                    .timings
+                                    .queue_wait
+                                    .observe(Instant::now().saturating_duration_since(now));
+                                let writing = Instant::now();
+                                let result = writer.datagram(
+                                    now.saturating_duration_since(start)
+                                        .as_micros()
+                                        .min(u128::from(u64::MAX))
+                                        as u64,
+                                    &bytes,
+                                );
+                                current.timings.recorder.observe(writing.elapsed());
+                                result
+                            })
+                        }
                     };
                     if let Err(error) = result {
                         current.recording_error = Some(error.to_string());
@@ -247,6 +363,8 @@ impl Worker {
                     if let Some(writer) = &recorder {
                         current.recorded_frames = writer.stats.frames;
                         current.recorded_datagrams = writer.stats.datagrams;
+                        current.recorded_segments = writer.manifest.segments.len();
+                        current.recorded_bytes = writer.bytes_written();
                     }
                     if let Ok(mut status) = shared.try_write() {
                         *status = current.clone();
@@ -255,19 +373,37 @@ impl Worker {
                 let losses = dropped.load(Ordering::Relaxed);
                 recording.store(false, Ordering::Relaxed);
                 if let Some(writer) = recorder {
-                    capture = Some(writer.finish(losses, None)?);
+                    let mut stats = writer.stats.clone();
+                    capture = Some(match writer.finish(losses, None) {
+                        Ok(stats) => stats,
+                        Err(error) => {
+                            stats.complete = false;
+                            stats.error = Some(error.to_string());
+                            current.recording_error = stats.error.clone();
+                            stats
+                        }
+                    });
                 }
                 current.recording = false;
                 current.dropped_inputs = losses;
                 *shared.write().unwrap_or_else(|e| e.into_inner()) = current.clone();
-                Ok(RunReport {
+                let mut report = RunReport {
                     analysis: engine.report(),
                     capture,
                     dropped_inputs: losses,
                     recording_error: current.recording_error,
                     analysis_error: current.analysis_error,
                     timings: current.timings,
-                })
+                    acquisition,
+                };
+                if let Some(path) = recording_path {
+                    let mut name = path.as_os_str().to_os_string();
+                    name.push(".run.json");
+                    if let Err(error) = save_report(Path::new(&name), &report) {
+                        report.recording_error = Some(format!("diagnostic export: {error}"));
+                    }
+                }
+                Ok(report)
             })?;
         if let Err(error) = initialized
             .recv()
@@ -277,6 +413,8 @@ impl Worker {
             return Err(error);
         }
         Ok(Self {
+            recorder: None,
+            clock: start,
             feed: Some(feed),
             status,
             thread: Some(thread),
@@ -288,10 +426,21 @@ impl Worker {
     }
 
     pub fn status(&self) -> Status {
-        self.status
+        let mut status = self
+            .status
             .read()
             .unwrap_or_else(|e| e.into_inner())
-            .clone()
+            .clone();
+        if let Some(recorder) = &self.recorder {
+            status.recorder = recorder.status();
+            status.recording = status.recorder.recording;
+            status.recorded_bytes = status.recorder.bytes;
+            status.recorded_segments = status.recorder.segments;
+            status.recorded_frames = status.recorder.frames;
+            status.recorded_datagrams = status.recorder.datagrams;
+            status.recording_error = status.recorder.error.clone();
+        }
+        status
     }
 
     /// Stop after queued work and join even when a caller still holds a feed.
@@ -299,11 +448,17 @@ impl Worker {
         if let Some(feed) = self.feed.take() {
             let _ = feed.sender.send(Input::Stop);
         }
-        self.thread
+        let mut report = self
+            .thread
             .take()
             .ok_or_else(|| io::Error::other("worker already finished"))?
             .join()
-            .map_err(|_| io::Error::other("race intelligence worker panicked"))?
+            .map_err(|_| io::Error::other("race intelligence worker panicked"))??;
+        if let Some(recorder) = &mut self.recorder {
+            report.capture = recorder.finish()?;
+            report.recording_error = recorder.status().error;
+        }
+        Ok(report)
     }
 }
 
@@ -327,6 +482,8 @@ mod tests {
             sender,
             dropped: dropped.clone(),
             recording: Arc::new(AtomicBool::new(false)),
+            raw_udp: true,
+            controlled: None,
         };
         feed.snapshot(Snapshot::default(), Instant::now());
         feed.snapshot(Snapshot::default(), Instant::now());

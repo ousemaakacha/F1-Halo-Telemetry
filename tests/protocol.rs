@@ -4,6 +4,39 @@ use f1_halo_telemetry::{
 };
 use std::time::{Duration, Instant};
 
+#[test]
+fn accepted_session_end_is_latched_until_start_or_new_identity() {
+    let mut state = TelemetryState::default();
+    let now = Instant::now();
+    let mut header = Header {
+        format: 2026,
+        game_year: 25,
+        session_uid: 42,
+        packet_id: 3,
+        player: 0,
+        overall_frame: 1,
+        frame: 1,
+        session_time: 1.0,
+        ..Default::default()
+    };
+    assert!(state.apply(Packet::Event(header, *b"SEND"), now));
+    assert!(state.snapshot.session_ended);
+    header.overall_frame = 2;
+    header.frame = 2;
+    header.session_time = 2.0;
+    assert!(state.apply(Packet::Event(header, *b"SSTA"), now));
+    assert!(!state.snapshot.session_ended);
+    header.overall_frame = 3;
+    header.frame = 3;
+    header.session_time = 3.0;
+    assert!(state.apply(Packet::Event(header, *b"SEND"), now));
+    assert!(state.snapshot.session_ended);
+    header.session_uid = 43;
+    header.packet_id = 1;
+    assert!(state.apply(Packet::Session(header, SessionData::default()), now));
+    assert!(!state.snapshot.session_ended);
+}
+
 fn wire(id: u8, player: u8, frame: u32) -> Vec<u8> {
     let size = match id {
         1 => 926,
@@ -51,7 +84,7 @@ fn unused_best_lap_numbers_do_not_discard_valid_time_trial_history_records() {
         bytes[..2].copy_from_slice(&format.to_le_bytes());
         bytes[31] = 1;
         bytes[32..36].copy_from_slice(&[199, 199, 199, 8]);
-        let Packet::History(_, history) = parse(&bytes).unwrap() else {
+        let Packet::HistoryRecords(_, history, _) = parse(&bytes).unwrap() else {
             panic!("missing player history");
         };
         assert_eq!(history.completed_laps, 1);
@@ -780,6 +813,9 @@ fn visibility_reads_session_and_local_driver_fields_and_validates_booleans() {
                 session_type: 18,
                 spectating: true,
                 safety_car: Some(0),
+                weather: Some(0),
+                track_temperature_c: Some(0),
+                air_temperature_c: Some(0),
             }
         );
         for (offset, field) in [(43, "gamePaused"), (44, "isSpectating")] {
@@ -1039,7 +1075,7 @@ fn history_compares_last_completed_lap_with_previous_valid_personal_best() {
     for player in [0, 23] {
         for (last, delta) in [(90_230, 230), (89_880, -120), (90_000, 0)] {
             let bytes = history_wire(player, 600, &[(90_000, 15), (last, 15), (1_000, 15)]);
-            let Packet::History(header, history) = parse(&bytes).unwrap() else {
+            let Packet::HistoryRecords(header, history, _) = parse(&bytes).unwrap() else {
                 panic!()
             };
             assert_eq!(header.player, player);
@@ -1055,7 +1091,8 @@ fn history_compares_last_completed_lap_with_previous_valid_personal_best() {
             vec![(90_000, 15), (89_880, 14), (10_000, 15)],
             vec![(90_000, 15), (0, 15), (10_000, 15)],
         ] {
-            let Packet::History(_, history) = parse(&history_wire(player, 600, &laps)).unwrap()
+            let Packet::HistoryRecords(_, history, _) =
+                parse(&history_wire(player, 600, &laps)).unwrap()
             else {
                 panic!()
             };
@@ -1066,7 +1103,7 @@ fn history_compares_last_completed_lap_with_previous_valid_personal_best() {
             600,
             &[(80_000, 14), (90_000, 15), (90_230, 15), (1_000, 15)],
         );
-        let Packet::History(_, history) = parse(&bytes).unwrap() else {
+        let Packet::HistoryRecords(_, history, _) = parse(&bytes).unwrap() else {
             panic!()
         };
         assert_eq!(history.delta_ms(), Some(230));
@@ -1075,7 +1112,8 @@ fn history_compares_last_completed_lap_with_previous_valid_personal_best() {
     laps[0] = (90_000, 15);
     laps[98] = (90_230, 15);
     laps[99] = (1_000, 15);
-    let Packet::History(_, history) = parse(&history_wire(23, 600, &laps)).unwrap() else {
+    let Packet::HistoryRecords(_, history, _) = parse(&history_wire(23, 600, &laps)).unwrap()
+    else {
         panic!()
     };
     assert_eq!(history.completed_laps, 99);

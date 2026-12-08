@@ -1,5 +1,46 @@
 # Architettura e scelte native
 
+## Controlli recorder e lifecycle — 8 dicembre 2026
+
+Il percorso nativo usa `Worker::start_controlled`: il worker RIE continua a
+normalizzare/analizzare; inoltra dati a una coda recorder limitata da 512
+elementi con `try_send`. Scrittura, rotazione, spazio e sync sono sul worker
+recorder; verifica Replay e report su job di salvataggio separati, al massimo
+due in volo. Nessun I/O recorder nei thread UI/UDP/RIE del percorso controllato.
+Le API precedenti rimangono disponibili per catture/strumenti compatibili.
+
+Comandi UI su coda limitata, non bloccanti; un producer viene contato prima
+di leggere il flag attivo. Stop disabilita l'ammissione e drena anche i producer
+già in volo prima di chiudere. Le perdite recorder e quelle RIE successive
+all'avvio sono conservate nel footer; quelle precedenti non appartengono alla
+nuova cattura. L'analisi per-file parte da zero e non incorpora il prefisso live.
+Un salvataggio precedente non sovrascrive lo stato della cattura successiva.
+
+Il lifecycle segue identità/epoca/generazione osservate, senza equiparare i clock
+Live/EA. `SEND` accettato è latched nello Snapshot; SSTA, nuova identità e reset
+lo azzerano. Pausa e flashback non chiudono la cattura. Timeout disconnessione
+30 s; una pausa nota richiede ripresa, fine esplicita, nuova sessione o chiusura
+normale. Le impostazioni storiche diventano Manual inattivo; nessun flag di
+attività viene persistito. [Uso](RIE.md), [verifiche](PROJECT_STATUS.md).
+
+## Foundation hardening v4 — 7 dicembre 2026
+
+Il confine resta parser/stato → Snapshot → adapter/Frame → worker RIE. Il
+renderer non legge recorder o dati di analisi. Le copie UDP originali di input
+e Status sopravvivono alla fusione HUD; il RIE usa il dominio EA per il clock
+EA e conserva assenze/provenienza Live. Buffer limitato a 64 stamp dello stesso
+frame/sorgente; tolleranze invariate.
+
+History completa entra nel Frame v2 e riconcilia giri già conclusi. Reference,
+statistiche, microsettori e geometria derivano dai giri attualmente ammessi.
+Stato/identità separano flashback e riavvii. Il worker scrive segmenti `.f1rie`,
+manifest sostituito atomicamente e `.f1rie.run.json` alla chiusura. Rotazione,
+hash incrementale, spazio, flush e sync non passano dai thread UDP/UI. Le code
+restano limitate e non bloccanti nel produttore; il sync finale è distinto dai
+timing per campione. Replay continuo e bundle sono consumatori offline.
+La CLI raw esercita il parser; il replay normalizzato mantiene il suo significato
+storico. [Contratto](DATA_REQUIREMENTS.md), [verifiche](RIE_FOUNDATION_HARDENING_REPORT.md).
+
 ## Gateway UDP locale
 
 `f1-telemetry-gateway` è un processo autonomo: riceve datagrammi locali su una

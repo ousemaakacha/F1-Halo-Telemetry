@@ -21,7 +21,7 @@ use windows::{
                 SetWindowTheme,
             },
             HiDpi::*,
-            Input::HRAWINPUT,
+            Input::{HRAWINPUT, KeyboardAndMouse::EnableWindow},
             Shell::*,
             WindowsAndMessaging::*,
         },
@@ -42,6 +42,7 @@ pub const WEAR_CRIT: u16 = 134;
 pub const FPS: u16 = 140;
 pub const HOTKEY: u16 = 141;
 pub const VISIBILITY_HOTKEY: u16 = 142;
+const RECORDING_HOTKEY: u16 = 187;
 const BATTERY_STATUS: u16 = 143;
 pub const HALO_MODEL: u16 = 144;
 pub const REAR_VIEW: u16 = 145;
@@ -71,6 +72,16 @@ pub const F1_TV_RACE: u16 = 216;
 pub const F1_TV_TT: u16 = 217;
 pub const TOGGLE_RADAR: u16 = 218;
 pub const TOGGLE_TURNS: u16 = 219;
+pub const REC_TOGGLE: u16 = 220;
+pub const REC_FOLDER: u16 = 221;
+pub const REC_EXPORT: u16 = 222;
+pub const REC_MODE: u16 = 180;
+const REC_DIRECTORY: u16 = 181;
+const REC_SEGMENT: u16 = 182;
+const REC_BUDGET: u16 = 183;
+const REC_RAW: u16 = 184;
+const REC_FRAMES: u16 = 185;
+const REC_STATUS: u16 = 186;
 const DIAGNOSTICS: u16 = 300;
 const RESULT: u16 = 301;
 const CONNECTION_STATUS: u16 = 302;
@@ -466,6 +477,7 @@ impl Panel {
             580,
         )?;
         self.edit(VISIBILITY_HOTKEY, 264, 477, 580)?;
+        self.edit(RECORDING_HOTKEY, 264, 604, 580)?;
 
         self.building_page = Some(Page::Radar);
         self.button("Show radar", RADAR, 264, 213, 260, true)?;
@@ -494,6 +506,34 @@ impl Panel {
             self.label(label, 264 + dx, y, 122)?;
             self.edit(TURNS + offset, 264 + dx, y + 24, 122)?;
         }
+
+        self.building_page = Some(Page::Recorder);
+        self.label("Recording mode", 264, 242, 260)?;
+        self.combo(
+            REC_MODE,
+            264,
+            266,
+            260,
+            &["Disabled", "Manual", "Automatic"],
+        )?;
+        self.button("Start recording", REC_TOGGLE, 554, 266, 290, false)?;
+        self.control(
+            w!("EDIT"),
+            "Idle",
+            REC_STATUS,
+            (264, 315, 580, 94),
+            WS_TABSTOP | WINDOW_STYLE((ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL) as u32),
+        )?;
+        self.label("Recordings folder", 264, 430, 580)?;
+        self.edit(REC_DIRECTORY, 264, 454, 580)?;
+        self.label("Segment limit (MiB)", 264, 494, 260)?;
+        self.edit(REC_SEGMENT, 264, 518, 260)?;
+        self.label("Session budget (MiB)", 554, 494, 290)?;
+        self.edit(REC_BUDGET, 554, 518, 290)?;
+        self.button("Raw UDP", REC_RAW, 264, 560, 150, true)?;
+        self.button("Normalized frames", REC_FRAMES, 430, 560, 220, true)?;
+        self.button("Open folder", REC_FOLDER, 264, 604, 260, false)?;
+        self.button("Export session report", REC_EXPORT, 554, 604, 290, false)?;
 
         self.building_page = Some(Page::Diagnostics);
         self.control(
@@ -540,6 +580,12 @@ impl Panel {
         }
         self.reflow();
         true
+    }
+
+    pub fn show_recorder(&mut self) {
+        if let Some(index) = Page::ALL.iter().position(|page| *page == Page::Recorder) {
+            self.navigate(theme::NAV + index as u16);
+        }
     }
 
     pub fn show_existing() {
@@ -686,6 +732,99 @@ impl Panel {
         );
         self.set(HOTKEY, &s.hotkey);
         self.set(VISIBILITY_HOTKEY, &s.visibility_hotkey);
+        self.set(RECORDING_HOTKEY, &s.recording_hotkey);
+        self.populate_recorder(s);
+    }
+
+    pub fn populate_recorder(&self, s: &Settings) {
+        use crate::intelligence::recorder_control::Mode;
+        self.select(
+            REC_MODE,
+            match s.recording_mode {
+                Mode::Disabled => 0,
+                Mode::Manual => 1,
+                Mode::Automatic => 2,
+            },
+        );
+        self.set(REC_DIRECTORY, &s.recording_directory.to_string_lossy());
+        self.set(
+            REC_SEGMENT,
+            &format!("{}", s.recording.segment_bytes as f64 / 1_048_576.0),
+        );
+        self.set(
+            REC_BUDGET,
+            &format!("{}", s.recording.session_bytes as f64 / 1_048_576.0),
+        );
+        self.check(REC_RAW, s.recording.raw_udp);
+        self.check(REC_FRAMES, s.recording.normalized_frames);
+    }
+
+    pub fn read_recorder(&self, old: &Settings) -> std::result::Result<Settings, String> {
+        use crate::intelligence::recorder_control::Mode;
+        let mut settings = old.clone();
+        settings.recording_mode = match self.selected(REC_MODE) {
+            0 => Mode::Disabled,
+            1 => Mode::Manual,
+            2 => Mode::Automatic,
+            _ => return Err("Choose a recorder mode".into()),
+        };
+        settings.recording_directory = self.text(REC_DIRECTORY).trim().into();
+        let bytes = |id, label: &str| -> std::result::Result<u64, String> {
+            let value: f64 = self
+                .text(id)
+                .trim()
+                .replace(',', ".")
+                .parse()
+                .map_err(|_| format!("{label}: enter MiB"))?;
+            if !value.is_finite() || !(0.0..=1_048_576.0).contains(&value) {
+                return Err(format!("{label}: invalid size"));
+            }
+            Ok((value * 1_048_576.0).round() as u64)
+        };
+        settings.recording.segment_bytes = bytes(REC_SEGMENT, "Segment limit")?;
+        settings.recording.session_bytes = bytes(REC_BUDGET, "Session budget")?;
+        settings.recording.raw_udp = self.checked(REC_RAW);
+        settings.recording.normalized_frames = self.checked(REC_FRAMES);
+        if settings.recording_mode != Mode::Disabled
+            && !settings.recording.raw_udp
+            && !settings.recording.normalized_frames
+        {
+            return Err("Select raw UDP or normalized frames".into());
+        }
+        settings.validate()?;
+        Ok(settings)
+    }
+
+    pub fn recorder_status(&self, status: &crate::intelligence::recorder_control::RecorderStatus) {
+        if !self.visible() {
+            return;
+        }
+        if self.theme.recorder_active.replace(status.recording) != status.recording {
+            unsafe {
+                let _ = InvalidateRect(Some(self.hwnd), None, false);
+            }
+        }
+        let seconds = status.duration_us / 1_000_000;
+        self.set(
+            REC_TOGGLE,
+            if status.recording {
+                "Stop & Save"
+            } else {
+                "Start recording"
+            },
+        );
+        unsafe {
+            let _ = EnableWindow(
+                self.controls[&REC_TOGGLE],
+                status.mode == crate::intelligence::recorder_control::Mode::Manual,
+            );
+        }
+        self.set(REC_STATUS, &format!("{} · {:02}:{:02}:{:02} · {:.2} MiB · {} segments\r\nLaps: {} valid / {} rejected · Source: {}\r\n{}\r\n{}",
+            status.state, seconds / 3600, seconds / 60 % 60, seconds % 60, status.bytes as f64 / 1_048_576.0,
+            status.segments, status.eligible_laps, status.rejected_laps,
+            status.source.map(|s| format!("{s:?}")).unwrap_or_else(|| "Unavailable".into()),
+            status.error.as_deref().or(status.last_save_error.as_deref()).or(status.warning.as_deref()).unwrap_or(""),
+            status.exported_report.as_ref().and_then(|p| p.file_name()).map(|p| format!("Report: {}", p.to_string_lossy())).unwrap_or_else(|| status.path.as_ref().and_then(|p| p.file_name()).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default())));
     }
 
     pub fn populate_layout(&self, s: &Settings) {
@@ -826,8 +965,8 @@ impl Panel {
         };
         s.hotkey = self.text(HOTKEY).trim().into();
         s.visibility_hotkey = self.text(VISIBILITY_HOTKEY).trim().into();
-        s.validate()?;
-        Ok(s)
+        s.recording_hotkey = self.text(RECORDING_HOTKEY).trim().into();
+        self.read_recorder(&s)
     }
 
     pub fn result(&self, text: &str) {
@@ -1427,6 +1566,7 @@ mod tests {
         unsafe {
             let _ = ShowWindow(panel.hwnd, SW_SHOWNOACTIVATE);
         }
+        assert_recorder_controls(&mut panel, &settings);
         assert_hover_paints_locally(&panel);
         assert_control_print_uses_the_skin(&panel);
         panel.navigate(
@@ -1531,6 +1671,46 @@ mod tests {
                 assert_eq!(read.hide_halo_side_view, !side);
             }
         }
+    }
+
+    fn assert_recorder_controls(panel: &mut Panel, settings: &Settings) {
+        use crate::intelligence::recorder_control::{Mode, RecorderStatus};
+        panel.show_recorder();
+        assert_eq!(panel.theme.page.get(), Page::Recorder);
+        unsafe {
+            let _ = UpdateWindow(panel.hwnd);
+        }
+        assert_eq!(panel.selected(REC_MODE), 1);
+        panel.set(IP, "unsaved invalid network edit");
+        panel.set(REC_DIRECTORY, "test-recordings");
+        panel.set(REC_SEGMENT, "0.0625");
+        panel.set(REC_BUDGET, "16");
+        panel.check(REC_RAW, false);
+        let updated = panel.read_recorder(settings).unwrap();
+        assert_eq!(updated.bind_ip, settings.bind_ip);
+        assert_eq!(updated.recording.segment_bytes, 65_536);
+        assert_eq!(updated.recording.session_bytes, 16 * 1024 * 1024);
+        assert!(!updated.recording.raw_udp);
+        assert!(updated.recording.normalized_frames);
+        panel.check(REC_FRAMES, false);
+        assert!(panel.read_recorder(settings).is_err());
+        panel.select(REC_MODE, 0);
+        assert_eq!(
+            panel.read_recorder(settings).unwrap().recording_mode,
+            Mode::Disabled
+        );
+        panel.recorder_status(&RecorderStatus {
+            recording: true,
+            state: "REC".into(),
+            duration_us: 3_000_000,
+            ..Default::default()
+        });
+        assert_eq!(panel.text(REC_TOGGLE), "Stop & Save");
+        assert!(panel.text(REC_STATUS).contains("00:00:03"));
+        panel.recorder_status(&RecorderStatus::default());
+        assert_eq!(panel.text(REC_TOGGLE), "Start recording");
+        panel.populate(settings, false);
+        panel.navigate(theme::NAV);
     }
 
     fn assert_opacity_controls_validate_percent_and_keep_unedited_precision(panel: &Panel) {

@@ -179,6 +179,10 @@ pub struct Settings {
     pub fps: FpsLimit,
     pub hotkey: String,
     pub visibility_hotkey: String,
+    pub recording_hotkey: String,
+    pub recording: crate::intelligence::segmented::RecordingOptions,
+    pub recording_mode: crate::intelligence::recorder_control::Mode,
+    pub recording_directory: PathBuf,
 }
 
 impl Default for Settings {
@@ -221,6 +225,10 @@ impl Default for Settings {
             fps: FpsLimit::Fps60,
             hotkey: "Ctrl+Shift+H".into(),
             visibility_hotkey: "Ctrl+Shift+O".into(),
+            recording_hotkey: "Ctrl+Shift+R".into(),
+            recording: Default::default(),
+            recording_mode: Default::default(),
+            recording_directory: PathBuf::from("exports"),
         }
     }
 }
@@ -290,6 +298,10 @@ impl Settings {
     }
 
     pub fn validate(&self) -> Result<(), String> {
+        self.recording.validate().map_err(|e| e.to_string())?;
+        if self.recording_directory.as_os_str().is_empty() {
+            return Err("Choose a recordings folder".into());
+        }
         self.endpoint()?;
         if self.schema_version != 1 {
             return Err("Unsupported settings version".into());

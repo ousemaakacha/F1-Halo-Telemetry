@@ -17,6 +17,8 @@ pub struct Curve {
     pub end_m: f64,
     pub apex_m: f64,
     pub signed_curvature_per_m: f64,
+    pub wraps_finish: bool,
+    pub apex_kind: &'static str,
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
@@ -26,6 +28,8 @@ pub struct TrackModel {
     pub coverage_fraction: f64,
     pub points: Vec<TrackPoint>,
     pub curves: Vec<Curve>,
+    pub periodic: bool,
+    pub closure_gap_m: f64,
 }
 
 /// Signed Menger curvature in the XZ plane, in inverse metres.
@@ -42,7 +46,14 @@ pub fn curvature(a: [f64; 3], b: [f64; 3], c: [f64; 3]) -> Option<f64> {
 }
 
 pub(crate) fn learn(laps: &[Lap], length: f64, config: &Config) -> Option<TrackModel> {
-    let valid: Vec<_> = laps.iter().filter(|lap| lap.eligible()).collect();
+    let reference = laps
+        .iter()
+        .filter(|lap| lap.eligible())
+        .min_by_key(|lap| lap.total_ms)?;
+    let valid: Vec<_> = laps
+        .iter()
+        .filter(|lap| lap.eligible() && lap.conditions == reference.conditions)
+        .collect();
     if valid.len() < config.min_track_laps || length <= 0.0 {
         return None;
     }
@@ -90,20 +101,50 @@ pub(crate) fn learn(laps: &[Lap], length: f64, config: &Config) -> Option<TrackM
     if points.len() < 3 {
         return None;
     }
-    for i in 1..points.len() - 1 {
-        if points[i + 1].distance_m - points[i - 1].distance_m <= config.sample_step_m * 2.01 {
-            points[i].signed_curvature_per_m = curvature(
-                points[i - 1].position_m,
-                points[i].position_m,
-                points[i + 1].position_m,
-            );
+    let last = points.len() - 1;
+    let closure_gap_m = length - points[last].distance_m + points[0].distance_m;
+    let closure_distance = (points[last].position_m[0] - points[0].position_m[0])
+        .hypot(points[last].position_m[2] - points[0].position_m[2]);
+    let periodic =
+        closure_gap_m <= config.sample_step_m * 2.01 && closure_distance <= config.max_gap_m;
+    let duplicate_endpoint = closure_gap_m == 0.0;
+    for i in 0..points.len() {
+        let previous = if i > 0 {
+            Some(i - 1)
+        } else if periodic {
+            Some(if duplicate_endpoint { last - 1 } else { last })
+        } else {
+            None
+        };
+        let next = if i < last {
+            Some(i + 1)
+        } else if periodic {
+            Some(if duplicate_endpoint { 1 } else { 0 })
+        } else {
+            None
+        };
+        if let Some((a, c)) = previous.zip(next) {
+            let before = (points[i].distance_m - points[a].distance_m).rem_euclid(length);
+            let after = (points[c].distance_m - points[i].distance_m).rem_euclid(length);
+            if before <= config.sample_step_m * 1.01 && after <= config.sample_step_m * 1.01 {
+                points[i].signed_curvature_per_m = curvature(
+                    points[a].position_m,
+                    points[i].position_m,
+                    points[c].position_m,
+                );
+            }
         }
     }
     let mut curves = Vec::new();
+    let mut runs = Vec::new();
     let mut run: Option<(usize, usize)> = None;
-    let finish = |start: usize, end: usize, curves: &mut Vec<Curve>| {
-        if points[end].distance_m - points[start].distance_m >= config.min_curve_length_m {
-            let apex = (start..=end)
+    let finish = |start: usize, end: usize, wraps_finish: bool, curves: &mut Vec<Curve>| {
+        let run_length = points[end].distance_m - points[start].distance_m
+            + if wraps_finish { length } else { 0.0 };
+        if run_length >= config.min_curve_length_m {
+            let indices = (start..if wraps_finish { points.len() } else { end + 1 })
+                .chain(0..if wraps_finish { end + 1 } else { 0 });
+            let apex = indices
                 .max_by(|&a, &b| {
                     points[a]
                         .signed_curvature_per_m
@@ -118,6 +159,8 @@ pub(crate) fn learn(laps: &[Lap], length: f64, config: &Config) -> Option<TrackM
                 end_m: points[end].distance_m,
                 apex_m: points[apex].distance_m,
                 signed_curvature_per_m: points[apex].signed_curvature_per_m.unwrap(),
+                wraps_finish,
+                apex_kind: "geometric_curvature_peak",
             });
         }
     };
@@ -135,7 +178,7 @@ pub(crate) fn learn(laps: &[Lap], length: f64, config: &Config) -> Option<TrackM
                 run = Some((start, i));
                 continue;
             }
-            finish(start, end, &mut curves);
+            runs.push((start, end));
             run = None;
         }
         if active.is_some() {
@@ -143,7 +186,25 @@ pub(crate) fn learn(laps: &[Lap], length: f64, config: &Config) -> Option<TrackM
         }
     }
     if let Some((start, end)) = run {
-        finish(start, end, &mut curves);
+        runs.push((start, end));
+    }
+    if periodic
+        && runs.len() >= 2
+        && runs[0].0 == 0
+        && runs.last().unwrap().1 == last
+        && points[runs[0].0].signed_curvature_per_m.unwrap().signum()
+            == points[runs.last().unwrap().1]
+                .signed_curvature_per_m
+                .unwrap()
+                .signum()
+        && closure_gap_m <= config.sample_step_m * 1.01
+    {
+        let first = runs.remove(0);
+        let last_run = runs.pop().unwrap();
+        finish(last_run.0, first.1, true, &mut curves);
+    }
+    for (start, end) in runs {
+        finish(start, end, false, &mut curves);
     }
     Some(TrackModel {
         kind: "driven_line_experimental",
@@ -151,5 +212,7 @@ pub(crate) fn learn(laps: &[Lap], length: f64, config: &Config) -> Option<TrackM
         coverage_fraction: points.len() as f64 / (steps + 1) as f64,
         points,
         curves,
+        periodic,
+        closure_gap_m,
     })
 }

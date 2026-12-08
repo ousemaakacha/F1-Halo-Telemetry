@@ -1,0 +1,6 @@
+{
+  "segment_bytes": 8388608,
+  "session_bytes": 2147483648,
+  "min_free_bytes": 67108864,
+  "raw_udp": true
+}

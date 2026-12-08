@@ -28,16 +28,18 @@ pub enum Page {
     Connection,
     Shortcuts,
     Diagnostics,
+    Recorder,
 }
 
 impl Page {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Layout,
         Self::Tyres,
         Self::Radar,
         Self::Turns,
         Self::Colours,
         Self::Connection,
+        Self::Recorder,
         Self::Shortcuts,
         Self::Diagnostics,
     ];
@@ -52,6 +54,7 @@ impl Page {
             Self::Connection => "Connection",
             Self::Shortcuts => "Shortcuts",
             Self::Diagnostics => "Diagnostics",
+            Self::Recorder => "Telemetry Recorder",
         }
     }
 
@@ -65,6 +68,7 @@ impl Page {
             Self::Connection => "F1 25, Swofty mods and 2026 Season Pack telemetry.",
             Self::Shortcuts => "Keep overlay controls within reach while you drive.",
             Self::Diagnostics => "Live receiver, rendering and battery information.",
+            Self::Recorder => "Choose a mode, record telemetry and verify your saved sessions.",
         }
     }
 }
@@ -76,6 +80,7 @@ fn rgb(hex: u32) -> COLORREF {
 pub struct Theme {
     dpi: u32,
     pub page: Cell<Page>,
+    pub recorder_active: Cell<bool>,
     pub layout: Cell<ResponsiveLayout>,
     pub children: Vec<PositionedControl>,
     reflowing: Cell<bool>,
@@ -112,6 +117,7 @@ impl Theme {
         Self {
             dpi,
             page: Cell::new(Page::Layout),
+            recorder_active: Cell::new(false),
             layout: Cell::new(ResponsiveLayout::new(WIDTH, HEIGHT, Page::Layout)),
             children: Vec::new(),
             reflowing: Cell::new(false),
@@ -319,7 +325,7 @@ impl Theme {
             let checked = SendMessageW(hwnd, BM_GETCHECK, None, None).0 == 1;
             let toggle = matches!(
                 id,
-                DEMO | HALO | TYRES | RADAR | TURNS | REAR_VIEW | SIDE_VIEW
+                DEMO | HALO | TYRES | RADAR | TURNS | REAR_VIEW | SIDE_VIEW | REC_RAW | REC_FRAMES
             );
             let state = SendMessageW(hwnd, BM_GETSTATE, None, None).0;
             let pressed = state & 4 != 0;
@@ -518,14 +524,14 @@ impl Theme {
             p.text("WORKSPACE", (26, 112, 170, 20), 1, MUTED, DT_SINGLELINE);
             p.text(
                 "Made for your cockpit.",
-                (26, 615, 172, 23),
+                (26, 638, 172, 23),
                 0,
                 TEXT,
                 DT_SINGLELINE,
             );
             p.text(
-                "Native overlays\nUDP 2025 / 2026",
-                (26, 645, 170, 43),
+                "UDP 2025 / 2026",
+                (26, 669, 170, 22),
                 1,
                 MUTED,
                 DT_WORDBREAK,
@@ -703,7 +709,29 @@ impl Theme {
                 Page::Shortcuts => {
                     p.card((244, 196, 620, 166), "Edit / Race Mode");
                     p.card((244, 382, 620, 166), "HUD visibility");
-                    p.text("Edit: drag to move · resize at the corners\nWheel: scale · Shift + wheel: background · Esc: Race Mode", (264, 572, 580, 54), 0, MUTED, DT_WORDBREAK);
+                    p.card(
+                        (244, 568, 620, 74),
+                        "Telemetry Recorder · Manual start / Stop & Save",
+                    );
+                }
+                Page::Recorder => {
+                    p.card((244, 196, 620, 220), "Telemetry Recorder");
+                    p.text(
+                        if self.recorder_active.get() {
+                            "● REC"
+                        } else {
+                            "IDLE"
+                        },
+                        (744, 209, 100, 24),
+                        1,
+                        if self.recorder_active.get() {
+                            0xff505e
+                        } else {
+                            MUTED
+                        },
+                        DT_SINGLELINE,
+                    );
+                    p.card((244, 420, 620, 230), "");
                 }
                 Page::Diagnostics => {
                     p.card((244, 196, 620, 138), "Automatic ERS capacity");
@@ -849,6 +877,9 @@ impl Painter<'_> {
         colour: u32,
         flags: DRAW_TEXT_FORMAT,
     ) {
+        if text.is_empty() {
+            return;
+        }
         let mut text: Vec<u16> = text.encode_utf16().collect();
         unsafe {
             SelectObject(self.dc, self.theme.fonts[font].into());
@@ -911,6 +942,10 @@ impl Painter<'_> {
                 self.round((14, 16, 24, 17), colour, colour, 3);
                 self.line(18, 21, 34, 21, SIDE);
                 self.line(20, 28, 32, 28, SIDE);
+            }
+            Page::Recorder => {
+                self.round((15, 13, 23, 23), SIDE, colour, 5);
+                self.round((21, 19, 11, 11), colour, colour, 11);
             }
             Page::Diagnostics => {
                 for (x, y, h) in [(16, 25, 9), (25, 17, 17), (34, 11, 23)] {

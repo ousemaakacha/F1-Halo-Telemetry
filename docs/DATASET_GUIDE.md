@@ -1,5 +1,117 @@
 # Dataset necessari e protocollo di raccolta
 
+## Partire da due sessioni — fondazione v4, 7 dicembre 2026
+
+Le quattro catture del 6 dicembre restano utilizzabili e non vanno ripetute
+per recuperare i dati già presenti. Ora servono **due nuove sessioni mirate**
+per verificare l'acquisizione aggiornata durante il gioco. Il piano R01–R16
+sotto è un ampliamento successivo, non un prerequisito per il primo riscontro.
+Report tecnico: [RIE_FOUNDATION_HARDENING_REPORT](RIE_FOUNDATION_HARDENING_REPORT.md).
+
+### Avviare, interrompere, esportare
+
+1. Usare il binario aggiornato in `target/release`; chiudere l'istanza precedente
+   con **Exit**, poi avviare `Avvia-registrazione.cmd`. Annotare SHA256 EXE,
+   build gioco/addon, stagione, impostazione/frequenza UDP e porta effettiva.
+   Con gateway ogni consumer mantiene la propria porta; non aprire due receiver
+   sulla stessa porta. Il gioco può restare aperto.
+   Nel pannello Telemetry Recorder scegliere Manual e **Start recording**:
+   il launcher aggiornato non avvia più la cattura implicitamente.
+2. Registrare video del cronometro/invalidità e note prima di leggere l'analisi.
+   Annotare anche setup, assistenze, periferica, vettura, mescola, fuel, meteo
+   e temperatura osservabili; sconosciuto resta sconosciuto.
+3. Dopo l'ultimo giro utile attraversare il traguardo e percorrere circa 100 m.
+   Lasciare arrivare History per qualche secondo, quindi **Stop & Save** e
+   attendere lo stato finale del salvataggio. Exit normale finalizza comunque.
+   Non usare la chiusura forzata come stop ordinario.
+4. Aprire `Esporta-sessione.cmd`: sceglie la registrazione più recente in exports. Oppure
+   trascinare il file `.f1rie` o il manifest sullo stesso comando per sceglierlo
+   esplicitamente. La cartella `exports/bundle-...` contiene dati e report.
+   Con una destinazione personalizzata trascinare esplicitamente il file o
+   il manifest; **Export session report** nel pannello salva invece il report
+   direttamente nella cartella configurata.
+5. Leggere `REPORT.md` e `bundle.json`: controllare completezza, frame non nulli,
+   segmenti mancanti, perdite, errori, giri/History e `quality.csv`. Conservare
+   **tutti** i `.partNNNNNN.f1rie`, il file iniziale e il manifest. Aggiungere
+   video/audio/annotazioni indipendenti al bundle prima di consegnarlo.
+
+Un file fisicamente completo con zero frame non è una sessione utile. Un
+prefisso incompleto resta analizzabile, ma non diventa completo. Il recorder
+scrive automaticamente `.f1rie.run.json` e `.f1rie.diagnostics.json` al
+salvataggio. Il flag CLI `--intelligence-report` rimane disponibile per il
+report esplicitamente richiesto nel formato precedente.
+
+Per H01 forzare rotazioni frequenti senza toccare layout/preferenze esistenti:
+
+```powershell
+.\target\release\f1-halo-telemetry.exe --record-telemetry .\exports\H01-nuovo.f1rie --recording-options .\validation\recording-pilot-v2.json
+```
+
+Il profilo usa segmenti da 8 MiB, budget telemetrico 2 GiB e riserva libera
+64 MiB. I default ordinari sono 256 MiB/segmento e 4 GiB/sessione. Il budget
+copre i segmenti: manifest, report, CSV e copia bundle richiedono spazio
+aggiuntivo. Per H01 tenere almeno 6 GiB liberi prima di iniziare. Non viene
+eliminata automaticamente alcuna cattura. Esaurimento budget/spazio produce
+errore e sessione incompleta, non una conclusione fittizia.
+
+### Prove minime di telemetria
+
+| ID | Circuito / modalità / stagione / sorgente | Giri e condizioni | Azioni / annotazioni indipendenti | File e controllo finale |
+|---|---|---|---|---|
+| H01 | Monza, FP offline, stagione 2026 in F1 25, UDP 2026 + Swofty documentato | 1 out-lap, 3 puliti, 1 invalidato, inizio del giro di conferma; asciutto stabile, auto/setup/assistenze fissi | Usare profilo 8 MiB; annotare ingresso/uscita box, tempi e invalidità. Nessuna frenata da coach da classificare. Confermare in diagnostica se il contesto è davvero Mixed; altrimenti dichiarare UDP, senza fingere una prova mista | `.f1rie`, manifest, parti, `.run.json`, bundle, video e note. Almeno 3 segmenti, zero perdite/errori desiderati; ogni assenza va riportata. Confrontare campioni unici associati e duplicati, non solo il numero delle pubblicazioni. Verificare 3 giri puliti, esclusione box/invalidato, tempi e conferme History |
+| H02 | Monza, TT offline, stessa stagione/formato, UDP ufficiale | 2 puliti, 1 invalidato, 1 con pausa; restart/flashback se consentito e passaggio di conferma: circa 6 tentativi | Invalidare vicino alla fine solo quando sicuro offline; annotare prima comparsa della validità ufficiale e successivo aggiornamento History. Pausa 2–5 s. Se TT non offre flashback, annotare indisponibile e usare il restart ordinario. Disabilitare il bridge solo tramite procedura addon documentata; se resta attivo, dichiarare Mixed | Stessi file H01. Riferimento invalidato rimosso; nessun confronto attraversa timeline/restart; metriche annotate non ricavate dall'output. Distinguere Provisional, Confirmed e Invalidated. Un TT ambiguo rimane provvisorio |
+
+Per ogni giro annotare identificativo cattura, tempo video/cattura, giro e
+incertezza dell'ancoraggio. Il contatore TT può restare fisso: usare anche
+crossing, cronometro e tempi finali. Le etichette generate sono vuote: non
+assegnare `reviewed=true` senza aver revisionato il video/note indipendenti.
+Le clip della stessa sessione condividono `session_group` e split.
+
+Se H01/H02 mostrano dati coerenti, ampliare soltanto dove serve:
+
+| ID | Prova successiva | Scopo e criterio |
+|---|---|---|
+| H03 | Monza, gara offline 2026 contro AI, 8 giri, asciutto, UDP/misto, default segmenti o profilo pilota | Verificare copertura e History in gara, mescola/fuel/meteo/setup, continuità traguardo e assenza di perdite. Per durata reale lunga registrare poi uno stint ≥40 minuti; la durata simulata dei benchmark non la sostituisce |
+| H04 | Circuito moddato identificato, offline, Swofty-only documentato, 3 giri più pausa/box | Annotare build e maschere LAP_TIMES/PROGRESS/WORLD/pit. Clock o identità mancanti devono lasciare i riferimenti disabilitati. UDP di nuovo attivo soltanto in una cattura distinta per verificare il fallback. Niente FORCE, nuovi hook o memoria di processo |
+
+Per H03 lungo, stimare il consumo dai byte/minuto di H01 e preparare un budget
+adeguato prima dello stint. Per esempio `session_bytes=8589934592` (8 GiB),
+segmenti ordinari da 256 MiB e almeno 18 GiB liberi se si vuole anche una copia
+bundle; non assumere che 4 GiB bastino a ogni durata/frequenza. Il budget resta
+un limite esplicito, non una durata garantita.
+
+Tre giri contributori consentono una traiettoria sperimentale; confrontare
+il raccordo del traguardo e gli apex con punti/video indipendenti. La linea
+percorsa, il riferimento, la mezzeria ufficiale, l'apice geometrico e l'apice
+di guida restano concetti distinti. Non rinominare i segmenti come curve ufficiali.
+
+### Coaching: dataset successivo e separato
+
+Solo dopo la verifica telemetrica: C01 calibrazione e C02 valutazione, due
+sessioni TT a Monza asciutto con stesso setup/assistenze. Ciascuna: due puliti,
+una frenata deliberatamente anticipata e una moderatamente ritardata in T1,
+poi crossing di conferma. Registrare intenzione, onset osservabile e incertezza
+prima dell'analisi. Non classificare automaticamente l'intenzione come verità
+misurata o l'anticipo come errore. Protocollo e criteri in
+[DRIVING_COACH_V1.md](DRIVING_COACH_V1.md). Nessun consiglio live abilitato.
+
+### A/B reale durante F1 25
+
+Sessioni comparabili, stesso replay/scenario consentito dal gioco, impostazioni
+video, monitor/layout e carico; warm-up ≥2 minuti, almeno 3 ripetizioni ≥120 s,
+ordine alternato A/B/B/A. Confrontare gioco senza app, app con HUD nascosti,
+singoli HUD, tutti gli HUD e tutti con recorder. HUD nascosti mantengono il RIE:
+quel caso non isola il motore disabilitato. Non attribuire al solo RIE l'intera
+differenza app presente/assente.
+
+Raccogliere frametime/FPS del **gioco** da contatore indipendente, CPU processo,
+working set/private bytes, disco, coda/perdite, timing worker, draw/GPU e
+receive-to-submit. Separare startup e sync finale; marcare rotazioni. Conservare
+campioni e configurazioni, senza dedurre FPS dai benchmark CPU sintetici. Le
+prime due sessioni verificano difetti e fattibilità, non accuracy rappresentativa.
+
+## Piano esteso iniziale, storico e da eseguire progressivamente
+
 ## Prima validazione reale
 
 1. Scegliere un circuito ufficiale e una vettura, annotando gioco/build, formato UDP, assistenze, periferica, setup e condizioni.

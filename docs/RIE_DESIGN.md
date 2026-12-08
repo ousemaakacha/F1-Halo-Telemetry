@@ -1,5 +1,31 @@
 # Race Intelligence — progetto tecnico
 
+## Revisione v4 delle fondamenta
+
+Stato corrente: [RIE_FOUNDATION_HARDENING_REPORT.md](RIE_FOUNDATION_HARDENING_REPORT.md).
+Frame v2 aggiunge gruppi fisici opzionali e History completa, con migrazione
+additiva da v1. Diagnostica per sessione e globale distingue osservazioni,
+stamp unici, duplicati, scarti e associazioni dirette/tardive. I gruppi lenti
+mantengono budget distinti dai canali rapidi; nessun clock Live è equiparato a EA.
+
+Gli input UDP già conservati nello Snapshot misto sono preferiti per il clock
+UDP; Live continua a poter alimentare gli HUD. Un canale tardivo completa un
+campione recente solo con stessa sorgente/frame e ricezione coerente, entro
+i limiti esistenti. Non si allarga la tolleranza per migliorare la copertura.
+
+History usa record/validità completi, indice noto o abbinamento TT univoco.
+I riferimenti provisional sono espliciti; il futuro coach richiede conferma.
+Invalidazioni latched e aggiornamenti del tempo rivalutano i risultati
+dipendenti. Setup/meteo/mescola effettiva/TC/ABS osservati separano i riferimenti;
+condizioni ignote non diventano una prova di equivalenza.
+
+Recorder V2 riusa il framing esistente, con manifest e segmenti verificati.
+Seek usa gli inizi dei segmenti; lo stato analitico richiede il prefisso.
+Retention conservativa: nessuna eliminazione automatica, budget esplicito e
+incompletezza su esaurimento/errori. Compressione rinviata dopo misure: nessuna
+dipendenza di encoding installata; Zstd già presente è un decoder. Il primo
+[coach](DRIVING_COACH_V1.md) resta successivo, offline/shadow.
+
 ## Infrastruttura di audit e validazione
 
 `validation` lavora offline sopra lo stesso `Engine::ingest` del worker live.

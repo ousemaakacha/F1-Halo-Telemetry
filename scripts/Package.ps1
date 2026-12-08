@@ -12,6 +12,13 @@ Copy-Item -LiteralPath (Join-Path $workspace 'target\release\f1-telemetry-gatewa
 Copy-Item -LiteralPath (Join-Path $workspace 'README.md') -Destination $destination -Force
 Copy-Item -LiteralPath (Join-Path $workspace 'LICENSE') -Destination $destination -Force
 Copy-Item -LiteralPath (Join-Path $workspace 'Avvia-registrazione.cmd') -Destination $destination -Force
+Copy-Item -LiteralPath (Join-Path $workspace 'Esporta-sessione.cmd') -Destination $destination -Force
+$scripts = Join-Path $destination 'scripts'
+New-Item -ItemType Directory -Force -Path $scripts | Out-Null
+Copy-Item -LiteralPath (Join-Path $workspace 'scripts\Export-RieSession.ps1') -Destination $scripts -Force
+$validation = Join-Path $destination 'validation'
+New-Item -ItemType Directory -Force -Path $validation | Out-Null
+Copy-Item -LiteralPath (Join-Path $workspace 'validation\recording-pilot-v2.json') -Destination $validation -Force
 Copy-Item -LiteralPath (Join-Path $workspace 'Avvia-gateway.cmd') -Destination $destination -Force
 Copy-Item -LiteralPath (Join-Path $workspace 'gateway.json') -Destination $destination -Force
 $docs = Join-Path $destination 'docs'
@@ -33,7 +40,7 @@ if (Test-Path -LiteralPath (Join-Path $workspace 'artifacts')) {
 $binaryHashes | Set-Content -LiteralPath (Join-Path $destination 'SHA256.txt') -Encoding ascii
 $archive = Join-Path $workspace 'dist\F1-Halo-Telemetry.zip'
 Compress-Archive -LiteralPath $destination -DestinationPath $archive -Force
-$sourcePaths = @('AGENTS.md', 'Avvia-registrazione.cmd', 'Avvia-gateway.cmd', 'gateway.json', 'Cargo.toml', 'Cargo.lock', 'build.rs', '.gitignore', 'LICENSE', 'README.md', 'assets', 'src', 'tests', 'benches', 'examples', 'scripts', 'docs', 'artifacts') | ForEach-Object { Join-Path $workspace $_ }
+$sourcePaths = @('AGENTS.md', 'Avvia-registrazione.cmd', 'Esporta-sessione.cmd', 'Avvia-gateway.cmd', 'gateway.json', 'Cargo.toml', 'Cargo.lock', 'build.rs', '.gitignore', 'LICENSE', 'README.md', 'assets', 'src', 'tests', 'benches', 'examples', 'scripts', 'docs', 'validation', 'artifacts') | ForEach-Object { Join-Path $workspace $_ }
 $sourceArchive = Join-Path $workspace 'dist\F1-Halo-Telemetry-source.zip'
 Compress-Archive -LiteralPath $sourcePaths -DestinationPath $sourceArchive -Force
 Add-Type -AssemblyName System.IO.Compression.FileSystem

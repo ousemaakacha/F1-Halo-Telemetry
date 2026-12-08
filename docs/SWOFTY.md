@@ -1,5 +1,29 @@
 # Telemetria multi-sorgente
 
+## RIE foundation v4 — 7 dicembre 2026
+
+Il bridge v1 trasporta già `SwoftyLiveCarDetail`: ora il reader normalizza
+LAP_TIMES/PROGRESS e validità, soltanto con maschere presenti, vehicle ID
+concordante e stato pit disponibile. WORLD fornisce coordinate/velocità nel
+proprio dominio; non inventa un orientamento per il radar. SPEED conserva il
+float in m/s nel Frame; STEER è opzionale. L'ABI resta invariata e gli offset
+di steering, WORLD, running/last lap e validità hanno nuovi assert C compilati
+contro l'SDK pubblico locale. Le fixture ABI rigenerate in cache sono identiche
+a quelle conservate nel repository.
+
+Questa disponibilità non certifica Swofty-only: build senza LAP_TIMES, identità
+pista stabile o altri prerequisiti restano escluse dai riferimenti. Il nome
+pista non sostituisce una key e il vehicle ID non diventa un indice EA.
+Le note iniziali sotto che indicano lap clock non normalizzato descrivono
+l'incremento precedente. La nuova [matrice](DATA_CAPABILITIES.md) distingue
+interfaccia pubblica, gruppo letto e campo effettivamente disponibile.
+
+Nel misto l'HUD conserva la propria priorità Live; il RIE usa gli input UDP
+originali per il cronometro EA. Nessun nuovo accesso alla memoria del gioco,
+hook, injection, bypass o FORCE. Le capacità continuano a dipendere dalle
+[interfacce pubbliche](https://launcher.swofty.net/reference/std/live.html)
+e dalle maschere verificate della build. Verifica in pista ancora necessaria.
+
 ## Analisi e piano
 
 Verifica delle fonti: 6 dicembre 2026. Branch: `feature/swofty-telemetry`.

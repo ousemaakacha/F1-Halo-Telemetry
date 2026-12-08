@@ -188,7 +188,7 @@ fn f1_25_laps_history_and_overtakes_respect_the_22_car_boundary() {
         b[offset..offset + 4].copy_from_slice(&millis.to_le_bytes());
         b[offset + 13] = 15;
     }
-    let Packet::History(_, history) = parse(&b).unwrap() else {
+    let Packet::HistoryRecords(_, history, _) = parse(&b).unwrap() else {
         panic!()
     };
     assert_eq!(history.delta_ms(), Some(-500));

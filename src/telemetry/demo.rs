@@ -34,6 +34,30 @@ pub fn sample(seconds: f32, frame: u32) -> [Packet; 9] {
         rev_bits: ((1u32 << lights) - 1) as u16,
         surface_c: [98, 102, 94, 97].map(|v| (v as f32 + phase * 9.0) as u8),
         inner_c: [94, 96, 90, 92],
+        steering: Some(phase * 0.25),
+        pressure_psi: Some([23.0, 23.0, 24.0, 24.0]),
+        ..CarTelemetry::default()
+    };
+    let history = LapHistory {
+        completed_laps: 2,
+        last_lap_ms: Some(match (seconds / 6.0) as u32 % 3 {
+            0 => 90_230,
+            1 => 89_880,
+            _ => 90_000,
+        }),
+        best_before_last_ms: Some(90_000),
+    };
+    let mut records = HistoryRecords {
+        completed: 2,
+        laps: [HistoryRecord::default(); 100],
+    };
+    records.laps[0] = HistoryRecord {
+        total_ms: 90_000,
+        valid: true,
+    };
+    records.laps[1] = HistoryRecord {
+        total_ms: history.last_lap_ms.unwrap(),
+        valid: true,
     };
     [
         Packet::Telemetry(h, tel),
@@ -55,6 +79,12 @@ pub fn sample(seconds: f32, frame: u32) -> [Packet; 9] {
                 deployed_joules: DEMO_DEPLOY_LIMIT * 0.55,
                 paused: false,
                 fia_flag: None,
+                fuel_kg: Some(5.0),
+                fuel_capacity_kg: Some(110.0),
+                actual_compound: Some(18),
+                tyre_age_laps: Some(3),
+                traction_control: Some(0),
+                abs: Some(false),
             },
         ),
         Packet::Damage(
@@ -79,18 +109,7 @@ pub fn sample(seconds: f32, frame: u32) -> [Packet; 9] {
                 regulations_2026: true,
             },
         ),
-        Packet::History(
-            Header { packet_id: 11, ..h },
-            LapHistory {
-                completed_laps: 2,
-                last_lap_ms: Some(match (seconds / 6.0) as u32 % 3 {
-                    0 => 90_230,
-                    1 => 89_880,
-                    _ => 90_000,
-                }),
-                best_before_last_ms: Some(90_000),
-            },
-        ),
+        Packet::HistoryRecords(Header { packet_id: 11, ..h }, history, records),
         Packet::Lap(
             Header { packet_id: 2, ..h },
             LapData {
@@ -131,6 +150,9 @@ pub fn sample(seconds: f32, frame: u32) -> [Packet; 9] {
                 track_length_m: 5793,
                 formula: 13,
                 session_type: 18,
+                weather: Some(0),
+                track_temperature_c: Some(30),
+                air_temperature_c: Some(25),
                 ..SessionData::default()
             },
         ),
@@ -177,6 +199,10 @@ pub fn sample(seconds: f32, frame: u32) -> [Packet; 9] {
                         right: [1.0, 0.0, 0.0],
                     })
                 }),
+                player_dynamics: Some(MotionDynamics {
+                    acceleration_quantized_native: Some([0; 3]),
+                    ..MotionDynamics::default()
+                }),
             },
         ),
     ]
@@ -192,7 +218,7 @@ pub fn encode(packet: Packet, buffer: &mut [u8]) -> usize {
         Packet::Status(..) => STATUS_SIZE,
         Packet::Damage(..) => DAMAGE_SIZE,
         Packet::Aero(..) => AERO_SIZE,
-        Packet::History(..) => HISTORY_SIZE,
+        Packet::History(..) | Packet::HistoryRecords(..) => HISTORY_SIZE,
         Packet::Lap(..) => LAP_SIZE,
         Packet::Session(..) => 926,
         Packet::Participants(..) => PARTICIPANTS_SIZE,
@@ -231,6 +257,18 @@ pub fn encode(packet: Packet, buffer: &mut [u8]) -> usize {
                 }
             }
         }
+        if let Some(value) = motion.player_dynamics {
+            let offset = HEADER_SIZE + 54 * usize::from(h.player);
+            for i in 0..3 {
+                b[offset + 12 + i * 4..offset + 16 + i * 4]
+                    .copy_from_slice(&value.velocity_mps[i].to_le_bytes());
+                b[offset + 42 + i * 4..offset + 46 + i * 4]
+                    .copy_from_slice(&value.orientation_rad[i].to_le_bytes());
+                b[offset + 36 + i * 2..offset + 38 + i * 2].copy_from_slice(
+                    &value.acceleration_quantized_native.unwrap_or([0; 3])[i].to_le_bytes(),
+                );
+            }
+        }
         return size;
     }
     if let Packet::Participants(_, participants) = packet {
@@ -249,6 +287,9 @@ pub fn encode(packet: Packet, buffer: &mut [u8]) -> usize {
         return size;
     }
     if let Packet::Session(_, session) = packet {
+        b[29] = session.weather.unwrap_or(0);
+        b[30] = session.track_temperature_c.unwrap_or(0) as u8;
+        b[31] = session.air_temperature_c.unwrap_or(0) as u8;
         b[HEADER_SIZE + 3] = session.total_laps;
         b[HEADER_SIZE + 4..HEADER_SIZE + 6].copy_from_slice(&session.track_length_m.to_le_bytes());
         b[HEADER_SIZE + 6] = session.session_type;
@@ -345,6 +386,22 @@ pub fn encode(packet: Packet, buffer: &mut [u8]) -> usize {
         }
         return size;
     }
+    if let Packet::HistoryRecords(_, _, records) = packet {
+        if records.completed > 99 {
+            return 0;
+        }
+        b[29] = h.player;
+        b[30] = records.completed + 1;
+        for (i, record) in records.laps[..usize::from(records.completed)]
+            .iter()
+            .enumerate()
+        {
+            let offset = 36 + i * 14;
+            b[offset..offset + 4].copy_from_slice(&record.total_ms.to_le_bytes());
+            b[offset + 13] = if record.valid { 15 } else { 0 };
+        }
+        return size;
+    }
     if let Packet::History(_, history) = packet {
         if history.completed_laps > 99 {
             return 0;
@@ -388,6 +445,7 @@ pub fn encode(packet: Packet, buffer: &mut [u8]) -> usize {
         Packet::Telemetry(_, t) => {
             c[0..2].copy_from_slice(&t.speed_kmh.to_le_bytes());
             c[2..6].copy_from_slice(&t.throttle.to_le_bytes());
+            c[6..10].copy_from_slice(&t.steering.unwrap_or(0.0).to_le_bytes());
             c[10..14].copy_from_slice(&t.brake.to_le_bytes());
             c[15] = t.gear as u8;
             c[16..18].copy_from_slice(&t.rpm.to_le_bytes());
@@ -395,8 +453,17 @@ pub fn encode(packet: Packet, buffer: &mut [u8]) -> usize {
             c[20..22].copy_from_slice(&t.rev_bits.to_le_bytes());
             c[30..34].copy_from_slice(&t.surface_c);
             c[34..38].copy_from_slice(&t.inner_c);
+            for (i, value) in t.pressure_psi.unwrap_or([0.0; 4]).iter().enumerate() {
+                c[39 + i * 4..43 + i * 4].copy_from_slice(&value.to_le_bytes());
+            }
         }
         Packet::Status(_, s) => {
+            c[0] = s.traction_control.unwrap_or(0);
+            c[1] = u8::from(s.abs.unwrap_or(false));
+            c[5..9].copy_from_slice(&s.fuel_kg.unwrap_or(0.0).to_le_bytes());
+            c[9..13].copy_from_slice(&s.fuel_capacity_kg.unwrap_or(0.0).to_le_bytes());
+            c[25] = s.actual_compound.unwrap_or(0);
+            c[27] = s.tyre_age_laps.unwrap_or(0);
             c[13..17].copy_from_slice(&s.fuel_remaining_laps.to_le_bytes());
             c[17..19].copy_from_slice(&s.max_rpm.to_le_bytes());
             c[37..41].copy_from_slice(&s.ers_joules.to_le_bytes());

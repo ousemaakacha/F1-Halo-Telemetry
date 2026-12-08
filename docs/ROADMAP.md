@@ -1,5 +1,13 @@
 # Roadmap Race Performance Intelligence
 
+Aggiornamento 7 dicembre 2026: fondazione v4 con input UDP conservati nel misto,
+diagnostica per campioni unici, History tardiva, canali opzionali v2, recorder
+segmentato/manifest, replay/raw reprocessing e bundle. Lo stato tecnico e le
+evidenze sono in [RIE_FOUNDATION_HARDENING_REPORT](RIE_FOUNDATION_HARDENING_REPORT.md).
+H01/H02 del DATASET_GUIDE sono la prossima verifica in gioco; poi un osservatore
+di frenata offline/shadow secondo [DRIVING_COACH_V1](DRIVING_COACH_V1.md).
+Nessuna promozione live, ML, cloud o generazione AI anticipata.
+
 Stato del 6 dicembre 2026: discovery del primo incremento conclusa; nucleo 1–3
 utilizzabile con recorder, replay e matematica verificata su dati sintetici.
 Geometria ancora sperimentale; la milestone 8 dispone dei primi report JSON.

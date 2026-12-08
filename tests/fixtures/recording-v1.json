@@ -1,0 +1,9 @@
+{
+  "fixture": "recording-v1.bin",
+  "synthetic": true,
+  "schema_version": 1,
+  "frames": 2,
+  "sha256": "9081bfcf297cd0f24eb90ff23ed5f52679f9d48f11380d6191681c3486e1c582",
+  "producer_sha256": "2ff88c2b39f8a0ba8329bc86c9d4400defac0bc46d0140ba36083ddfb0bf8892",
+  "provenance": "Header and first two frame records copied byte for byte from the preserved pre-v4 writer demo. Only the footer counts, timestamp and checksum were rebuilt for the two-frame prefix. No current Recorder or Frame serializer was used."
+}

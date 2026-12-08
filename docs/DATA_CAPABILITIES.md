@@ -1,5 +1,60 @@
 # Matrice delle capacità RIE
 
+## Stato v2 — 7 dicembre 2026
+
+`rie-deterministic-4`: disponibilità effettiva, non accuratezza validata.
+Maschere Live, provenienza e scadenze restano obbligatorie. I campi opzionali
+interni a un gruppo non vengono completati con zeri.
+Gruppi mescola/risorse privi di campi disponibili restano assenti. Il canale
+condizioni Swofty richiede le maschere fresche HUD/WATCHED per pausa/spettatore.
+
+| Dato / unità | UDP 2025 | UDP 2026 | Swofty Live nel reader | Frame / uso futuro |
+|---|---|---|---|---|
+| Steering / −1..1 | Telemetry | Telemetry | STEER | `extra.steering`; frenata/controllo direzionale |
+| Throttle, brake / 0..1 | Telemetry | Telemetry | PEDALS | `inputs`; primo confronto frenata |
+| Gear, RPM | Telemetry | Telemetry | GEAR/RPM | `inputs`; cambiata successiva |
+| Velocità / m/s | km/h interi convertiti | km/h interi convertiti | Float SPEED preservato | `inputs.speed_mps`; onset e risoluzione |
+| Distanza / m, numero giro | Lap Data | Lap Data | PROGRESS | `lap`; abbinamento per distanza |
+| Cronometro / ms, invalidità | Lap Data | Lap Data | `car_detail` LAP_TIMES, PROGRESS e stato pit disponibile | `lap`; maschera assente disabilita il canale |
+| History completa | 100 record, escluso parziale | Stesso layout | Non esportata dal bridge | `extra.history`; conferme e invalidazioni tardive |
+| Coordinate XYZ / m | Motion | Motion | WORLD | `position_m`; traiettoria percorsa |
+| Velocità mondo XYZ / m/s | Motion | Motion | WORLD | `extra.dynamics`; successiva analisi fisica |
+| G laterale/verticale/longitudinale | Float Motion, assi espliciti | Int16 nativi; scala non assunta | G lat/long pubblici, non normalizzati come vettore completo | `dynamics.acceleration_g` solo con unità provate |
+| Yaw/pitch/roll / rad | Motion | Motion | Orientamento non disponibile | `extra.dynamics`; WORLD non inventa assi radar |
+| Velocità angolare XYZ / rad/s | MotionEx | MotionEx | Non normalizzata | `extra.wheels`; futuro controllo sovrasterzo |
+| Velocità ruote | MotionEx, unità non specificata nelle strutture consultate | Stesso campo | Non normalizzata | `speed_native`; uso fisico escluso finché l'unità non è verificata |
+| Slip ratio, slip angle / rad | MotionEx | MotionEx | Non normalizzati | `extra.wheels`; futuri wheelspin/bloccaggio, detector assenti |
+| Temperature gomme / °C e pressioni / PSI | Telemetry | Telemetry, offset pressione differente | Non inventate dai default HUD | `extra.tyres`; contesto termico |
+| Usura gomme / % | Damage | Damage | TYRE_WEAR validato | `extra.tyre_wear_pct`; assente nel misto se la provenienza del gruppo non è certa |
+| Mescola effettiva/visuale, età / giri | Status | Status | TYRE/TYRE_AGE | `extra.tyre_state`; gruppo distinto dalle temperature |
+| Fuel massa/capacità / kg | Status | Status | Non presente nell'interfaccia usata | `extra.resources`; condizioni/futura strategia |
+| ERS energia / J | Status | Status | ERS_STORE/ERS_LAP | `extra.resources`; watt distinti dai joule |
+| Setup | ID 5, 50 B/vettura | Stesso stride | Non normalizzato | `extra.setup`; compatibilità osservata |
+| TC / 0..2, ABS / bool | Status | Status | Non normalizzati | `extra.resources`; altre assistenze da annotare |
+| Meteo / codice, pista/aria / °C | Session | Session | Non normalizzati | `extra.conditions`; riferimenti per condizioni |
+| Stato guida, pausa, spettatore | Session/Lap/Status | Idem | Lifecycle/HUD e maschere | `driving`, `conditions`; esclusioni |
+| Circuito moddato stabile | Track 200, se presente | Track 200, se presente | Il solo nome non è una key | `Context.mod_track`; gating riferimenti |
+| Traffico per coach | Motion/Lap disponibili agli HUD | Idem | WORLD senza assi non ricostruisce il radar | Contratto RIE ancora insufficiente; annotazione/esclusione offline |
+| Mezzeria ufficiale, apex di guida, aderenza, causa errore | Non misurati direttamente | Non misurati direttamente | Non garantiti | Nessuna diagnosi inventata |
+
+Nel misto l'HUD può preferire Live; l'adapter RIE seleziona la copia UDP dei
+pedali per il cronometro EA. Le priorità hanno scopi distinti. I frame Live
+non sono equivalenti a quelli EA. Il buffer limitato associa solo sorgente,
+frame, identità e ricezione coerenti, senza allargare le tolleranze.
+
+Swofty-only normalizza ora cronometro/invalidità e WORLD nelle build che li
+dichiarano disponibili. Senza identità pista stabile, metadati e continuità
+sufficienti le funzioni dipendenti restano escluse. L'EA App può non esportare
+LAP_TIMES; non usare FORCE.
+
+Fonti ricontrollate: [EA 2025](https://forums.ea.com/t5/s/tghpe58374/attachments/tghpe58374/f1-games-game-info-hub-en/61/5/F1%2025%20Telemetry%20Output%20Structures.txt),
+[EA 2026](https://forums.ea.com/t5/s/tghpe58374/attachments/tghpe58374/f1-games-game-info-hub-en/61/8/2026%20Season%20Pack%20Telemetry%20Output%20Structures%20%281%29.txt),
+[API Live pubblica](https://launcher.swofty.net/reference/std/live.html).
+Le ABI nuove lette hanno assert C contro l'SDK locale. Nessun accesso al processo
+di gioco aggiunto. Prerequisiti algoritmici: [DRIVING_COACH_V1](DRIVING_COACH_V1.md).
+
+## Matrice iniziale v1, conservata come riferimento storico
+
 Stato iniziale verificato il 6 dicembre 2026. La matrice completa delle sorgenti è in [SWOFTY.md](SWOFTY.md).
 
 | Dato | UDP 2025 | UDP 2026 | Swofty Live nel modello attuale | Uso iniziale |

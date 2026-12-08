@@ -395,6 +395,7 @@ fn compatible(frame: &LiveFrame, live: &Snapshot, udp: &Snapshot, now: Instant) 
 fn merge_local(out: &mut Snapshot, live: &Snapshot, now: Instant) {
     let player = usize::from(out.header.unwrap().player);
     out.udp_temperatures = out.telemetry.filter(|t| t.fresh(now, FAST_TTL));
+    out.udp_status = out.status.filter(|s| s.fresh(now, FAST_TTL));
     if live.telemetry.is_some() {
         out.telemetry = live.telemetry;
     }

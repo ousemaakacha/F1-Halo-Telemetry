@@ -37,7 +37,11 @@ fn actual_udp_receives_latest_snapshot_and_switches_sources() {
         for packet in demo::sample(2.0, frame).into_iter().filter(|packet| {
             matches!(
                 packet,
-                Packet::Telemetry(..) | Packet::Status(..) | Packet::History(..) | Packet::Lap(..)
+                Packet::Telemetry(..)
+                    | Packet::Status(..)
+                    | Packet::History(..)
+                    | Packet::HistoryRecords(..)
+                    | Packet::Lap(..)
             )
         }) {
             let length = demo::encode(packet, &mut buffer);

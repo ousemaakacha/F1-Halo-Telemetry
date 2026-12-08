@@ -1,10 +1,11 @@
 use super::{
     model::{Context, Frame, Inputs, LapProgress, SCHEMA_VERSION},
+    quality::{QualityReport, QualityTracker, Stamp},
     track::{self, TrackModel},
 };
 use serde::{Deserialize, Serialize};
 
-pub const ALGORITHM_VERSION: &str = "rie-deterministic-3";
+pub const ALGORITHM_VERSION: &str = "rie-deterministic-4";
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -131,6 +132,53 @@ pub(crate) struct Sample {
     pub elapsed_ms: f64,
     pub inputs: Option<Inputs>,
     pub position_m: Option<[f64; 3]>,
+    pub stamp: Option<Stamp>,
+}
+
+#[derive(Clone, Copy, Debug, Default, Serialize, PartialEq, Eq)]
+pub enum LapConfirmation {
+    #[default]
+    Provisional,
+    Confirmed,
+    Invalidated,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct ComparisonConditions {
+    setup: Option<super::model::Setup>,
+    weather: Option<u8>,
+    traction_control: Option<u8>,
+    abs: Option<bool>,
+    actual_compound: Option<u8>,
+}
+
+impl ComparisonConditions {
+    fn observed(frame: &Frame) -> Self {
+        Self {
+            setup: frame.extra.setup.map(|v| v.value),
+            weather: frame.extra.conditions.and_then(|v| v.value.weather),
+            traction_control: frame.extra.resources.and_then(|v| v.value.traction_control),
+            abs: frame.extra.resources.and_then(|v| v.value.abs),
+            actual_compound: frame.extra.tyre_state.and_then(|v| v.value.actual_compound),
+        }
+    }
+
+    fn update(&mut self, frame: &Frame) -> bool {
+        fn merge<T: Copy + PartialEq>(old: &mut Option<T>, new: Option<T>) -> bool {
+            let changed = old.zip(new).is_some_and(|(a, b)| a != b);
+            *old = old.or(new);
+            changed
+        }
+        let next = Self::observed(frame);
+        let changes = [
+            merge(&mut self.setup, next.setup),
+            merge(&mut self.weather, next.weather),
+            merge(&mut self.traction_control, next.traction_control),
+            merge(&mut self.abs, next.abs),
+            merge(&mut self.actual_compound, next.actual_compound),
+        ];
+        changes.into_iter().any(|v| v)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -145,6 +193,9 @@ pub(crate) struct Lap {
     observation_us: u64,
     observation_distance_m: Option<f64>,
     events: Vec<RejectionEvent>,
+    confirmation: LapConfirmation,
+    history_number: Option<u8>,
+    pub conditions: ComparisonConditions,
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
@@ -204,6 +255,7 @@ impl Lap {
                 .position_m
                 .zip(right.position_m)
                 .map(|(a, b)| std::array::from_fn(|i| interpolate(a[i], b[i]))),
+            stamp: None,
         })
     }
 }
@@ -296,6 +348,10 @@ pub struct LapResult {
     pub start_us: u64,
     pub end_us: u64,
     pub rejection_events: Vec<RejectionEvent>,
+    pub confirmation: LapConfirmation,
+    pub history_number: Option<u8>,
+    pub aligned_input_samples: usize,
+    pub aligned_position_samples: usize,
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
@@ -306,6 +362,8 @@ pub struct SessionReport {
     pub pace: Option<RobustStats>,
     pub reference_sequence: Option<u32>,
     pub track: Option<TrackModel>,
+    pub quality: QualityReport,
+    pub observed_end_us: u64,
 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, PartialEq, Eq)]
@@ -322,6 +380,15 @@ pub struct Diagnostics {
     pub lap_observations: u64,
     pub aligned_input_observations: u64,
     pub aligned_position_observations: u64,
+    pub history_updates: u64,
+    pub history_confirmations: u64,
+    pub history_invalidations: u64,
+    pub history_unmatched_laps: u64,
+    pub late_input_associations: u64,
+    pub unique_input_samples: u64,
+    pub duplicate_input_observations: u64,
+    pub associated_input_lap_samples: u64,
+    pub driving_unique_lap_samples: u64,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -332,12 +399,16 @@ pub struct Report {
     pub diagnostics: Diagnostics,
     pub sessions: Vec<SessionReport>,
     pub limitations: Vec<String>,
+    pub quality: QualityReport,
 }
 
 struct Session {
     context: Context,
     laps: Vec<Lap>,
     omitted: u64,
+    quality: QualityTracker,
+    history_stamp: Option<(Stamp, usize)>,
+    observed_end_us: u64,
 }
 
 pub struct Engine {
@@ -349,6 +420,7 @@ pub struct Engine {
     last_capture_us: Option<u64>,
     last_game_time_s: Option<f64>,
     next_sequence: u32,
+    quality: QualityTracker,
 }
 
 impl Default for Engine {
@@ -369,6 +441,7 @@ impl Engine {
             last_capture_us: None,
             last_game_time_s: None,
             next_sequence: 1,
+            quality: QualityTracker::default(),
         })
     }
 
@@ -427,6 +500,9 @@ impl Engine {
         }) {
             lap.reject("unconfirmed_finish");
         }
+        if lap.reasons.contains(&"invalid_lap") {
+            lap.confirmation = LapConfirmation::Invalidated;
+        }
         if lap.eligible() {
             self.diagnostics.eligible_laps += 1;
         } else {
@@ -472,7 +548,11 @@ impl Engine {
                 context: frame.context.clone(),
                 laps: Vec::new(),
                 omitted: 0,
+                quality: QualityTracker::default(),
+                history_stamp: None,
+                observed_end_us: frame.captured_us,
             });
+            self.quality.reset_stamps();
             self.previous = None;
             self.last_game_time_s = None;
             self.next_sequence = 1;
@@ -483,6 +563,20 @@ impl Engine {
             .unwrap()
             .context
             .enrich(&frame.context);
+        self.sessions.last_mut().unwrap().observed_end_us = frame.captured_us;
+        self.quality.observe(frame, &self.config);
+        let inputs = self.quality.input_counts();
+        self.diagnostics.unique_input_samples = inputs.unique_source_samples;
+        self.diagnostics.duplicate_input_observations = inputs.duplicate_observations;
+        self.diagnostics.associated_input_lap_samples = inputs.associated_unique_lap_samples;
+        self.diagnostics.driving_unique_lap_samples = self.quality.driving_lap_samples();
+        self.sessions
+            .last_mut()
+            .unwrap()
+            .quality
+            .observe(frame, &self.config);
+        self.reconcile_history(frame);
+        self.associate_recent_channels(frame);
         if frame.discontinuity {
             self.interrupt("queue_loss");
         }
@@ -540,6 +634,7 @@ impl Engine {
                 })
                 .map(|_| progress.previous_ms);
             self.finish(confirmed, frame.captured_us);
+            self.reconcile_history(frame);
         }
         if self.current.is_none() {
             self.current = Some(Lap {
@@ -555,12 +650,20 @@ impl Engine {
                 observation_us: frame.captured_us,
                 observation_distance_m: Some(progress.distance_m),
                 events: Vec::new(),
+                confirmation: LapConfirmation::Provisional,
+                history_number: (frame.context.session_type != Some(18)).then_some(progress.number),
+                conditions: ComparisonConditions::observed(frame),
             });
             self.next_sequence = self.next_sequence.saturating_add(1);
         }
         let lap = self.current.as_mut().unwrap();
         lap.observation_us = frame.captured_us;
         lap.observation_distance_m = Some(progress.distance_m);
+        if progress.distance_m < 0.0 || started || !lap.started {
+            lap.conditions = ComparisonConditions::observed(frame);
+        } else if lap.conditions.update(frame) {
+            lap.reject("comparison_conditions_changed");
+        }
         if started {
             lap.started = true;
         }
@@ -622,6 +725,7 @@ impl Engine {
             let aligned = |source, frame_id, age_us: u64| {
                 source == channel.source
                     && frame_id == channel.frame
+                    && age_us <= self.config.max_gap_us
                     && age_us.abs_diff(channel.age_us) <= self.config.max_alignment_us
             };
             let sample = Sample {
@@ -635,6 +739,7 @@ impl Engine {
                     .position_m
                     .filter(|v| aligned(v.source, v.frame, v.age_us))
                     .map(|v| v.value),
+                stamp: Some(Stamp::from(&channel, frame.captured_us)),
             };
             self.diagnostics.lap_observations += 1;
             self.diagnostics.aligned_input_observations += u64::from(sample.inputs.is_some());
@@ -645,10 +750,10 @@ impl Engine {
                 .last_mut()
                 .filter(|v| v.distance_m == sample.distance_m && v.elapsed_ms == sample.elapsed_ms)
             {
-                if sample.inputs.is_some() {
+                if last.stamp == sample.stamp && sample.inputs.is_some() {
                     last.inputs = sample.inputs;
                 }
-                if sample.position_m.is_some() {
+                if last.stamp == sample.stamp && sample.position_m.is_some() {
                     last.position_m = sample.position_m;
                 }
             } else if lap
@@ -665,6 +770,152 @@ impl Engine {
         }
         self.previous = Some((progress, received_us));
         Ok(())
+    }
+
+    fn associate_recent_channels(&mut self, frame: &Frame) {
+        let config = &self.config;
+        let previous_lap = self.sessions.last_mut().and_then(|s| s.laps.last_mut());
+        for lap in self.current.iter_mut().chain(previous_lap) {
+            for sample in lap.samples.iter_mut().rev().take(64) {
+                let Some(stamp) = sample.stamp else { continue };
+                if frame.captured_us.saturating_sub(stamp.received_us) > config.max_gap_us {
+                    break;
+                }
+                if let Some(inputs) = frame.inputs.filter(|v| {
+                    stamp.associates(Stamp::from(v, frame.captured_us), frame.captured_us, config)
+                }) {
+                    if sample.inputs.is_none() {
+                        sample.inputs = Some(inputs.value);
+                        self.diagnostics.late_input_associations += 1;
+                    }
+                }
+                if let Some(position) = frame.position_m.filter(|v| {
+                    stamp.associates(Stamp::from(v, frame.captured_us), frame.captured_us, config)
+                }) {
+                    if sample.position_m.is_none() {
+                        sample.position_m = Some(position.value);
+                    }
+                }
+            }
+        }
+    }
+
+    fn reconcile_history(&mut self, frame: &Frame) {
+        let Some(history) = frame
+            .extra
+            .history
+            .as_ref()
+            .filter(|v| v.age_us <= 5_000_000)
+        else {
+            return;
+        };
+        let expected_source = frame.lap.map(|v| v.source).unwrap_or_else(|| {
+            if frame.context.identity.source == super::model::Source::Mixed {
+                super::model::Source::Udp
+            } else {
+                frame.context.identity.source
+            }
+        });
+        if history.source != expected_source {
+            return;
+        }
+        let session = self.sessions.last_mut().unwrap();
+        let stamp = Stamp::from(history, frame.captured_us);
+        let key = (stamp, session.laps.len());
+        if session.history_stamp == Some(key) {
+            return;
+        }
+        if session
+            .history_stamp
+            .is_some_and(|(old, _)| old.received_us > stamp.received_us)
+        {
+            return;
+        }
+        session.history_stamp = Some(key);
+        self.diagnostics.history_updates += 1;
+        // TT often keeps lap number 1. Bind only an unambiguous exact time after the finish.
+        let mut used: Vec<_> = session
+            .laps
+            .iter()
+            .filter_map(|v| v.history_number)
+            .collect();
+        for lap in &mut session.laps {
+            if lap.history_number.is_none() && stamp.received_us >= lap.observation_us {
+                let candidates: Vec<_> = history
+                    .value
+                    .iter()
+                    .filter(|v| {
+                        Some(v.total_ms) == lap.total_ms
+                            && v.total_ms > 0
+                            && !used.contains(&v.number)
+                    })
+                    .collect();
+                if candidates.len() == 1 {
+                    lap.history_number = Some(candidates[0].number);
+                    used.push(candidates[0].number);
+                }
+            }
+            let Some(record) = lap
+                .history_number
+                .and_then(|n| history.value.iter().find(|v| v.number == n))
+            else {
+                self.diagnostics.history_unmatched_laps += 1;
+                continue;
+            };
+            let was_eligible = lap.eligible();
+            if record.total_ms == 0 {
+                continue;
+            }
+            let finish_supported = lap.samples.last().is_some_and(|v| {
+                v.elapsed_ms <= f64::from(record.total_ms)
+                    && f64::from(record.total_ms) - v.elapsed_ms
+                        <= self.config.max_gap_us as f64 / 1000.0
+            });
+            if finish_supported {
+                lap.total_ms = Some(record.total_ms);
+            }
+            if !record.valid {
+                if lap.confirmation != LapConfirmation::Invalidated {
+                    self.diagnostics.history_invalidations += 1;
+                    lap.confirmation = LapConfirmation::Invalidated;
+                    lap.reasons.push("history_invalidated");
+                    lap.events.push(RejectionEvent {
+                        reason: "history_invalidated".into(),
+                        detected_us: frame.captured_us,
+                        distance_m: None,
+                    });
+                }
+            } else if lap.confirmation != LapConfirmation::Invalidated {
+                if finish_supported {
+                    lap.total_ms = Some(record.total_ms);
+                    lap.reasons
+                        .retain(|v| *v != "unconfirmed_finish" && *v != "history_time_conflict");
+                    lap.events.retain(|v| {
+                        v.reason != "unconfirmed_finish" && v.reason != "history_time_conflict"
+                    });
+                    if lap.confirmation != LapConfirmation::Confirmed {
+                        self.diagnostics.history_confirmations += 1;
+                    }
+                    lap.confirmation = LapConfirmation::Confirmed;
+                } else if !lap.reasons.contains(&"history_time_conflict") {
+                    lap.confirmation = LapConfirmation::Provisional;
+                    lap.reasons.push("history_time_conflict");
+                    lap.events.push(RejectionEvent {
+                        reason: "history_time_conflict".into(),
+                        detected_us: frame.captured_us,
+                        distance_m: None,
+                    });
+                }
+            }
+            if was_eligible && !lap.eligible() {
+                self.diagnostics.eligible_laps = self.diagnostics.eligible_laps.saturating_sub(1);
+                self.diagnostics.rejected_laps += 1;
+                self.diagnostics.last_rejection = lap.reasons.last().copied();
+            } else if !was_eligible && lap.eligible() {
+                self.diagnostics.eligible_laps += 1;
+                self.diagnostics.rejected_laps = self.diagnostics.rejected_laps.saturating_sub(1);
+            }
+        }
     }
 
     pub fn report(&self) -> Report {
@@ -705,23 +956,42 @@ impl Engine {
                             samples: lap.samples.len(),
                             observed_start_m: lap.samples.first().map(|v| v.distance_m),
                             observed_end_m: lap.samples.last().map(|v| v.distance_m),
-                            comparison: reference
+                            comparison: session
+                                .laps
+                                .iter()
+                                .filter(|r| r.eligible() && r.conditions == lap.conditions)
+                                .min_by_key(|r| r.total_ms)
                                 .filter(|r| lap.eligible() && r.sequence != lap.sequence)
                                 .map(|r| compare(lap, r, length, &self.config)),
                             start_us: lap.start_us,
                             end_us: lap.observation_us,
                             rejection_events: lap.events.clone(),
+                            confirmation: lap.confirmation,
+                            history_number: lap.history_number,
+                            aligned_input_samples: lap
+                                .samples
+                                .iter()
+                                .filter(|v| v.inputs.is_some())
+                                .count(),
+                            aligned_position_samples: lap
+                                .samples
+                                .iter()
+                                .filter(|v| v.position_m.is_some())
+                                .count(),
                         })
                         .collect(),
                     track: track::learn(&session.laps, length, &self.config),
+                    quality: session.quality.report(),
+                    observed_end_us: session.observed_end_us,
                 }
             })
             .collect();
         Report {
             schema_version: SCHEMA_VERSION, algorithm_version: ALGORITHM_VERSION.into(), config: self.config.clone(), diagnostics: self.diagnostics, sessions,
+            quality: self.quality.report(),
             limitations: [
                 "Observed differences are not proof of driving errors or their causes.",
-                "Comparisons are restricted to the same observed context; fuel, setup, assists and full track conditions remain unverified.",
+                "References require the same session/mode and observed setup, weather, actual compound and TC/ABS when available; unknown physical conditions, fuel and tyre age still prevent causal coaching claims.",
                 "Inputs and positions require matching source/frame; missing channels and out-of-range distances are never filled with zero or extrapolated.",
                 "Only retained laps and sessions contribute to statistics and references; omitted counts are explicit. The unfinished current lap is excluded.",
                 "Track geometry is the driven line; curve IDs and geometric thresholds are experimental, not official corners.",

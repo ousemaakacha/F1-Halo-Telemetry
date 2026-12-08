@@ -70,6 +70,52 @@ pub struct CarMotion {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Motion {
     pub cars: [Option<CarMotion>; CAR_COUNT],
+    pub player_dynamics: Option<MotionDynamics>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct MotionDynamics {
+    pub velocity_mps: [f32; 3],
+    pub acceleration_g: Option<[f32; 3]>,
+    pub acceleration_quantized_native: Option<[i16; 3]>,
+    pub orientation_rad: [f32; 3],
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MotionEx {
+    pub wheel_speed_native: [f32; 4],
+    pub wheel_slip_ratio: [f32; 4],
+    pub wheel_slip_angle_rad: [f32; 4],
+    pub angular_velocity_rad_s: [f32; 3],
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CarSetup {
+    pub wings: [u8; 2],
+    pub differential_pct: [u8; 2],
+    pub camber_deg: [f32; 2],
+    pub toe_deg: [f32; 2],
+    pub suspension: [u8; 2],
+    pub anti_roll_bars: [u8; 2],
+    pub ride_height: [u8; 2],
+    pub brake_pressure_pct: u8,
+    pub brake_bias_pct: u8,
+    pub engine_braking_pct: u8,
+    pub tyre_pressure_psi: [f32; 4],
+    pub ballast: u8,
+    pub fuel_load_kg: f32,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct HistoryRecord {
+    pub total_ms: u32,
+    pub valid: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HistoryRecords {
+    pub completed: u8,
+    pub laps: [HistoryRecord; 100],
 }
 
 impl Participants {
@@ -102,6 +148,9 @@ pub struct SessionData {
     pub session_type: u8,
     pub spectating: bool,
     pub safety_car: Option<u8>,
+    pub weather: Option<u8>,
+    pub track_temperature_c: Option<i8>,
+    pub air_temperature_c: Option<i8>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -142,6 +191,9 @@ pub struct CarTelemetry {
     pub rev_bits: u16,
     pub surface_c: [u8; 4],
     pub inner_c: [u8; 4],
+    pub steering: Option<f32>,
+    pub speed_mps: Option<f32>,
+    pub pressure_psi: Option<[f32; 4]>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -157,6 +209,12 @@ pub struct CarStatus {
     pub deployed_joules: f32,
     pub paused: bool,
     pub fia_flag: Option<u8>,
+    pub fuel_kg: Option<f32>,
+    pub fuel_capacity_kg: Option<f32>,
+    pub actual_compound: Option<u8>,
+    pub tyre_age_laps: Option<u8>,
+    pub traction_control: Option<u8>,
+    pub abs: Option<bool>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -207,6 +265,9 @@ pub enum Packet {
     Session(Header, SessionData),
     Lap(Header, LapData),
     History(Header, LapHistory),
+    HistoryRecords(Header, LapHistory, HistoryRecords),
+    Setup(Header, CarSetup),
+    MotionEx(Header, MotionEx),
     Participants(Header, Participants),
     SwoftyTrack(Header, SwoftyTrack),
     Event(Header, [u8; 4]),
@@ -225,6 +286,9 @@ impl Packet {
             | Self::Session(h, _)
             | Self::Lap(h, _)
             | Self::History(h, _)
+            | Self::HistoryRecords(h, _, _)
+            | Self::Setup(h, _)
+            | Self::MotionEx(h, _)
             | Self::Participants(h, _)
             | Self::SwoftyTrack(h, _)
             | Self::Event(h, _)
@@ -319,10 +383,12 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
         2 => HEADER_SIZE + 57 * cars_in_packet + 2,
         3 => 45,
         4 => HEADER_SIZE + 1 + participant_stride * cars_in_packet,
+        5 => HEADER_SIZE + 50 * cars_in_packet + 4,
         6 => HEADER_SIZE + telemetry_stride * cars_in_packet + 3,
         7 => HEADER_SIZE + status_stride * cars_in_packet,
         10 => HEADER_SIZE + 46 * cars_in_packet,
         11 => HISTORY_SIZE,
+        13 => 273,
         16 if format == 2026 => AERO_SIZE,
         200 => SWOFTY_TRACK_SIZE,
         _ => 0,
@@ -393,7 +459,33 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
             if cars[index].is_none() {
                 return Err(ParseError::InvalidValue("carMotion"));
             }
-            Packet::Motion(h, Motion { cars })
+            let c = &b[HEADER_SIZE + motion_stride * index..][..motion_stride];
+            let orientation_offset = if format == 2025 { 48 } else { 42 };
+            let player_dynamics = MotionDynamics {
+                velocity_mps: std::array::from_fn(|i| f32_at(c, 12 + i * 4)),
+                acceleration_g: (format == 2025)
+                    .then(|| [f32_at(c, 36), f32_at(c, 44), f32_at(c, 40)]),
+                // The official 2026 structures do not give the quantisation scale.
+                acceleration_quantized_native: (format == 2026).then(|| {
+                    std::array::from_fn(|i| {
+                        i16::from_le_bytes(c[36 + i * 2..38 + i * 2].try_into().unwrap())
+                    })
+                }),
+                orientation_rad: std::array::from_fn(|i| f32_at(c, orientation_offset + i * 4)),
+            };
+            let valid = player_dynamics
+                .velocity_mps
+                .iter()
+                .chain(player_dynamics.orientation_rad.iter())
+                .chain(player_dynamics.acceleration_g.iter().flatten())
+                .all(|v| v.is_finite() && v.abs() < 1e6);
+            Packet::Motion(
+                h,
+                Motion {
+                    cars,
+                    player_dynamics: valid.then_some(player_dynamics),
+                },
+            )
         }
         6 => {
             let c = &b[HEADER_SIZE + telemetry_stride * index..][..telemetry_stride];
@@ -416,6 +508,12 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
                     rev_bits: u16_at(c, 20),
                     surface_c: c[30..34].try_into().unwrap(),
                     inner_c: c[34..38].try_into().unwrap(),
+                    steering: Some(finite_range(f32_at(c, 6), -1.0, 1.0, "steer")?),
+                    speed_mps: None,
+                    pressure_psi: Some(std::array::from_fn(|i| {
+                        f32_at(c, if format == 2025 { 40 } else { 39 } + i * 4)
+                    }))
+                    .filter(|v| v.iter().all(|v| v.is_finite() && (0.0..=100.0).contains(v))),
                 },
             )
         }
@@ -464,6 +562,17 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
                     )?,
                     paused: boolean(c[status_stride - 1], "networkPaused")?,
                     fia_flag: (c[28] <= 3).then_some(c[28]),
+                    fuel_kg: Some(finite_range(f32_at(c, 5), 0.0, 1000.0, "fuelInTank")?),
+                    fuel_capacity_kg: Some(finite_range(
+                        f32_at(c, 9),
+                        0.0,
+                        1000.0,
+                        "fuelCapacity",
+                    )?),
+                    actual_compound: Some(c[25]),
+                    tyre_age_laps: Some(c[27]),
+                    traction_control: (c[0] <= 2).then_some(c[0]),
+                    abs: (c[1] <= 1).then_some(c[1] != 0),
                 },
             )
         }
@@ -474,6 +583,62 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
                 *v = finite_range(f32_at(c, i * 4), 0.0, 100.0, "tyresWear")?;
             }
             Packet::Damage(h, Damage { wear })
+        }
+        5 => {
+            let c = &b[HEADER_SIZE + 50 * index..][..50];
+            let setup = CarSetup {
+                wings: [c[0], c[1]],
+                differential_pct: [c[2], c[3]],
+                camber_deg: [f32_at(c, 4), f32_at(c, 8)],
+                toe_deg: [f32_at(c, 12), f32_at(c, 16)],
+                suspension: [c[20], c[21]],
+                anti_roll_bars: [c[22], c[23]],
+                ride_height: [c[24], c[25]],
+                brake_pressure_pct: c[26],
+                brake_bias_pct: c[27],
+                engine_braking_pct: c[28],
+                tyre_pressure_psi: std::array::from_fn(|i| f32_at(c, 29 + i * 4)),
+                ballast: c[45],
+                fuel_load_kg: f32_at(c, 46),
+            };
+            if setup
+                .camber_deg
+                .iter()
+                .chain(setup.toe_deg.iter())
+                .any(|v| !v.is_finite() || v.abs() > 90.0)
+                || setup
+                    .tyre_pressure_psi
+                    .iter()
+                    .any(|v| !v.is_finite() || !(0.0..=100.0).contains(v))
+                || !setup.fuel_load_kg.is_finite()
+                || !(0.0..=1000.0).contains(&setup.fuel_load_kg)
+                || [c[2], c[3], c[26], c[27], c[28]].iter().any(|v| *v > 100)
+            {
+                return Err(ParseError::InvalidValue("carSetup"));
+            }
+            Packet::Setup(h, setup)
+        }
+        13 => {
+            let array = |offset| std::array::from_fn(|i| f32_at(b, HEADER_SIZE + offset + i * 4));
+            let value = MotionEx {
+                wheel_speed_native: array(48),
+                wheel_slip_ratio: array(64),
+                wheel_slip_angle_rad: array(80),
+                angular_velocity_rad_s: std::array::from_fn(|i| {
+                    f32_at(b, HEADER_SIZE + 144 + i * 4)
+                }),
+            };
+            if value
+                .wheel_speed_native
+                .iter()
+                .chain(value.wheel_slip_ratio.iter())
+                .chain(value.wheel_slip_angle_rad.iter())
+                .chain(value.angular_velocity_rad_s.iter())
+                .any(|v| !v.is_finite() || v.abs() > 1e6)
+            {
+                return Err(ParseError::InvalidValue("motionEx"));
+            }
+            Packet::MotionEx(h, value)
         }
         16 => {
             let c = &b[HEADER_SIZE + 10 * index..][..10];
@@ -501,6 +666,9 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
                 session_type: b[HEADER_SIZE + 6],
                 spectating: boolean(b[HEADER_SIZE + 15], "isSpectating")?,
                 safety_car: (b[HEADER_SIZE + 124] <= 3).then_some(b[HEADER_SIZE + 124]),
+                weather: (b[29] <= 5).then_some(b[29]),
+                track_temperature_c: Some(b[30] as i8),
+                air_temperature_c: Some(b[31] as i8),
             },
         ),
         2 => {
@@ -624,6 +792,10 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
                 completed_laps: laps.saturating_sub(1) as u8,
                 ..LapHistory::default()
             };
+            let mut records = HistoryRecords {
+                completed: history.completed_laps,
+                laps: [HistoryRecord::default(); 100],
+            };
             for lap in 0..laps {
                 let offset = 36 + lap * 14;
                 let valid = b[offset + 13];
@@ -634,6 +806,10 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
                     continue;
                 }
                 let time = u32_at(b, offset);
+                records.laps[lap] = HistoryRecord {
+                    total_ms: time,
+                    valid: valid & 1 != 0,
+                };
                 let time = (valid & 1 != 0 && time > 0).then_some(time);
                 if lap + 1 == history.completed_laps as usize {
                     history.last_lap_ms = time;
@@ -645,7 +821,7 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
                     );
                 }
             }
-            Packet::History(h, history)
+            Packet::HistoryRecords(h, history, records)
         }
         4 => {
             if b[29] as usize > cars_in_packet {

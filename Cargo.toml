@@ -60,3 +60,7 @@ harness = false
 name = "intelligence_allocations"
 harness = false
 
+[[bench]]
+name = "recording"
+harness = false
+

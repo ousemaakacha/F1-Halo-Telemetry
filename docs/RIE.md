@@ -1,5 +1,81 @@
 # Usare il nucleo deterministico RIE
 
+## Recorder e replay V2 — uso corrente
+
+`Avvia-registrazione.cmd` → **Start recording** → guida → **Stop & Save** →
+`Esporta-sessione.cmd`. Il launcher apre Telemetry Recorder e non avvia la
+scrittura. La modalità predefinita è **Manual**, inizialmente inattiva.
+
+Il pannello offre **Disabled**, **Manual** e **Automatic**. Disabled esclude la
+cattura su disco; Manual usa Start recording / Stop & Save senza riavviare
+l'app. Automatic riconosce le sessioni osservate, chiude su `SEND`, cambio
+identità/generazione o assenza prolungata dei dati e crea file nuovi.
+Un'interruzione inferiore a **30 secondi** mantiene la stessa registrazione.
+Una pausa esplicitamente osservata non viene interpretata come abbandono;
+flashback conserva il file e la discontinuità analitica, restart separa i file.
+Con sorgenti prive di contesto di sessione identificabile usare Manual:
+il recorder non inventa un'identità per poter avviare Automatic.
+
+Selezione della modalità, cartella, limiti in MiB e canali raw/frame si salvano
+con **Apply and save**. I limiti e i canali di una cattura già aperta restano
+quelli iniziali; le modifiche valgono per la successiva. La scorciatoia Manual
+è **Ctrl+Shift+R**, configurabile in Shortcuts con verifica dei conflitti.
+Il pannello mostra REC, durata, byte, segmenti, giri, sorgente, avvisi ed errori.
+Open folder apre la destinazione; Export session report esporta un report nuovo,
+provvisorio se la registrazione è ancora in corso.
+
+Stop & Save drena i dati accettati, esegue flush/sync, finalizza segmento e
+manifest, verifica tutti i record con Replay ed esporta `.f1rie.run.json` e
+`.f1rie.diagnostics.json`. Gli stati finali distinguono Saved · verified,
+Saved · incomplete e Save error. Anche Exit normale finalizza e attende i
+salvataggi. Ricezione, overlay, radar, RIE e riferimenti continuano con recorder
+spento e durante il salvataggio: scrittura e verifica usano worker separati.
+
+Conservare il file iniziale, tutte le parti `.partNNNNNN.f1rie`, il manifest
+e i due sidecar diagnostici. Rotazione automatica 256 MiB/segmento, budget telemetrico
+4 GiB e riserva libera 64 MiB; nessuna eliminazione automatica. Report/CSV/bundle
+occupano spazio aggiuntivo. Le opzioni si impostano in `Settings.recording` o
+con `--recording-options <json>` nell'app; la CLI `record` accetta il JSON dopo
+porta e durata. Profilo breve: `validation/recording-pilot-v2.json`.
+
+Frame/header schema 2, framing binario invariato: v1 e v2 sono leggibili; i canali
+storici mancanti restano assenti. Il manifest v2 lega ID, ordine, limiti, versione/
+impronta eseguibile, configurazione, checksum e statistiche. Errori/spazio/parti
+mancanti non sono una sessione completa. Un'interruzione conserva il prefisso
+verificabile. I vecchi file non vengono migrati o riscritti automaticamente.
+
+La finalizzazione e la completezza dell'acquisizione sono verifiche distinte:
+un footer presente e verificato può dichiarare `complete: false` per perdite
+della coda. Nel TT del 7 dicembre tutti i nove segmenti e il manifest sono
+finalizzati, ma le 105 perdite restano dichiarate. Non correggere il flag per
+farlo apparire completo. [Verifica della registrazione](RECORDER_INTEGRITY_TT_20261207.md).
+
+I controlli del recorder devono mantenere la lettura dei file singoli con
+header schema 1 o 2, anche senza manifest. L'identità segmentata nell'header
+richiede invece il manifest per certificare una sessione completa. Apertura,
+analisi e replay non migrano, riaprono in scrittura o eliminano le catture;
+sorgente, sessione, timeline, età e canali assenti restano quelli registrati.
+Le regressioni dedicate usano anche una fixture sintetica del writer precedente.
+
+La CLI apre il file iniziale o il manifest e attraversa i segmenti. `seek_to_us`
+usa l'indice degli inizi dei segmenti; seek non ricostruisce lo stato del motore
+dal nulla e non certifica la scansione integrale. Per analisi cumulativa usare
+rewind/prefisso. `reparse-udp` verifica il parser attuale sui raw con clock
+simulato; `recover-udp-inputs` conserva i vecchi frame e ripristina solo gli input
+EA abbinabili esattamente. Nessuno dei due ricrea Live binario o dati mai salvati.
+
+`bundle <capture-or-manifest> <new-directory> [annotations.json]` esporta dati,
+analisi, timeline/qualità/giri CSV, annotazioni e Markdown. History distingue
+giri Provisional/Confirmed/Invalidated e revoca i risultati dipendenti. Swofty
+LAP_TIMES/WORLD sono normalizzati solo con maschere valide; identità pista
+ignota impedisce ancora i riferimenti. Nessun consiglio live.
+Guida aggiornata: [DATASET_GUIDE](DATASET_GUIDE.md),
+[validazione](RIE_VALIDATION.md), [report](RIE_FOUNDATION_HARDENING_REPORT.md).
+
+Le sezioni successive conservano anche i dettagli operativi della prima versione;
+i limiti senza rotazione e l'assenza del percorso LAP_TIMES descrivono quella
+versione, superata dalle specifiche sopra.
+
 ## Audit, annotazioni e profili offline
 
 Disponibili `prepare`, `timeline`, `evaluate`, `compare` e
@@ -18,15 +94,17 @@ risultati deterministici. Vecchi report e catture non vengono riscritti.
 
 ## Avvio e acquisizione
 
-Per registrare senza terminale, chiudere l'overlay con **Exit** e aprire
-`Avvia-registrazione.cmd` nella cartella del progetto. Crea nomi univoci in
-`exports` e avvia l'EXE con registrazione e report attivi. Il gioco può restare
-aperto. Se l'overlay è già aperto, il launcher chiede di chiuderlo, senza
-interromperlo o riavviarlo automaticamente.
+Per registrare senza terminale aprire `Avvia-registrazione.cmd` e premere
+**Start recording** nel pannello. Stop & Save consente un'altra registrazione
+senza riavvio. Il gioco può restare aperto. Il launcher riporta in primo piano
+l'app già aperta; non la termina e non riapre file precedenti in scrittura.
+I nomi nuovi vengono creati nella cartella configurata, `exports` per default.
 
-Il semplice doppio clic sull'EXE analizza i giri in memoria; `recording false`
-significa che la cattura su disco non è stata avviata. Non indica che l'analisi
-sia disabilitata. La diagnostica ora mostra anche `Last rejected lap` e
+Il semplice doppio clic sull'EXE analizza i giri in memoria. `recording false`
+significa che la scrittura non è attiva: la cattura può non essere stata avviata,
+essere terminata o essersi fermata per errore. Da solo non certifica la
+finalizzazione o la completezza dei file e non indica che l'analisi sia
+disabilitata. La diagnostica ora mostra anche `Last rejected lap` e
 `Last rejected UDP`, per distinguere esclusioni RIE ed errori del parser.
 
 Compilare con `scripts/Build.ps1 -Test`. Il comando produce l'app e la CLI
@@ -34,7 +112,9 @@ Compilare con `scripts/Build.ps1 -Test`. Il comando produce l'app e la CLI
 gli overlay leggono gli snapshot precedenti come prima. Nessuna registrazione su
 disco avviene finché non viene richiesta.
 
-Con il gioco configurato per UDP, avviare:
+Per l'avvio esplicito via CLI resta compatibile il comando seguente. Il flag
+`--record-telemetry` richiede intenzionalmente la cattura iniziale; non viene
+più aggiunto dal launcher. Disabled mantiene la precedenza.
 
 ```powershell
 New-Item -ItemType Directory -Force .\exports | Out-Null

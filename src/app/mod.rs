@@ -39,6 +39,8 @@ pub struct Options {
     pub quit_after: Option<Duration>,
     pub diagnostics: Option<PathBuf>,
     pub record_telemetry: Option<PathBuf>,
+    pub recorder_panel: bool,
+    pub recording_options: Option<PathBuf>,
     pub intelligence_report: Option<PathBuf>,
     pub fps: Option<FpsLimit>,
     pub recreate_after: Option<Duration>,
@@ -51,11 +53,13 @@ impl Options {
         while let Some(argument) = args.next() {
             match argument.as_str() {
                 "--demo" => options.demo = true,
+                "--recorder-panel" => options.recorder_panel = true,
                 "--edit" => options.edit = true,
                 "--no-settings" => options.no_settings = true,
                 "--config" => options.config = Some(args.next().ok_or("--config requires a path")?.into()),
                 "--diagnostics" => options.diagnostics = Some(args.next().ok_or("--diagnostics requires a path")?.into()),
                 "--record-telemetry" => options.record_telemetry = Some(args.next().ok_or("--record-telemetry requires a new file path")?.into()),
+                "--recording-options" => options.recording_options = Some(args.next().ok_or("--recording-options requires a JSON path")?.into()),
                 "--intelligence-report" => options.intelligence_report = Some(args.next().ok_or("--intelligence-report requires a new file path")?.into()),
                 "--quit-after" | "--recreate-device-after" => {
                     let seconds: f64 = args.next().ok_or("Missing duration in seconds")?.parse().map_err(|_| "Invalid duration")?;
@@ -67,7 +71,7 @@ impl Options {
                     Some("60") => FpsLimit::Fps60, Some("120") => FpsLimit::Fps120,
                     Some("adaptive") => FpsLimit::Adaptive, _ => return Err("--fps: use 60, 120 or adaptive".into()),
                 }),
-                "--help" | "-h" => return Err("F1 Halo Telemetry\n\n--demo\n--edit\n--no-settings\n--config <settings.json>\n--fps <60|120|adaptive>\n--quit-after <seconds>\n--diagnostics <output.json>\n--record-telemetry <new-capture.f1rie>\n--intelligence-report <new-report.json>\n--recreate-device-after <seconds> (test resource recreation)".into()),
+                "--help" | "-h" => return Err("F1 Halo Telemetry\n\n--demo\n--edit\n--no-settings\n--config <settings.json>\n--fps <60|120|adaptive>\n--quit-after <seconds>\n--diagnostics <output.json>\n--record-telemetry <new-capture.f1rie>\n--intelligence-report <new-report.json>\n--recorder-panel (opens controls; does not start recording)\n--recording-options <options.json>\n--recreate-device-after <seconds> (test resource recreation)".into()),
                 _ => return Err(format!("Unknown option: {argument}")),
             }
         }
@@ -114,6 +118,11 @@ pub fn run(options: Options) -> Result<(), String> {
         .unwrap_or_else(settings::default_path);
     let existed = config.exists();
     let mut settings = Settings::load(&config)?;
+    if let Some(path) = &options.recording_options {
+        settings.recording =
+            crate::intelligence::validation::read_json(path).map_err(|e| e.to_string())?;
+        settings.recording.validate().map_err(|e| e.to_string())?;
+    }
     if let Some(fps) = options.fps {
         settings.fps = fps;
     }
@@ -196,7 +205,7 @@ pub fn run(options: Options) -> Result<(), String> {
         next_frame: Instant::now(),
         graphics_retry: Instant::now(),
         graphics_error: None,
-        hotkeys: [None; 2],
+        hotkeys: [None; 3],
         quit: false,
         start: Instant::now(),
         options,
@@ -216,9 +225,16 @@ pub fn run(options: Options) -> Result<(), String> {
     app.create_graphics()?;
     app.monitor_hz = overlay::monitor_refresh(app.overlays[0].hwnd);
     app.panel.populate(&app.settings, app.demo);
+    if app.options.recorder_panel {
+        app.panel.show_recorder();
+    }
     let (bindings, mut hotkey_errors) = register_window_hotkeys(
         app.panel.hwnd,
-        [&app.settings.hotkey, &app.settings.visibility_hotkey],
+        [
+            &app.settings.hotkey,
+            &app.settings.visibility_hotkey,
+            &app.settings.recording_hotkey,
+        ],
     );
     app.hotkeys = bindings;
     if let Err(error) = app.rear_input.register(app.panel.hwnd) {
@@ -309,7 +325,7 @@ struct App {
     next_frame: Instant,
     graphics_retry: Instant,
     graphics_error: Option<String>,
-    hotkeys: [Option<HotkeyBinding>; 2],
+    hotkeys: [Option<HotkeyBinding>; 3],
     quit: bool,
     start: Instant,
     options: Options,
@@ -843,6 +859,22 @@ impl App {
         Ok(())
     }
 
+    fn configure_recorder(&self) -> Result<(), String> {
+        if let Some(recorder) = &self.receiver.intelligence.recorder {
+            recorder
+                .configure_with_metadata(
+                    crate::intelligence::recorder_control::Preferences {
+                        mode: self.settings.recording_mode,
+                        directory: self.settings.recording_directory.clone(),
+                        options: self.settings.recording.clone(),
+                    },
+                    serde_json::to_value(&self.settings).map_err(|e| e.to_string())?,
+                )
+                .map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+
     fn apply(&mut self) -> Result<(), String> {
         let mut s = self.panel.read(&self.settings)?;
         let demo = self.panel.checked(panel::DEMO);
@@ -852,7 +884,11 @@ impl App {
                 self.settings.port,
                 self.demo,
             );
-        let text = [s.hotkey.clone(), s.visibility_hotkey.clone()];
+        let text = [
+            s.hotkey.clone(),
+            s.visibility_hotkey.clone(),
+            s.recording_hotkey.clone(),
+        ];
         let old_layouts = [
             self.overlays[0].layout(self.settings.halo),
             self.overlays[1].layout(self.settings.tyres),
@@ -865,8 +901,11 @@ impl App {
                     self.settings.hide_halo_rear_view,
                     self.settings.hide_halo_side_view,
                 );
-        let bindings =
-            replace_window_hotkeys(self.panel.hwnd, self.hotkeys, [&text[0], &text[1]], || {
+        let bindings = replace_window_hotkeys(
+            self.panel.hwnd,
+            self.hotkeys,
+            [&text[0], &text[1], &text[2]],
+            || {
                 for (overlay, layout) in self.overlays.iter().zip(s.effective_layouts(
                     self.overlays_visible
                         && (self.edit || demo || (!source_changed && self.session_active)),
@@ -891,7 +930,8 @@ impl App {
                     }
                 }
                 Ok(())
-            });
+            },
+        );
         match bindings {
             Ok(bindings) => self.hotkeys = bindings,
             Err(error) => {
@@ -907,6 +947,7 @@ impl App {
         }
         self.rear_hidden = rear_hidden;
         self.settings = s;
+        self.configure_recorder()?;
         self.radar_alert = ProximityAlert::default();
         self.demo = demo;
         if source_changed {
@@ -986,6 +1027,19 @@ impl App {
             Action::Hotkey(id) => {
                 if self.hotkeys[0].is_some_and(|binding| binding.id == id) {
                     self.set_edit(!self.edit)?;
+                } else if self.hotkeys[2].is_some_and(|binding| binding.id == id) {
+                    if self.settings.recording_mode
+                        == crate::intelligence::recorder_control::Mode::Manual
+                    {
+                        if let Some(recorder) = &self.receiver.intelligence.recorder {
+                            if recorder.status().recording {
+                                recorder.stop_manual()
+                            } else {
+                                recorder.start_manual()
+                            }
+                            .map_err(|e| e.to_string())?;
+                        }
+                    }
                 } else if self.hotkeys[1].is_some_and(|binding| binding.id == id) {
                     self.set_overlays_visible(!self.overlays_visible)?;
                 }
@@ -1036,106 +1090,141 @@ impl App {
                 self.sync_layout()?;
             }
             Action::CycleTyres => self.cycle_tyres()?,
-            Action::Command(command) => match command {
-                command if self.panel.navigate(command) => (),
-                panel::APPLY => self.apply()?,
-                panel::REAR_VIEW | panel::SIDE_VIEW => self.apply_view_filters()?,
-                panel::SAVE_PROFILE => self.halo_profile(true)?,
-                panel::LOAD_PROFILE => self.halo_profile(false)?,
-                panel::F1_TV_AUTO | panel::F1_TV_RACE | panel::F1_TV_TT => {
-                    let mode = match command {
-                        panel::F1_TV_RACE => hud::halo::LeftPanel::Race,
-                        panel::F1_TV_TT => hud::halo::LeftPanel::TimeTrial,
-                        _ => hud::halo::LeftPanel::Auto,
-                    };
-                    self.f1_tv_panel.select(mode, &self.snapshot);
-                    self.dirty = true;
-                    self.next_frame = Instant::now();
-                }
-                panel::EDIT => self.set_edit(!self.edit)?,
-                panel::TOGGLE_OVERLAYS => self.set_overlays_visible(!self.overlays_visible)?,
-                panel::SHOW => {
-                    if self.panel.visible() {
-                        self.panel.hide();
-                    } else {
-                        self.panel.populate(&self.settings, self.demo);
-                        self.panel.show();
+            Action::Command(command) => {
+                match command {
+                    command if self.panel.navigate(command) => (),
+                    panel::APPLY => self.apply()?,
+                    panel::REC_TOGGLE => {
+                        let active = self.receiver.intelligence.status().recorder.recording;
+                        if active {
+                            if let Some(recorder) = &self.receiver.intelligence.recorder {
+                                recorder.stop_manual().map_err(|e| e.to_string())?;
+                                self.panel.result(
+                                    "Stop & Save requested. Live telemetry and analysis continue.",
+                                );
+                            }
+                        } else {
+                            let updated = self.panel.read_recorder(&self.settings)?;
+                            updated.save(&self.config)?;
+                            self.settings = updated;
+                            self.configure_recorder()?;
+                            if let Some(recorder) = &self.receiver.intelligence.recorder {
+                                recorder.start_manual().map_err(|e| e.to_string())?;
+                                self.panel.result(
+                                    "Recording requested. Status updates when the file is open.",
+                                );
+                            }
+                        }
                     }
+                    panel::REC_FOLDER => {
+                        if let Some(recorder) = &self.receiver.intelligence.recorder {
+                            recorder.open_folder().map_err(|e| e.to_string())?;
+                        }
+                    }
+                    panel::REC_EXPORT => {
+                        if let Some(recorder) = &self.receiver.intelligence.recorder {
+                            recorder.export_report().map_err(|e| e.to_string())?;
+                        }
+                        self.panel.result("Session report export requested; the path appears in Telemetry Recorder.");
+                    }
+                    panel::REAR_VIEW | panel::SIDE_VIEW => self.apply_view_filters()?,
+                    panel::SAVE_PROFILE => self.halo_profile(true)?,
+                    panel::LOAD_PROFILE => self.halo_profile(false)?,
+                    panel::F1_TV_AUTO | panel::F1_TV_RACE | panel::F1_TV_TT => {
+                        let mode = match command {
+                            panel::F1_TV_RACE => hud::halo::LeftPanel::Race,
+                            panel::F1_TV_TT => hud::halo::LeftPanel::TimeTrial,
+                            _ => hud::halo::LeftPanel::Auto,
+                        };
+                        self.f1_tv_panel.select(mode, &self.snapshot);
+                        self.dirty = true;
+                        self.next_frame = Instant::now();
+                    }
+                    panel::EDIT => self.set_edit(!self.edit)?,
+                    panel::TOGGLE_OVERLAYS => self.set_overlays_visible(!self.overlays_visible)?,
+                    panel::SHOW => {
+                        if self.panel.visible() {
+                            self.panel.hide();
+                        } else {
+                            self.panel.populate(&self.settings, self.demo);
+                            self.panel.show();
+                        }
+                    }
+                    panel::LAYOUT => {
+                        let (halo_visible, tyres_visible, radar_visible, turns_visible) = (
+                            self.settings.halo.visible,
+                            self.settings.tyres.visible,
+                            self.settings.radar.visible,
+                            self.settings.turns.visible,
+                        );
+                        let defaults = Settings::default();
+                        self.settings.halo = defaults.halo;
+                        self.settings.tyres = defaults.tyres;
+                        self.settings.radar = defaults.radar;
+                        self.settings.turns = defaults.turns;
+                        self.settings.halo.visible = halo_visible;
+                        self.settings.tyres.visible = tyres_visible;
+                        self.settings.radar.visible = radar_visible;
+                        self.settings.turns.visible = turns_visible;
+                        default_layout(&mut self.settings);
+                        self.apply_layouts()?;
+                        self.sync_layout()?;
+                    }
+                    panel::RESET => {
+                        let mut defaults = Settings::default();
+                        default_layout(&mut defaults);
+                        defaults.halo_profiles = self.settings.halo_profiles.clone();
+                        defaults.active_halo_profile = self.settings.active_halo_profile.clone();
+                        self.panel.populate(&defaults, false);
+                        self.panel.result(
+                            "Defaults loaded into the panel. Choose Apply and save to use them.",
+                        );
+                    }
+                    panel::EXPORT => {
+                        let path = self
+                            .config
+                            .parent()
+                            .unwrap_or(std::path::Path::new("."))
+                            .join("diagnostics.json");
+                        self.export(&path)?;
+                        self.panel
+                            .result(&format!("Diagnostics: {}", path.display()));
+                    }
+                    panel::EXIT => self.quit = true,
+                    panel::CYCLE => self.cycle_tyres()?,
+                    panel::TOGGLE_HALO
+                    | panel::TOGGLE_TYRES
+                    | panel::TOGGLE_RADAR
+                    | panel::TOGGLE_TURNS
+                    | panel::TURNS => {
+                        let layout = match command {
+                            panel::TOGGLE_HALO => &mut self.settings.halo,
+                            panel::TOGGLE_TYRES => &mut self.settings.tyres,
+                            panel::TOGGLE_RADAR => &mut self.settings.radar,
+                            _ => &mut self.settings.turns,
+                        };
+                        layout.visible = if command == panel::TURNS {
+                            self.panel.checked(panel::TURNS)
+                        } else {
+                            !layout.visible
+                        };
+                        self.apply_layouts()?;
+                        self.sync_layout()?;
+                    }
+                    panel::TOGGLE_DEMO => {
+                        let demo = !self.demo;
+                        self.receiver.source(&self.settings, demo)?;
+                        self.demo = demo;
+                        self.snapshot = Snapshot::default();
+                        self.session_active = false;
+                        self.time_trial = false;
+                        self.apply_layouts()?;
+                        self.panel.check(panel::DEMO, self.demo);
+                        self.dirty = true;
+                    }
+                    _ => (),
                 }
-                panel::LAYOUT => {
-                    let (halo_visible, tyres_visible, radar_visible, turns_visible) = (
-                        self.settings.halo.visible,
-                        self.settings.tyres.visible,
-                        self.settings.radar.visible,
-                        self.settings.turns.visible,
-                    );
-                    let defaults = Settings::default();
-                    self.settings.halo = defaults.halo;
-                    self.settings.tyres = defaults.tyres;
-                    self.settings.radar = defaults.radar;
-                    self.settings.turns = defaults.turns;
-                    self.settings.halo.visible = halo_visible;
-                    self.settings.tyres.visible = tyres_visible;
-                    self.settings.radar.visible = radar_visible;
-                    self.settings.turns.visible = turns_visible;
-                    default_layout(&mut self.settings);
-                    self.apply_layouts()?;
-                    self.sync_layout()?;
-                }
-                panel::RESET => {
-                    let mut defaults = Settings::default();
-                    default_layout(&mut defaults);
-                    defaults.halo_profiles = self.settings.halo_profiles.clone();
-                    defaults.active_halo_profile = self.settings.active_halo_profile.clone();
-                    self.panel.populate(&defaults, false);
-                    self.panel.result(
-                        "Defaults loaded into the panel. Choose Apply and save to use them.",
-                    );
-                }
-                panel::EXPORT => {
-                    let path = self
-                        .config
-                        .parent()
-                        .unwrap_or(std::path::Path::new("."))
-                        .join("diagnostics.json");
-                    self.export(&path)?;
-                    self.panel
-                        .result(&format!("Diagnostics: {}", path.display()));
-                }
-                panel::EXIT => self.quit = true,
-                panel::CYCLE => self.cycle_tyres()?,
-                panel::TOGGLE_HALO
-                | panel::TOGGLE_TYRES
-                | panel::TOGGLE_RADAR
-                | panel::TOGGLE_TURNS
-                | panel::TURNS => {
-                    let layout = match command {
-                        panel::TOGGLE_HALO => &mut self.settings.halo,
-                        panel::TOGGLE_TYRES => &mut self.settings.tyres,
-                        panel::TOGGLE_RADAR => &mut self.settings.radar,
-                        _ => &mut self.settings.turns,
-                    };
-                    layout.visible = if command == panel::TURNS {
-                        self.panel.checked(panel::TURNS)
-                    } else {
-                        !layout.visible
-                    };
-                    self.apply_layouts()?;
-                    self.sync_layout()?;
-                }
-                panel::TOGGLE_DEMO => {
-                    let demo = !self.demo;
-                    self.receiver.source(&self.settings, demo)?;
-                    self.demo = demo;
-                    self.snapshot = Snapshot::default();
-                    self.session_active = false;
-                    self.time_trial = false;
-                    self.apply_layouts()?;
-                    self.panel.check(panel::DEMO, self.demo);
-                    self.dirty = true;
-                }
-                _ => (),
-            },
+            }
         }
         Ok(())
     }
@@ -1227,6 +1316,7 @@ impl App {
             .map(|g| g.adapter_name.as_str())
             .unwrap_or("device unavailable");
         let intelligence = self.receiver.intelligence.status();
+        self.panel.recorder_status(&intelligence.recorder);
         let udp_error = self
             .snapshot
             .last_parse_error
@@ -1240,7 +1330,7 @@ impl App {
             })
             .unwrap_or_else(|| "none".into());
         self.panel.diagnostics(&format!(
-            "{}  |  {}:{}  |  {}\r\nRPM {} / {} · shift from 12500 RPM · rev lights {}%\r\nUDP Hz: Telemetry {:.1} · Status {:.1} · Damage {:.1} · Aero {:.1}   |   Errors {} / format {} / reordered {}\r\nDraw CPU p95 {} ms · interval p95 {} ms · RX→Present p95 {} ms · GPU p95 {} ms\r\nCPU {:.2}% · RAM {:.1} MB · frames {} · recreations {}   |   {}\r\nRIE: valid laps {} · rejected {} · queue losses {} · recording {} · {}\r\nLast rejected lap: {}\r\nLast rejected UDP: {}\r\nRIE aligned inputs {} / {} · aligned positions {} / {} observations\r\nRIE mean: queue {} µs · analysis {} µs · recorder {} µs (excludes final sync)\r\nValidation: experimental deterministic core; accuracy requires independent labels. Coach / strategy / engineer radio unavailable.\r\nLast analysis error: {}",
+            "{}  |  {}:{}  |  {}\r\nRPM {} / {} · shift from 12500 RPM · rev lights {}%\r\nUDP Hz: Telemetry {:.1} · Status {:.1} · Damage {:.1} · Aero {:.1}   |   Errors {} / format {} / reordered {}\r\nDraw CPU p95 {} ms · interval p95 {} ms · RX→Present p95 {} ms · GPU p95 {} ms\r\nCPU {:.2}% · RAM {:.1} MB · frames {} · recreations {}   |   {}\r\nRIE: valid laps {} · rejected {} · queue losses {} · recording {} · {}\r\nLast rejected lap: {}\r\nLast rejected UDP: {}\r\nRIE aligned inputs {} / {} · aligned positions {} / {} observations\r\nRIE unique inputs {} · duplicates {} · associated {} / {} unique driving lap samples\r\nRIE recorder: {} segments · {:.1} MiB / {:.1} MiB budget (segment {:.1} MiB)\r\nRIE mean: queue {} µs · analysis {} µs · recorder {} µs (excludes final sync)\r\nValidation: experimental deterministic core; accuracy requires independent labels. Coach / strategy / engineer radio unavailable.\r\nLast analysis error: {}",
             &format!("{} · Swofty {:?}, v{:?}, {:.1} Hz · rejected {}", sources.active.label(), sources.bridge, sources.bridge_version, sources.live_hz, sources.rejected), self.settings.bind_ip, self.settings.port, adapter,
             self.snapshot.telemetry.map(|t| t.value.rpm.to_string()).unwrap_or_else(|| "--".into()),
             self.snapshot.status.map(|s| s.value.max_rpm.to_string()).unwrap_or_else(|| "--".into()),
@@ -1251,10 +1341,12 @@ impl App {
             self.usage.cpu, self.usage.memory as f64 / 1_048_576.0, summary.render_samples, summary.device_recreations,
             self.graphics_error.as_deref().unwrap_or("Submission latency only; optical latency and game FPS are not measured."),
             intelligence.analysis.eligible_laps, intelligence.analysis.rejected_laps, intelligence.dropped_inputs,
-            intelligence.recording, intelligence.recording_error.as_deref().unwrap_or(if intelligence.recording { "recording enabled; report saved on Exit" } else { "recording not started; use Avvia-registrazione.cmd" }),
+            intelligence.recording, intelligence.recording_error.as_deref().unwrap_or(&intelligence.recorder.state),
             intelligence.analysis.last_rejection.unwrap_or("none"), udp_error,
             intelligence.analysis.aligned_input_observations, intelligence.analysis.lap_observations,
             intelligence.analysis.aligned_position_observations, intelligence.analysis.lap_observations,
+            intelligence.analysis.unique_input_samples, intelligence.analysis.duplicate_input_observations, intelligence.analysis.associated_input_lap_samples, intelligence.analysis.driving_unique_lap_samples,
+            intelligence.recorded_segments, intelligence.recorded_bytes as f64 / 1_048_576.0, intelligence.session_budget_bytes as f64 / 1_048_576.0, intelligence.segment_limit_bytes as f64 / 1_048_576.0,
             format(intelligence.timings.queue_wait.mean_us()), format(intelligence.timings.analysis.mean_us()),
             format(intelligence.timings.recorder.mean_us()), intelligence.analysis_error.as_deref().unwrap_or("none")));
     }

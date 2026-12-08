@@ -1,5 +1,15 @@
 # F1 Halo Telemetry
 
+**Race Intelligence v4:** recorder con segmenti/manifest, replay compatibile
+v1/v2, riconciliazione Session History, diagnostica degli input e bundle locale.
+Per raccogliere: `Avvia-registrazione.cmd` → **Start recording** → guida →
+**Stop & Save**. Il pannello offre Manual (default inattivo), Automatic e Disabled,
+destinazione/limiti/canali e stato del salvataggio. **Ctrl+Shift+R** controlla Manual;
+la scorciatoia è configurabile in Shortcuts. Bundle: `Esporta-sessione.cmd`.
+[Due prove iniziali](docs/DATASET_GUIDE.md),
+[report di consolidamento](docs/RIE_FOUNDATION_HARDENING_REPORT.md).
+Il Driving Coach live resta disabilitato in attesa di dati indipendenti.
+
 Overlay Windows nativo per **EA SPORTS F1 25**, anche con **Swofty Launcher e mod**,
 e per il **2026 Season Pack**. Rust, Win32,
 Direct3D 11, Direct2D, DirectWrite e DirectComposition. Quattro finestre indipendenti:
@@ -605,10 +615,12 @@ Per provare il percorso completo senza gioco:
 ```
 
 La Demo usa quattro giri **sintetici**, con riferimento di 19,500 s; non valida
-il comportamento in gioco. Per acquisire durante l'uso degli HUD, chiudere
-l'eventuale overlay con **Exit** e aprire **`Avvia-registrazione.cmd`** nella
-cartella del progetto. Avvia la versione aggiornata, crea nomi univoci in
-`exports` e attiva cattura e report. Il gioco può restare aperto.
+il comportamento in gioco. Per acquisire durante l'uso degli HUD, aprire
+**`Avvia-registrazione.cmd`** e usare **Start recording** nella pagina Telemetry
+Recorder. **Stop & Save** finalizza, verifica e salva report/diagnostica senza
+spegnere gli HUD o il RIE. Il gioco può restare aperto; non serve riavviare l'app
+fra due registrazioni. La modalità Automatic segue le sessioni osservate e
+tollera interruzioni brevi; configurazione e limiti sono in [RIE.md](docs/RIE.md).
 
 Il semplice doppio clic sull'EXE continua ad analizzare i dati in memoria, ma
 non avvia da solo la registrazione su disco. In alternativa, da PowerShell:
@@ -618,8 +630,9 @@ New-Item -ItemType Directory -Force .\exports | Out-Null
 .\target\release\f1-halo-telemetry.exe --record-telemetry .\exports\sessione.f1rie --intelligence-report .\exports\sessione-report.json
 ```
 
-I percorsi devono essere nuovi. Il recorder si ferma a 256 MiB e segnala
-l'eventuale interruzione, mentre HUD e analisi continuano. Nessuna cancellazione
+I percorsi devono essere nuovi. Il recorder ruota i segmenti, 256 MiB per
+default, e conserva un budget per sessione di 4 GiB. Al limite o in caso di
+errore segnala l'incompletezza, mentre HUD e analisi continuano. Nessuna cancellazione
 automatica. I confronti descrivono differenze osservate; non provano errori di
 guida. Voce, LLM e coaching causale attendono dati reali annotati.
 [Uso e formato](docs/RIE.md), [stato e verifiche](docs/PROJECT_STATUS.md),
