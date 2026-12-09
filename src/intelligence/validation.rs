@@ -254,12 +254,12 @@ pub fn timeline(path: &Path, output: &Path) -> io::Result<(u64, bool)> {
     );
     writeln!(
         writer,
-        "captured_us,source,source_epoch,session_uid,generation,timeline,car,lap_number,distance_m,elapsed_ms,driving,caution,lap_frame,lap_age_us,input_frame,input_age_us,position_frame,position_age_us,discontinuity,missing_source_context,input_source,position_source,speed_mps,throttle,brake,gear,rpm,steering,steering_source,steering_frame,steering_age_us,lap_game_time_s,input_game_time_s,position_game_time_s,fuel_kg,actual_compound,tyre_age_laps,weather,track_temperature_c,history_frame,history_age_us"
+        "captured_us,source,source_epoch,session_uid,generation,timeline,car,lap_number,distance_m,elapsed_ms,driving,caution,lap_frame,lap_age_us,input_frame,input_age_us,position_frame,position_age_us,discontinuity,missing_source_context,input_source,position_source,speed_mps,throttle,brake,gear,rpm,steering,steering_source,steering_frame,steering_age_us,lap_game_time_s,input_game_time_s,position_game_time_s,fuel_kg,actual_compound,tyre_age_laps,weather,track_temperature_c,history_frame,history_age_us,hud_source,retained_ea_context,network_game,network_game_frame,network_game_age_us,telemetry_permissions_source,telemetry_permissions_frame,telemetry_permissions_age_us,telemetry_permissions"
     )?;
     let mut rows = 0;
     while let Some(frame) = replay.next_frame()? {
         let id = &frame.context.identity;
-        writeln!(
+        write!(
             writer,
             "{},{:?},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
             frame.captured_us,
@@ -323,6 +323,38 @@ pub fn timeline(path: &Path, output: &Path) -> io::Result<(u64, bool)> {
             ),
             cell(frame.extra.history.as_ref().map(|v| v.frame)),
             cell(frame.extra.history.as_ref().map(|v| v.age_us))
+        )?;
+        writeln!(
+            writer,
+            ",{},{},{},{},{},{},{},{},{}",
+            cell(
+                frame
+                    .extra
+                    .routing
+                    .and_then(|v| v.hud_source)
+                    .map(|v| format!("{v:?}"))
+            ),
+            cell(frame.extra.routing.map(|v| v.retained_ea_context)),
+            cell(frame.extra.network_game.map(|v| v.value)),
+            cell(frame.extra.network_game.map(|v| v.frame)),
+            cell(frame.extra.network_game.map(|v| v.age_us)),
+            cell(
+                frame
+                    .extra
+                    .telemetry_public
+                    .map(|v| format!("{:?}", v.source))
+            ),
+            cell(frame.extra.telemetry_public.map(|v| v.frame)),
+            cell(frame.extra.telemetry_public.map(|v| v.age_us)),
+            cell(frame.extra.telemetry_public.map(|v| {
+                v.value
+                    .map(|permission| match permission {
+                        Some(true) => "Public",
+                        Some(false) => "Restricted",
+                        None => "Unknown",
+                    })
+                    .join(";")
+            })),
         )?;
         rows += 1;
     }

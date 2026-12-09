@@ -207,6 +207,42 @@ fn mixed_ers_lap_budget_keeps_energy_limit_across_finish_line() {
 }
 
 #[test]
+fn compatible_mixed_analysis_keeps_ea_identity_and_source_ages() {
+    let start = Instant::now();
+    let now = start + Duration::from_secs(1);
+    let mut manager = SourceManager::new(now);
+    manager.accept(parse_live(LIVE).unwrap(), now);
+    let mut input = udp(now);
+    input.driver_status.as_mut().unwrap().overall_frame = 123;
+    input.lap_status.as_mut().unwrap().overall_frame = 123;
+    let (hud, analytical, analyze) = manager.snapshots(&input, now);
+    assert!(analyze);
+    assert_eq!(hud.sources.active, ActiveSource::Mixed);
+    assert_eq!(
+        analytical.sources.analysis_active,
+        Some(ActiveSource::Mixed)
+    );
+    let frame =
+        f1_halo_telemetry::intelligence::adapter::normalize(&analytical, start, now).unwrap();
+    assert_eq!(
+        frame.context.identity.source,
+        f1_halo_telemetry::intelligence::model::Source::Mixed
+    );
+    assert_eq!(frame.context.identity.session_uid, 456);
+    assert_eq!(
+        frame.inputs.unwrap().source,
+        f1_halo_telemetry::intelligence::model::Source::Udp
+    );
+    assert_eq!(frame.inputs.unwrap().age_us, 0);
+    assert_eq!(frame.extra.lap_activity.unwrap().frame, 123);
+    assert_eq!(
+        frame.extra.lap_activity.unwrap().source,
+        f1_halo_telemetry::intelligence::model::Source::Udp
+    );
+    assert!(!manager.snapshots(&input, now).2);
+}
+
+#[test]
 fn detects_sources_fuses_local_fields_and_preserves_udp_temperature_age() {
     let now = Instant::now();
     let mut manager = SourceManager::new(now);

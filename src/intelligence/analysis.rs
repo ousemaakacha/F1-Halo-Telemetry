@@ -4,6 +4,7 @@ use super::{
     track::{self, TrackModel},
 };
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 mod lifecycle;
 pub use lifecycle::{
@@ -11,7 +12,7 @@ pub use lifecycle::{
 };
 use lifecycle::{PendingRewind, Suspension};
 
-pub const ALGORITHM_VERSION: &str = "rie-deterministic-5";
+pub const ALGORITHM_VERSION: &str = "rie-deterministic-6";
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -202,6 +203,7 @@ pub(crate) struct Lap {
     start_us: u64,
     observation_us: u64,
     observation_distance_m: Option<f64>,
+    observation: Option<RejectionEvidence>,
     events: Vec<RejectionEvent>,
     confirmation: LapConfirmation,
     history_number: Option<u8>,
@@ -217,6 +219,109 @@ pub struct RejectionEvent {
     pub reason: String,
     pub detected_us: u64,
     pub distance_m: Option<f64>,
+    pub requirement: &'static str,
+    pub evidence: Option<RejectionEvidence>,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq)]
+pub struct RejectionEvidence {
+    pub observed_us: u64,
+    pub identity: super::model::Identity,
+    pub track_id: Option<i8>,
+    pub stable_track_identity_available: bool,
+    pub session_type: Option<u8>,
+    pub game_time_s: Option<f64>,
+    pub lap: Option<super::model::Channel<LapProgress>>,
+    pub position_m: Option<super::model::Channel<[f64; 3]>>,
+    pub pause: Option<super::model::Channel<bool>>,
+    pub driving: bool,
+    pub caution: Option<bool>,
+    pub history_available: bool,
+    pub routing: Option<super::model::AnalysisRoute>,
+}
+
+impl RejectionEvidence {
+    fn observe(frame: &Frame) -> Self {
+        Self {
+            observed_us: frame.captured_us,
+            identity: frame.context.identity.clone(),
+            track_id: frame.context.track_id,
+            stable_track_identity_available: frame.context.track_id.is_some()
+                || frame.context.mod_track.is_some(),
+            session_type: frame.context.session_type,
+            game_time_s: lifecycle::lap_game_time(frame),
+            lap: frame.lap,
+            position_m: frame.position_m,
+            pause: frame.extra.pause,
+            driving: frame.driving,
+            caution: frame.caution,
+            history_available: frame.extra.history.is_some(),
+            routing: frame.extra.routing,
+        }
+    }
+}
+
+impl RejectionEvent {
+    fn new(
+        reason: &str,
+        detected_us: u64,
+        distance_m: Option<f64>,
+        evidence: Option<RejectionEvidence>,
+    ) -> Self {
+        let requirement = match reason {
+            "unknown_track_identity" => {
+                "An observed stable track ID or mod track key is required; a name or length is insufficient."
+            }
+            "pause_resume_unverified" => {
+                "Resume needs comparable observed game clocks, lap progress and spatial continuity within analysis.config limits."
+            }
+            "invalid_lap" | "history_invalidated" => {
+                "Official lap invalidity excludes performance references independently of telemetry integrity."
+            }
+            "not_driving" => {
+                "Fresh session and driver/result activity must support driving; unavailable activity is not a measured zero."
+            }
+            "progress_reversed" => {
+                "Lap distance and elapsed time must be monotone on the retained analytical branch."
+            }
+            "lap_counter_jump" => "Lap number may change only across a supported timing boundary.",
+            "sample_gap" => {
+                "Observed receive time, elapsed lap time and distance gaps must satisfy analysis.config; absence is not interpolated."
+            }
+            "flashback" | "flashback_unresolved" => {
+                "Flashback excludes performance use; analytical rollback also needs an observed target and retained prefix."
+            }
+            "unconfirmed_finish" | "history_time_conflict" => {
+                "Final lap time needs an unambiguous supported completion or matching official history."
+            }
+            "partial_start" | "missing_start_coverage" => {
+                "The beginning of the timed lap must be observed within analysis.config.boundary_m."
+            }
+            "missing_end_coverage" => {
+                "The end of the lap must have sufficient observed coverage before the timing boundary."
+            }
+            "queue_loss" | "missing_source_context" => {
+                "The retained branch must not bridge unobserved input or missing source identity."
+            }
+            "unknown_flags" | "caution" => {
+                "Applicable flags must be observed and must permit a performance comparison."
+            }
+            "pit_lap" => "A lap involving observed pit activity is not a performance reference.",
+            "comparison_conditions_changed" | "missing_comparison_metadata" => {
+                "Observed comparison metadata must remain compatible; missing values do not prove equivalence."
+            }
+            _ => {
+                "The named rule and analysis.config define the required evidence; unavailable values remain unavailable."
+            }
+        };
+        Self {
+            reason: reason.into(),
+            detected_us,
+            distance_m,
+            requirement,
+            evidence,
+        }
+    }
 }
 
 impl Lap {
@@ -227,11 +332,12 @@ impl Lap {
     fn reject_at(&mut self, reason: &'static str, detected_us: u64, distance_m: Option<f64>) {
         if !self.reasons.contains(&reason) {
             self.reasons.push(reason);
-            self.events.push(RejectionEvent {
-                reason: reason.into(),
+            self.events.push(RejectionEvent::new(
+                reason,
                 detected_us,
                 distance_m,
-            });
+                self.observation.clone(),
+            ));
         }
     }
 
@@ -378,6 +484,7 @@ pub struct LapResult {
     pub official_game_validity: LapConfirmation,
     pub telemetry_integrity: TelemetryIntegrity,
     pub performance_reference_eligible: bool,
+    pub confirmed_reference_eligible: bool,
     pub descriptive_analysis_eligible: bool,
     pub descriptive_segments: Vec<DescriptiveSegment>,
     pub pauses_present: bool,
@@ -393,6 +500,8 @@ pub struct SessionReport {
     pub laps: Vec<LapResult>,
     pub pace: Option<RobustStats>,
     pub reference_sequence: Option<u32>,
+    pub confirmed_reference_sequence: Option<u32>,
+    pub source_readiness: SourceReadiness,
     pub track: Option<TrackModel>,
     pub quality: QualityReport,
     pub observed_end_us: u64,
@@ -439,6 +548,27 @@ pub struct Report {
     pub sessions: Vec<SessionReport>,
     pub limitations: Vec<String>,
     pub quality: QualityReport,
+    pub retained_laps_by_rejection_reason: BTreeMap<String, usize>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, PartialEq)]
+pub struct SourceReadiness {
+    pub declared_route: Option<super::model::AnalysisRoute>,
+    pub game_clock_observed: bool,
+    pub stable_track_identity_observed: bool,
+    pub lap_history_observed: bool,
+    pub flashback_target_observed: bool,
+}
+
+impl SourceReadiness {
+    fn observe(&mut self, frame: &Frame) {
+        self.declared_route = frame.extra.routing.or(self.declared_route);
+        self.game_clock_observed |= lifecycle::lap_game_time(frame).is_some();
+        self.stable_track_identity_observed |=
+            frame.context.track_id.is_some() || frame.context.mod_track.is_some();
+        self.lap_history_observed |= frame.extra.history.is_some();
+        self.flashback_target_observed |= frame.extra.flashback.is_some();
+    }
 }
 
 struct Session {
@@ -450,6 +580,7 @@ struct Session {
     observed_end_us: u64,
     flashbacks: Vec<FlashbackEvent>,
     history_after_us: u64,
+    source_readiness: SourceReadiness,
 }
 
 pub struct Engine {
@@ -575,6 +706,11 @@ impl Engine {
     }
 
     pub fn ingest(&mut self, frame: &Frame) -> Result<(), &'static str> {
+        if let Some(lap) = &mut self.current {
+            lap.observation_us = frame.captured_us;
+            lap.observation_distance_m = None;
+            lap.observation = None;
+        }
         if let Err(error) = frame.validate() {
             self.diagnostics.invalid_frames += 1;
             self.interrupt("invalid_frame");
@@ -590,6 +726,7 @@ impl Engine {
         if let Some(lap) = &mut self.current {
             lap.observation_us = frame.captured_us;
             lap.observation_distance_m = None;
+            lap.observation = Some(RejectionEvidence::observe(frame));
         }
         if self
             .sessions
@@ -617,6 +754,7 @@ impl Engine {
                 observed_end_us: frame.captured_us,
                 flashbacks: Vec::new(),
                 history_after_us: 0,
+                source_readiness: SourceReadiness::default(),
             });
             self.quality.reset_stamps();
             self.previous = None;
@@ -644,6 +782,11 @@ impl Engine {
             .context
             .enrich(&frame.context);
         self.sessions.last_mut().unwrap().observed_end_us = frame.captured_us;
+        self.sessions
+            .last_mut()
+            .unwrap()
+            .source_readiness
+            .observe(frame);
         self.quality.observe(frame, &self.config);
         let inputs = self.quality.input_counts();
         self.diagnostics.unique_input_samples = inputs.unique_source_samples;
@@ -760,6 +903,7 @@ impl Engine {
                 start_us: frame.captured_us,
                 observation_us: frame.captured_us,
                 observation_distance_m: Some(progress.distance_m),
+                observation: Some(RejectionEvidence::observe(frame)),
                 events: Vec::new(),
                 confirmation: LapConfirmation::Provisional,
                 history_number: (frame.context.session_type != Some(18)).then_some(progress.number),
@@ -1028,11 +1172,12 @@ impl Engine {
                     self.diagnostics.history_invalidations += 1;
                     lap.confirmation = LapConfirmation::Invalidated;
                     lap.reasons.push("history_invalidated");
-                    lap.events.push(RejectionEvent {
-                        reason: "history_invalidated".into(),
-                        detected_us: frame.captured_us,
-                        distance_m: None,
-                    });
+                    lap.events.push(RejectionEvent::new(
+                        "history_invalidated",
+                        frame.captured_us,
+                        None,
+                        Some(RejectionEvidence::observe(frame)),
+                    ));
                 }
             } else if lap.confirmation != LapConfirmation::Invalidated {
                 if finish_supported {
@@ -1049,11 +1194,12 @@ impl Engine {
                 } else if !lap.reasons.contains(&"history_time_conflict") {
                     lap.confirmation = LapConfirmation::Provisional;
                     lap.reasons.push("history_time_conflict");
-                    lap.events.push(RejectionEvent {
-                        reason: "history_time_conflict".into(),
-                        detected_us: frame.captured_us,
-                        distance_m: None,
-                    });
+                    lap.events.push(RejectionEvent::new(
+                        "history_time_conflict",
+                        frame.captured_us,
+                        None,
+                        Some(RejectionEvidence::observe(frame)),
+                    ));
                 }
             }
             if was_eligible && !lap.eligible() {
@@ -1088,6 +1234,15 @@ impl Engine {
                     context: session.context.clone(),
                     omitted_laps: session.omitted,
                     reference_sequence: reference.map(|lap| lap.sequence),
+                    confirmed_reference_sequence: session
+                        .laps
+                        .iter()
+                        .filter(|lap| {
+                            lap.eligible() && lap.confirmation == LapConfirmation::Confirmed
+                        })
+                        .min_by_key(|lap| lap.total_ms)
+                        .map(|lap| lap.sequence),
+                    source_readiness: session.source_readiness.clone(),
                     pace: robust_stats(&values),
                     laps: session
                         .laps
@@ -1130,6 +1285,8 @@ impl Engine {
                             official_game_validity: lap.confirmation,
                             telemetry_integrity: lap.telemetry_integrity(),
                             performance_reference_eligible: lap.eligible(),
+                            confirmed_reference_eligible: lap.eligible()
+                                && lap.confirmation == LapConfirmation::Confirmed,
                             descriptive_analysis_eligible: !lap.descriptive_segments().is_empty(),
                             descriptive_segments: lap.descriptive_segments(),
                             pauses_present: !lap.pauses.is_empty(),
@@ -1145,9 +1302,20 @@ impl Engine {
                 }
             })
             .collect();
+        let mut retained_laps_by_rejection_reason = BTreeMap::new();
+        for session in &self.sessions {
+            for lap in &session.laps {
+                for reason in &lap.reasons {
+                    *retained_laps_by_rejection_reason
+                        .entry((*reason).to_owned())
+                        .or_default() += 1;
+                }
+            }
+        }
         Report {
             schema_version: SCHEMA_VERSION, algorithm_version: ALGORITHM_VERSION.into(), config: self.config.clone(), diagnostics: self.diagnostics, sessions,
             quality: self.quality.report(),
+            retained_laps_by_rejection_reason,
             limitations: [
                 "Observed differences are not proof of driving errors or their causes.",
                 "References require the same session/mode and observed setup, weather, actual compound and TC/ABS when available; unknown physical conditions, fuel and tyre age still prevent causal coaching claims.",
@@ -1158,6 +1326,9 @@ impl Engine {
                 "Pause resumes require observed game-clock and spatial continuity. A wall-clock gap alone is not evidence of a pause.",
                 "Flashback laps are excluded from performance references and learning. Rollback needs a recorded restore target and retained coverage; raw records are never removed. Descriptive segments never bridge a discontinuity.",
                 "Quality and observation counters describe acquisition, including abandoned branches; lap samples, pace, references and geometry use only the retained analytical branch.",
+                "diagnostics.discontinuities counts Engine::interrupt calls, including repeated inactive observations. sample_gap/progress_reversed can reject a lap without that call; retained_laps_by_rejection_reason counts retained laps once per reason and excludes omitted contexts.",
+                "Source readiness records observed channel availability and optional adapter capability declarations, not confirmation of lap validity or independence from UDP. Missing declarations in historical frames remain unknown.",
+                "reference_sequence/performance_reference_eligible preserve exploratory provisional references. confirmed_reference_sequence/confirmed_reference_eligible additionally require Confirmed, but do not by themselves establish coaching conditions, traffic or accuracy.",
             ].iter().map(|v| (*v).to_owned()).collect(),
         }
     }

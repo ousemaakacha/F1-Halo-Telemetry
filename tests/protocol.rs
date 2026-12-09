@@ -867,6 +867,7 @@ fn visibility_reads_session_and_local_driver_fields_and_validates_booleans() {
                 weather: Some(0),
                 track_temperature_c: Some(0),
                 air_temperature_c: Some(0),
+                network_game: Some(false),
             }
         );
         for (offset, field) in [(43, "gamePaused"), (44, "isSpectating")] {

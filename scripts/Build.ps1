@@ -82,7 +82,12 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "Benchmark $benchmark fallito." }
         }
     }
-    Write-Output (Join-Path $workspace 'target\release\f1-halo-telemetry.exe')
+    $buildMetadata = & cargo "+$toolchain" metadata --locked --no-deps --format-version 1
+    if ($LASTEXITCODE -ne 0) { throw 'Impossibile determinare la directory dei binari Cargo.' }
+    $buildMetadata = $buildMetadata | ConvertFrom-Json
+    $releaseExecutable = Join-Path $buildMetadata.target_directory 'release\f1-halo-telemetry.exe'
+    if (-not (Test-Path -LiteralPath $releaseExecutable)) { throw "Eseguibile Release non trovato: $releaseExecutable" }
+    Write-Output $releaseExecutable
 } finally {
     $env:Path = $previousPath
     $env:RUSTFLAGS = $previousFlags

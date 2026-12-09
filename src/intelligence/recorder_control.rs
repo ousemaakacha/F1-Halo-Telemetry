@@ -1,6 +1,6 @@
 //! Disk recording is independent of the receiver, renderer and live analysis worker.
 use super::{
-    AcquisitionDiagnostics, RunReport,
+    AcquisitionDiagnostics, AcquisitionWindow, RunReport,
     analysis::{Config, Engine},
     model::{Frame, Source},
     recording::{CaptureStats, Replay},
@@ -104,7 +104,11 @@ impl Signal {
     fn from_snapshot(snapshot: &Snapshot, now: Instant) -> Self {
         let session = snapshot.session;
         let live = snapshot.live_context;
-        let live_source = snapshot.sources.active == ActiveSource::Swofty;
+        let live_source = snapshot
+            .sources
+            .analysis_active
+            .unwrap_or(snapshot.sources.active)
+            == ActiveSource::Swofty;
         let valid = snapshot.source != Connection::Demo
             && session.is_some_and(|s| s.fresh(now, DAMAGE_TTL) && s.value.session_type != 0)
             && snapshot
@@ -143,6 +147,7 @@ pub struct RecorderFeed {
     losses: Arc<AtomicU64>,
     signal: Arc<Mutex<Option<Signal>>>,
     acquisition: Arc<Mutex<Option<AcquisitionDiagnostics>>>,
+    clock: Instant,
 }
 impl RecorderFeed {
     pub fn recording(&self) -> bool {
@@ -170,16 +175,11 @@ impl RecorderFeed {
         }
     }
     pub fn observe(&self, snapshot: &Snapshot, now: Instant) {
-        if let Ok(mut signal) = self.signal.try_lock() {
-            *signal = Some(Signal::from_snapshot(snapshot, now));
-        }
+        // Called on the RIE worker; this copy-only lock must not drop a one-shot SEND.
+        *self.signal.lock().unwrap_or_else(|e| e.into_inner()) =
+            Some(Signal::from_snapshot(snapshot, now));
         if let Ok(mut acquisition) = self.acquisition.try_lock() {
-            *acquisition = Some(AcquisitionDiagnostics {
-                network: snapshot.counters,
-                sources: snapshot.sources,
-                last_parse_error: snapshot.last_parse_error.map(|e| e.to_string()),
-                last_error_packet_id: snapshot.last_error_packet_id,
-            });
+            *acquisition = Some(AcquisitionDiagnostics::observe(snapshot, self.clock, now));
         }
     }
 }
@@ -223,6 +223,7 @@ impl RecorderService {
             losses: Arc::new(AtomicU64::new(0)),
             signal: Arc::new(Mutex::new(None)),
             acquisition: Arc::new(Mutex::new(None)),
+            clock,
         };
         let mut disk = Disk {
             preferences,
@@ -333,6 +334,7 @@ struct Capture {
     start: Instant,
     loss_baseline: u64,
     seen_losses: u64,
+    acquisition_baseline: Option<AcquisitionDiagnostics>,
 }
 struct Disk {
     preferences: Preferences,
@@ -401,6 +403,12 @@ impl Disk {
                 start: Instant::now(),
                 loss_baseline: self.analysis_losses.load(SeqCst),
                 seen_losses: 0,
+                acquisition_baseline: self
+                    .feed
+                    .acquisition
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .clone(),
             })
         })();
         match result {
@@ -518,6 +526,18 @@ impl Disk {
                 stats.dropped_inputs = losses;
             }
         }
+        let acquisition = self
+            .feed
+            .acquisition
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+        let acquisition_window = AcquisitionWindow::between(
+            capture.acquisition_baseline,
+            acquisition.clone(),
+            super::acquisition::micros(self.clock, capture.start),
+            super::acquisition::micros(self.clock, Instant::now()),
+        );
         let report = RunReport {
             analysis: capture.engine.report(),
             capture: Some(stats),
@@ -525,12 +545,8 @@ impl Disk {
             recording_error: error,
             analysis_error: None,
             timings: Default::default(),
-            acquisition: self
-                .feed
-                .acquisition
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .take(),
+            acquisition,
+            acquisition_window: Some(acquisition_window),
         };
         {
             let mut status = self.status.write().unwrap_or_else(|e| e.into_inner());
@@ -771,7 +787,8 @@ fn finish_save(
         }
     }
     let diagnostic = serde_json::json!({"integrity_verified":verified,"capture":report.capture,
-        "acquisition":report.acquisition,"recording_error":report.recording_error});
+        "acquisition":report.acquisition,"acquisition_window":report.acquisition_window,
+        "recording_error":report.recording_error});
     let export = save_report(&sidecar(&path, ".diagnostics.json"), &diagnostic)
         .and_then(|_| save_report(&sidecar(&path, ".run.json"), &report));
     if let Err(error) = export {
@@ -1027,6 +1044,55 @@ mod tests {
     }
 
     #[test]
+    fn consecutive_captures_freeze_their_own_acquisition_window() {
+        let directory = Directory::new();
+        let mut service = directory.service(Mode::Manual);
+        let feed = service.feed();
+        let now = Instant::now();
+        let mut snapshot = signal(now);
+        snapshot.counters.received = 100;
+        feed.observe(&snapshot, now);
+        service.start_manual().unwrap();
+        let first = wait(&service, |s| s.recording).path.unwrap();
+        snapshot.counters.received = 105;
+        feed.observe(&snapshot, now + Duration::from_millis(1));
+        feed.frame(synthetic::session()[0].clone());
+        service.stop_manual().unwrap();
+        wait(&service, |s| s.last_saved.as_ref() == Some(&first));
+        service.start_manual().unwrap();
+        let second = wait(&service, |s| s.recording && s.path.as_ref() != Some(&first))
+            .path
+            .unwrap();
+        snapshot.counters.received = 108;
+        feed.observe(&snapshot, now + Duration::from_millis(2));
+        feed.frame(synthetic::session()[1].clone());
+        service.finish().unwrap();
+        for (path, baseline, delta) in [(first, 100, 5), (second, 105, 3)] {
+            let report: serde_json::Value =
+                serde_json::from_slice(&fs::read(sidecar(&path, ".run.json")).unwrap()).unwrap();
+            assert_eq!(
+                report["acquisition_window"]["baseline"]["network"]["received"],
+                baseline
+            );
+            assert_eq!(
+                report["acquisition_window"]["delta"]["network"]["received"],
+                delta
+            );
+            assert_eq!(report["capture"]["frames"], 1);
+        }
+    }
+
+    #[test]
+    fn hud_fallback_does_not_change_the_automatic_recording_session_key() {
+        let now = Instant::now();
+        let mut snapshot = signal(now);
+        let original = Signal::from_snapshot(&snapshot, now).key;
+        snapshot.sources.active = ActiveSource::Swofty;
+        snapshot.sources.analysis_active = Some(ActiveSource::Udp);
+        assert_eq!(Signal::from_snapshot(&snapshot, now).key, original);
+    }
+
+    #[test]
     fn normal_shutdown_finalizes_queued_data_even_with_a_producer_still_alive() {
         let directory = Directory::new();
         let mut service = directory.service(Mode::Manual);
@@ -1045,6 +1111,34 @@ mod tests {
                 .capture_complete
         );
         feed.frame(synthetic::session()[0].clone());
+    }
+
+    #[test]
+    fn a_session_end_signal_is_not_lost_during_recorder_lock_contention() {
+        let directory = Directory::new();
+        let service = directory.service(Mode::Manual);
+        let feed = service.feed();
+        let guard = feed.signal.lock().unwrap();
+        let producer = feed.clone();
+        let (ready, waiting) = mpsc::sync_channel(1);
+        let (done, completed) = mpsc::sync_channel(1);
+        let worker = thread::spawn(move || {
+            let now = Instant::now();
+            let mut snapshot = signal(now);
+            snapshot.session_ended = true;
+            ready.send(()).unwrap();
+            producer.observe(&snapshot, now);
+            done.send(()).unwrap();
+        });
+        waiting.recv().unwrap();
+        assert!(matches!(
+            completed.recv_timeout(Duration::from_millis(20)),
+            Err(mpsc::RecvTimeoutError::Timeout)
+        ));
+        drop(guard);
+        completed.recv_timeout(Duration::from_secs(2)).unwrap();
+        worker.join().unwrap();
+        assert!(feed.signal.lock().unwrap().unwrap().ended);
     }
 
     #[test]

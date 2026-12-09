@@ -1,5 +1,40 @@
 # Dataset necessari e protocollo di raccolta
 
+## Prima validazione reale della stabilizzazione v6 — 9 dicembre 2026
+
+Usare l'EXE isolato indicato nel [report v6](RIE_STABILIZATION_REPORT.md), dopo
+Exit normale dell'istanza precedente. `Avvia-registrazione.cmd` esistente può
+selezionare un altro EXE: non certifica la revisione appena compilata. L'EXE v6
+legge le preferenze ordinarie in `%LOCALAPPDATA%/F1HaloTelemetry/settings.json`;
+annotare SHA-256 e porta effettiva nel pannello. Il gateway del repository
+ascolta 20777 e inoltra a 20778/20779; non aprire un secondo receiver sulla stessa
+porta. La selezione delle sorgenti è automatica, senza selettore UDP/Swofty UI.
+
+Per il primo riscontro bastano due catture mirate, poi un controllo Live isolato.
+Manual mantiene aperta la pausa lunga anche quando EA offline tace senza flag;
+Automatic può chiudere dopo 30 s se la pausa non è osservabile dal suo dominio.
+Conservare impostazioni abituali, scegliere nuove destinazioni, Start recording,
+poi Stop & Save e attendere verifica finale. Nessuna prova sintetica apre il gate.
+
+| Prova | Azioni minime e risultato da confrontare col gioco |
+|---|---|
+| V6-A UDP TT | Due giri puliti e passaggio di conferma; pausa 2 s e 60 s, ripetuta/vicino al traguardo; successivo giro pulito. Invalidazione intenzionale separata e History osservata |
+| V6-B modded UDP + Live | Stessa pista/setup; pause e ritorno in guida. HUD può passare Live mentre timing/UID restano EA. Flashback singolo/doppio/oltre traguardo dove consentito; preservare invalidità, ramo unico, nessun riferimento da Flashback |
+| V6-C Live senza UDP diretto app | Nuova acquisizione, giro pulito, pausa e Flashback separati; `capture.datagrams=0`. Dichiarare key/clock/History/target realmente assenti e degradazione: zero eventi RIE non prova zero azioni nel gioco |
+| Interruzione controllata | Interrompere solo relay controllato, con clock gioco che avanza; il gap resta escluso. Live ancora attivo significa che non è un blackout completo del RIE |
+| Automatic/endurance e rete | Fine/nuova sessione, restart addon documentato, sessione lunga con più segmenti; gara/qualifica e avversari restricted in una prova online consentita. Segnare non eseguito se non disponibile |
+
+Annotare azioni, giro e validità mostrati dal gioco prima di leggere il RIE;
+build gioco/launcher/addon, sorgenti, pista/key/layout, setup/assistenze/condizioni,
+video e incertezza temporale. Conservare file iniziale, tutti i segmenti, manifest,
+run/diagnostica e note. Le dipendenze interne Swofty da UDP restano distinte
+dall'isolamento dell'ingresso diretto dell'app.
+
+Per le prestazioni reali usare ancora la matrice sotto: warm-up, almeno 60 s,
+ripetizioni e FPS/frametime del gioco da contatore indipendente, con app spenta,
+HUD singoli/tutti e recorder off/on. Le misure native sintetiche v6 non sono
+questa validazione. Gate complessivo chiuso fino alle prove richieste.
+
 ## Partire da due sessioni — fondazione v4, 7 dicembre 2026
 
 Le quattro catture del 6 dicembre restano utilizzabili e non vanno ripetute

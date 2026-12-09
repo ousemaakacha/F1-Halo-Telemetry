@@ -1,5 +1,26 @@
 # Telemetria multi-sorgente
 
+## Dominio analitico v6 — 9 dicembre 2026
+
+Il fallback degli HUD resta automatico. Il RIE conserva una sessione EA già
+osservata fino a fine/confine EA o reset; un polling Live senza nuova osservazione
+EA non registra copie analitiche scadute. Il misto compatibile resta arricchito
+da Live, con Lap e attività EA originali. Nessuna equivalenza di UID/clock/slot
+viene introdotta. Una nuova sessione esclusivamente Live dopo EA silente richiede
+fine EA osservata o riavvio/reset dell'acquisizione; non basta attendere un TTL.
+
+Nelle interfacce pubbliche ricontrollate il 9 dicembre, `time_left_s` e
+`duration_s` non sono un clock di sessione EA. Il bridge usato non espone key
+stabile del circuito, History completa o target FLBK. Pausa GameSignal senza
+prova di continuità resta non verificata. L'attività Lap Swofty è ora marcata
+Swofty, con frame/età propri. Nessun campo mancante viene sintetizzato.
+
+Automatic conserva la key analitica, ma una pausa offline non segnalata da EA
+non è conoscibile anticipatamente: dopo 30 s può chiudere per disconnessione.
+Per la prima prova di pausa lunga usare Manual. Validazione reale della nuova
+Release ancora richiesta: [report](RIE_STABILIZATION_REPORT.md),
+[protocollo](DATASET_GUIDE.md).
+
 ## RIE foundation v4 — 7 dicembre 2026
 
 Il bridge v1 trasporta già `SwoftyLiveCarDetail`: ora il reader normalizza

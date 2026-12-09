@@ -77,6 +77,7 @@ impl Session {
                 names: [[0; 32]; 24],
                 team_ids: [team; 24],
                 livery_colours: [None; 24],
+                telemetry_public: [None; 24],
             },
         ));
         self.apply(Packet::Status(
@@ -537,6 +538,7 @@ fn actual_udp_keeps_the_delta_scoped_to_the_current_session_across_source_and_de
                 names: [[0; 32]; 24],
                 team_ids: [7; 24],
                 livery_colours: [None; 24],
+                telemetry_public: [None; 24],
             },
         ));
         send(Packet::Status(

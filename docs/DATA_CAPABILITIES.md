@@ -1,5 +1,22 @@
 # Matrice delle capacità RIE
 
+## Stato v6 — 9 dicembre 2026
+
+| Prerequisito | UDP / Mixed nel dominio EA | Swofty-only nel bridge v1 |
+|---|---|---|
+| Cronometro giro e invalidità | Lap Data | LAP_TIMES/PROGRESS/pit, soltanto se dichiarati |
+| Clock confrontabile di sessione | Header EA osservato | Non esposto; countdown e lap timer non equivalgono |
+| Identità pista stabile | ID EA / Track 200, se ricevuti | Nome/lunghezza non bastano; key assente |
+| History / target FLBK | Pacchetti documentati, se osservati | Non esportati dal percorso usato |
+| Ripresa pausa verificata | Continuità clock/progressione/spazio e metadati | Prerequisito temporale mancante; resta esclusa |
+| Restrizioni dati privati | Session + Participants freschi per 24 slot | Non inferite da valori predefiniti |
+
+Il cambio HUD a Swofty non cambia da solo il dominio analitico EA già acquisito.
+Al mero silenzio EA non segue un'unione con UID Live: il fallback analitico
+richiede un confine osservato o reset. `source_readiness` registra disponibilità,
+non certificazione. Stato reale di modalità e prove ancora necessarie:
+[RIE_STABILIZATION_REPORT](RIE_STABILIZATION_REPORT.md).
+
 ## Stato v2 — 7 dicembre 2026
 
 `rie-deterministic-4`: disponibilità effettiva, non accuratezza validata.

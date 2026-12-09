@@ -1,5 +1,24 @@
 # Requisiti dei dati RIE
 
+## Estensioni additive v6 — 9 dicembre 2026
+
+Schema Frame/recording resta v2. `extra.routing` opzionale dichiara sorgenti HUD e
+timing, contesto EA trattenuto e capacità del percorso; assente nei file storici
+significa sconosciuto. La disponibilità osservata è separata nel report.
+`extra.network_game` e `extra.telemetry_public[24]` sono Channel EA indipendenti:
+Session 2 s, Participants 10 s, sorgente/frame/età originali. Privacy sconosciuta,
+slot inattivo o valore non documentato resta `None`. Restricted riguarda famiglie
+private degli avversari in rete; non rende indisponibili i propri dati ricevuti,
+né trasforma dati degli avversari assenti in zero. Public non prova ricezione.
+
+Il report conserva `acquisition` cumulativa per epoca e aggiunge
+`acquisition_window`: Start/Stop, baseline/finale campionati e delta soltanto
+senza reset/wrap/cambio epoca. Non sono confini esatti di ammissione raw.
+`capture` resta il conteggio fisico del recorder. `RejectionEvent` aggiunge
+regola/prerequisito ed evidenza con identità, clock, canali e provenienza.
+Nessuna promozione di validità deriva da queste estensioni. Gli originali non
+vengono migrati o riscritti. [Report v6](RIE_STABILIZATION_REPORT.md).
+
 ## Contratto corrente v2
 
 Frame conserva `captured_us` monotono e Context con sorgente, epoca, UID,

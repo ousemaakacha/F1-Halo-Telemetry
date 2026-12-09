@@ -409,6 +409,7 @@ impl LiveFrame {
             names: [[0; 32]; CAR_COUNT],
             team_ids: [u16::MAX; CAR_COUNT],
             livery_colours: [None; CAR_COUNT],
+            telemetry_public: [None; CAR_COUNT],
         };
         let mut positions = [0; CAR_COUNT];
         let mut gaps = [None; CAR_COUNT];

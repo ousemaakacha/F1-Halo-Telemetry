@@ -1,5 +1,28 @@
 # Fonti e ricerca RIE
 
+## Verifica stabilizzazione — 9 dicembre 2026
+
+Ricontrollati gli allegati ufficiali
+[EA 2025, packet v1](https://forums.ea.com/t5/s/tghpe58374/attachments/tghpe58374/f1-games-game-info-hub-en/61/5/F1%2025%20Telemetry%20Output%20Structures.txt)
+e [EA 2026, packet v1](https://forums.ea.com/t5/s/tghpe58374/attachments/tghpe58374/f1-games-game-info-hub-en/61/8/2026%20Season%20Pack%20Telemetry%20Output%20Structures%20%281%29.txt):
+networkGame a offset payload 125; consenso telemetria Participants a 39/42,
+stride 57/60 byte. 0 Restricted, 1 Public; nessuna disponibilità fisica dedotta.
+
+Ricontrollate [Live API](https://launcher.swofty.net/reference/std/live.html)
+e [Telemetry API](https://launcher.swofty.net/reference/std/telemetry.html).
+Le durate/countdown Session non costituiscono un clock EA, in particolare TT
+non è una base provata per questo uso. Il bridge locale v1 non esporta History
+completa, target FLBK o key stabile del tracciato. Il lap timer già normalizzato
+resta distinto dal clock necessario per verificare la ripresa. Questi limiti
+sono del percorso usato, non affermazioni su futuri SDK.
+
+Copia SDK confrontata: `packages/sdk/include/swofty_api.h` in
+`.cache/swofty-reference`, SHA-256
+`b8a15b0157370e6dbd0dbd7aac14c4ad4f9e7320e663ccf946627c69b8469e1a`.
+Session 440, Car 208, CarDetail 160 byte, tabella Live 7; nessun aggiornamento ABI
+o codice esterno incorporato, nessuna nuova dipendenza. Le licenze SDK MIT e
+launcher PolyForm restano distinte. [Esiti](RIE_STABILIZATION_REPORT.md).
+
 Consultazione: **6 dicembre 2026**, salvo la precedente ricerca conservata nei
 documenti PROTOCOL e SWOFTY. Nessun codice di prodotti concorrenti è stato copiato
 nel nuovo motore. I risultati sintetici non dimostrano validità in gioco.
@@ -13,7 +36,7 @@ nel nuovo motore. I risultati sintetici non dimostrano validità in gioco.
 | [Strutture EA Season Pack](https://forums.ea.com/t5/s/tghpe58374/attachments/tghpe58374/f1-games-game-info-hub-en/61/8/2026%20Season%20Pack%20Telemetry%20Output%20Structures%20%281%29.txt) | Pacchetti v1, formato 2026 | Cronometro, invalidità, box, coordinate e unità; nessuna equazione fisica o aderenza viene dedotta dai soli input. |
 | [PDF EA Season 8](https://forums.ea.com/t5/s/tghpe58374/attachments/tghpe58374/f1-games-game-info-hub-en/61/10/Data%20Output%20from%20F1%2025%202026%20Season%20Pack%20%28Season%208%29.pdf) | v1.2, cache e hash già documentati in PROTOCOL.md | Riferimento ereditato dalla verifica del parser; per questo ciclo riletti pagina e TXT ufficiali. |
 | [Swofty Telemetry API](https://launcher.swofty.net/reference/std/telemetry.html) | Documentazione corrente: API 5, shared feed 2 | Espone dati verificati dalla memoria e dati UDP. Non è corretto trattare ogni campo come indipendente da UDP. |
-| [Swofty Live API](https://launcher.swofty.net/reference/std/live.html) | Documentazione corrente: tabella Live 7; ABI bridge già verificata | Maschere `have`, distinzione fra vehicle ID e participant index, disponibilità per build. Il bridge locale non normalizza ancora il cronometro necessario al RIE. |
+| [Swofty Live API](https://launcher.swofty.net/reference/std/live.html) | Documentazione corrente: tabella Live 7; ABI bridge già verificata | Maschere `have`, distinzione vehicle ID/participant e capacità per build. Lap timer opzionale già normalizzato; clock di sessione confrontabile non esposto dal percorso usato. |
 | [Swofty SDK](https://github.com/Swofty-Developments/SwoftyLauncher/blob/baacfce18bb1dcf7da01c1d89a3e9ec98acfe184/packages/sdk/include/swofty_api.h) | Commit della precedente integrazione: `baacfce18bb1dcf7da01c1d89a3e9ec98acfe184` | L'integrazione esistente e i suoi test ABI restano il punto di partenza. Nessuna nuova lettura della memoria nel RIE. |
 | [Rust `sync_channel`](https://doc.rust-lang.org/std/sync/mpsc/fn.sync_channel.html) | Documentazione stable consultata: 1.100.1; toolchain locale 1.99.1 | Canale limitato della libreria standard. Nel percorso UDP si usa `try_send`, non il metodo bloccante `send`. |
 | [serde_json](https://docs.rs/serde_json/1.0.154/serde_json/) | 1.0.154, versione nel lockfile | Serializzazione tipizzata e feature `float_roundtrip`; necessità verificata dal test di uguaglianza live/replay. |

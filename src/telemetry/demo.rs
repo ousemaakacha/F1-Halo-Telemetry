@@ -153,6 +153,7 @@ pub fn sample(seconds: f32, frame: u32) -> [Packet; 9] {
                 weather: Some(0),
                 track_temperature_c: Some(30),
                 air_temperature_c: Some(25),
+                network_game: Some(false),
                 ..SessionData::default()
             },
         ),
@@ -160,6 +161,7 @@ pub fn sample(seconds: f32, frame: u32) -> [Packet; 9] {
             Header { packet_id: 4, ..h },
             Participants {
                 active_cars: 3,
+                telemetry_public: [None; CAR_COUNT],
                 team_ids: std::array::from_fn(|i| {
                     if i == 0 {
                         4
@@ -274,6 +276,7 @@ pub fn encode(packet: Packet, buffer: &mut [u8]) -> usize {
     if let Packet::Participants(_, participants) = packet {
         b[29] = participants.active_cars;
         for (index, name) in participants.names.iter().enumerate() {
+            b[30 + 60 * index + 42] = participants.telemetry_public[index].map_or(255, u8::from);
             let team = 30 + 60 * index + 5;
             b[team..team + 2].copy_from_slice(&participants.team_ids[index].to_le_bytes());
             if let Some(colour) = participants.livery_colours[index] {
@@ -298,6 +301,7 @@ pub fn encode(packet: Packet, buffer: &mut [u8]) -> usize {
         b[HEADER_SIZE + 14] = session.paused as u8;
         b[HEADER_SIZE + 15] = session.spectating as u8;
         b[HEADER_SIZE + 124] = session.safety_car.unwrap_or(255);
+        b[HEADER_SIZE + 125] = session.network_game.map_or(255, u8::from);
         return size;
     }
     if let Packet::Lap(_, lap) = packet {

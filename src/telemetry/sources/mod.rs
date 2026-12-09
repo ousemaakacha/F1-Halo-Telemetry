@@ -46,6 +46,9 @@ pub enum FeedStatus {
 #[derive(Clone, Copy, Debug, Default, Serialize)]
 pub struct SourceDiagnostics {
     pub active: ActiveSource,
+    pub analysis_active: Option<ActiveSource>,
+    pub analysis_reason: AnalysisSourceReason,
+    pub analysis_switches: u64,
     pub official: FeedStatus,
     pub bridge: FeedStatus,
     pub official_version: Option<u32>,
@@ -56,11 +59,75 @@ pub struct SourceDiagnostics {
     pub busy_reads: u64,
     pub switches: u64,
     pub fusion_rejected: u64,
+    pub last_fusion_rejection: Option<FusionRejection>,
+    #[serde(serialize_with = "serialize_fusion_rejection_counts")]
+    pub fusion_rejection_counts: [u64; 16],
     pub mapping_error: i32,
     pub live_hz: f32,
     pub available_cars: u32,
     pub live_have: u64,
     pub session_have: u64,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub enum AnalysisSourceReason {
+    #[default]
+    NoTimingSource,
+    EaSession,
+    EaContextRetained,
+    EaSessionEnded,
+    SwoftyOnly,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[repr(usize)]
+pub enum FusionRejection {
+    NonLocalUdp,
+    MissingLivePlayer,
+    MissingUdpHeader,
+    MissingUdpSession,
+    MissingLiveSession,
+    MissingLiveName,
+    MissingUdpParticipants,
+    PlayerNameMismatch,
+    AmbiguousPlayerName,
+    SessionTypeMismatch,
+    TrackLengthMismatch,
+    MissingLapProgress,
+    StaleLapProgress,
+    LapNumberMismatch,
+    LapDistanceMismatch,
+    RetiredUdpSession,
+}
+
+pub(crate) fn serialize_fusion_rejection_counts<S: serde::Serializer>(
+    counts: &[u64; 16],
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    use serde::ser::SerializeMap;
+    let names = [
+        "NonLocalUdp",
+        "MissingLivePlayer",
+        "MissingUdpHeader",
+        "MissingUdpSession",
+        "MissingLiveSession",
+        "MissingLiveName",
+        "MissingUdpParticipants",
+        "PlayerNameMismatch",
+        "AmbiguousPlayerName",
+        "SessionTypeMismatch",
+        "TrackLengthMismatch",
+        "MissingLapProgress",
+        "StaleLapProgress",
+        "LapNumberMismatch",
+        "LapDistanceMismatch",
+        "RetiredUdpSession",
+    ];
+    let mut map = serializer.serialize_map(Some(counts.len()))?;
+    for (name, count) in names.into_iter().zip(counts) {
+        map.serialize_entry(name, count)?;
+    }
+    map.end()
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -74,6 +141,14 @@ pub struct LiveContext {
     pub penalties_available: bool,
     pub red_flag: Option<bool>,
     pub yellow_flag: Option<bool>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct AnalysisStamp {
+    last_packet: Option<Instant>,
+    accepted: u64,
+    malformed: u64,
+    unsupported: u64,
 }
 
 pub struct SourceManager {
@@ -92,6 +167,8 @@ pub struct SourceManager {
     alerts: AlertTracker,
     alert_slots: [Option<Timed<RaceAlert>>; 5],
     alert_key: Option<(u64, u64, u64)>,
+    analysis_udp: Option<(u64, u64, u64)>,
+    analysis_stamp: Option<AnalysisStamp>,
 }
 
 impl SourceManager {
@@ -112,7 +189,76 @@ impl SourceManager {
             alerts: AlertTracker::default(),
             alert_slots: [None; 5],
             alert_key: None,
+            analysis_udp: None,
+            analysis_stamp: None,
         }
+    }
+
+    /// HUD fallback does not change an established EA timing domain. EA updates and parser
+    /// invalidations are analytical observations; Live polls must not manufacture stale frames.
+    pub fn snapshots(&mut self, udp: &Snapshot, now: Instant) -> (Snapshot, Snapshot, bool) {
+        let mut hud = self.fuse(udp, now);
+        let identity = udp
+            .header
+            .map(|h| (udp.source_epoch, h.session_uid, udp.session_generation));
+        if self.analysis_udp.is_some() && self.analysis_udp != identity {
+            self.analysis_udp = None;
+            self.analysis_stamp = None;
+        }
+        if self.analysis_udp.is_none()
+            && !udp.session_ended
+            && udp
+                .header
+                .is_some_and(|h| h.session_uid != 0 && matches!(h.format, 2025 | 2026))
+            && udp
+                .last_packet
+                .is_some_and(|at| now.saturating_duration_since(at) <= FAST_TTL)
+        {
+            self.analysis_udp = identity;
+        }
+        let (mode, reason, mut analysis, analyze) = if self.analysis_udp.is_some() {
+            let stamp = AnalysisStamp {
+                last_packet: udp.last_packet,
+                accepted: udp.counters.accepted,
+                malformed: udp.counters.malformed,
+                unsupported: udp.counters.unsupported,
+            };
+            let changed = self.analysis_stamp != Some(stamp);
+            self.analysis_stamp = Some(stamp);
+            let reason = if udp.session_ended {
+                self.analysis_udp = None;
+                self.analysis_stamp = None;
+                AnalysisSourceReason::EaSessionEnded
+            } else if udp.driving(now) {
+                AnalysisSourceReason::EaSession
+            } else {
+                AnalysisSourceReason::EaContextRetained
+            };
+            if hud.sources.active == ActiveSource::Mixed {
+                let mut timing = hud;
+                // Lap activity must retain the EA provenance of the analytical lap clock.
+                timing.driver_status = udp.driver_status;
+                timing.lap_status = udp.lap_status;
+                (ActiveSource::Mixed, reason, timing, changed)
+            } else {
+                (ActiveSource::Udp, reason, *udp, changed)
+            }
+        } else {
+            let reason = if hud.sources.active == ActiveSource::Swofty {
+                AnalysisSourceReason::SwoftyOnly
+            } else {
+                AnalysisSourceReason::NoTimingSource
+            };
+            (hud.sources.active, reason, hud, true)
+        };
+        if self.diagnostics.analysis_active != Some(mode) {
+            self.diagnostics.analysis_switches += 1;
+        }
+        self.diagnostics.analysis_active = Some(mode);
+        self.diagnostics.analysis_reason = reason;
+        hud.sources = self.diagnostics;
+        analysis.sources = self.diagnostics;
+        (hud, analysis, analyze)
     }
 
     pub fn poll(&mut self, now: Instant) -> bool {
@@ -244,8 +390,9 @@ impl SourceManager {
         {
             let live = self.normalized.unwrap_or_default();
             if live.source == crate::telemetry::Connection::Live {
+                let compatibility = compatible(frame, &live, udp, now);
                 if udp.driving(now)
-                    && compatible(frame, &live, udp, now)
+                    && compatibility.is_ok()
                     && self.retired_udp
                         != udp.header.map(|h| (h.session_uid, udp.session_generation))
                 {
@@ -267,6 +414,11 @@ impl SourceManager {
                     // The public APIs export no common session UID or proven vehicle-slot map.
                     // Fail closed; do not combine merely because both sources are alive.
                     self.diagnostics.fusion_rejected += 1;
+                    let reason = compatibility
+                        .err()
+                        .unwrap_or(FusionRejection::RetiredUdpSession);
+                    self.diagnostics.last_fusion_rejection = Some(reason);
+                    self.diagnostics.fusion_rejection_counts[reason as usize] += 1;
                 }
             }
         }
@@ -332,51 +484,63 @@ impl SourceManager {
     }
 }
 
-fn compatible(frame: &LiveFrame, live: &Snapshot, udp: &Snapshot, now: Instant) -> bool {
+fn compatible(
+    frame: &LiveFrame,
+    live: &Snapshot,
+    udp: &Snapshot,
+    now: Instant,
+) -> Result<(), FusionRejection> {
     if !udp.udp_local {
-        return false;
+        return Err(FusionRejection::NonLocalUdp);
     }
     let Some(player) = frame.player() else {
-        return false;
+        return Err(FusionRejection::MissingLivePlayer);
     };
     let Some(header) = udp.header else {
-        return false;
+        return Err(FusionRejection::MissingUdpHeader);
     };
     let Some(session) = udp.session.filter(|s| s.fresh(now, DAMAGE_TTL)) else {
-        return false;
+        return Err(FusionRejection::MissingUdpSession);
     };
     let Some(local) = live.session else {
-        return false;
+        return Err(FusionRejection::MissingLiveSession);
     };
     let Some(name) = frame.name(player) else {
-        return false;
+        return Err(FusionRejection::MissingLiveName);
     };
     let Some(names) = udp
         .driver_names
         .filter(|n| n.fresh(now, super::state::PARTICIPANTS_TTL))
     else {
-        return false;
+        return Err(FusionRejection::MissingUdpParticipants);
     };
-    if names.value.name(header.player) != Some(name)
-        || names
-            .value
-            .names
-            .iter()
-            .filter(|b| {
-                let end = b.iter().position(|&v| v == 0).unwrap_or(b.len());
-                std::str::from_utf8(&b[..end]).ok() == Some(name)
-            })
-            .count()
-            != 1
-        || session.value.session_type != local.value.session_type
-        || local.value.track_length_m == 0
+    if names.value.name(header.player) != Some(name) {
+        return Err(FusionRejection::PlayerNameMismatch);
+    }
+    if names
+        .value
+        .names
+        .iter()
+        .filter(|b| {
+            let end = b.iter().position(|&v| v == 0).unwrap_or(b.len());
+            std::str::from_utf8(&b[..end]).ok() == Some(name)
+        })
+        .count()
+        != 1
+    {
+        return Err(FusionRejection::AmbiguousPlayerName);
+    }
+    if session.value.session_type != local.value.session_type {
+        return Err(FusionRejection::SessionTypeMismatch);
+    }
+    if local.value.track_length_m == 0
         || session
             .value
             .track_length_m
             .abs_diff(local.value.track_length_m)
             > 1
     {
-        return false;
+        return Err(FusionRejection::TrackLengthMismatch);
     }
     let (Some(a), Some(b), Some(ad), Some(bd)) = (
         live.current_lap,
@@ -384,12 +548,22 @@ fn compatible(frame: &LiveFrame, live: &Snapshot, udp: &Snapshot, now: Instant) 
         live.lap_distance_m,
         udp.lap_distance_m,
     ) else {
-        return false;
+        return Err(FusionRejection::MissingLapProgress);
     };
-    a.value == b.value
-        && b.fresh(now, FAST_TTL)
-        && bd.fresh(now, FAST_TTL)
-        && (ad.value - bd.value).abs() <= 25.0
+    if !b.fresh(now, FAST_TTL) || !bd.fresh(now, FAST_TTL) {
+        return Err(FusionRejection::StaleLapProgress);
+    }
+    if a.value != b.value {
+        return Err(FusionRejection::LapNumberMismatch);
+    }
+    if (ad.value - bd.value)
+        .abs()
+        .partial_cmp(&25.0)
+        .is_none_or(|v| v.is_gt())
+    {
+        return Err(FusionRejection::LapDistanceMismatch);
+    }
+    Ok(())
 }
 
 fn merge_local(out: &mut Snapshot, live: &Snapshot, now: Instant) {

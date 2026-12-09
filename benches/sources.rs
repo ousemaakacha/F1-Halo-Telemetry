@@ -72,5 +72,8 @@ fn main() {
         measure(name, || {
             black_box(manager.fuse(black_box(&source), black_box(now)));
         });
+        measure(&format!("{name}_hud_and_analysis"), || {
+            black_box(manager.snapshots(black_box(&source), black_box(now)));
+        });
     }
 }

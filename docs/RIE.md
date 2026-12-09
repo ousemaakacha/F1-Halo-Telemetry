@@ -1,5 +1,23 @@
 # Usare il nucleo deterministico RIE
 
+## Stabilizzazione v6 — 9 dicembre 2026
+
+Il RIE mantiene il dominio EA durante il fallback degli HUD a Live. Le
+pubblicazioni diagnostiche senza nuovi dati EA non creano frame analitici
+scaduti. Nel misto compatibile restano gli arricchimenti e la provenienza
+originale dei canali; un nuovo UID Live non viene equiparato a EA.
+
+Report aggiornato con evidenze dei rifiuti, readiness, riferimenti confermati
+distinti da quelli provisional e contatori campionati per cattura. Il formato
+rimane v2. Le limitazioni Live-only su clock/key/History/target FLBK restano
+esplicite. Per pausa lunga offline non segnalata da EA usare Manual: Automatic
+può chiudere per disconnessione dopo 30 s.
+
+Nuovo EXE isolato, hash, verifiche e gate ancora chiuso:
+[RIE_STABILIZATION_REPORT](RIE_STABILIZATION_REPORT.md).
+Le prove reali della nuova revisione seguono [DATASET_GUIDE](DATASET_GUIDE.md);
+Driving Coach e Adaptive Learning non sono ancora avviati.
+
 ## Pausa e flashback
 
 L'algoritmo v5 mantiene giro e riferimento durante una pausa verificata.

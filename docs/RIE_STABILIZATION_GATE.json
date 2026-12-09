@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "assessed_date": "2026-12-09",
+  "timezone": "Europe/Rome",
+  "application_version": "0.2.0",
+  "algorithm_version": "rie-deterministic-6",
+  "frame_schema_version": 2,
+  "baseline_commit": "f4d21cec71e2266ff28b12ff19fba1c49740ef34",
+  "revision": "uncommitted source fingerprinted in final-source-before-checks.json",
+  "overall_gate": "CLOSED",
+  "phase_1_local_work": "COMPLETED",
+  "phase_1_real_session_validation": "NOT TESTED",
+  "phase_2_authorized_to_start": false,
+  "artifact_directory": ".cache/rie-stabilization-20261209-7390d665",
+  "release_sha256": {
+    "f1-halo-telemetry.exe": "9875f3449c4e3f23f15aa19f92eb37d1a3f506b4baecbea363afea4d408965ed",
+    "race-intelligence.exe": "d8aa46b4458a62f5b2702a7c58b3b83a32d4be8290c02703eb520eafc728c69a",
+    "f1-telemetry-gateway.exe": "433e2d515d6754e1c9fd31e2ab3fdd8f0dfb0c184e2578d125f38dd174ec1afb"
+  },
+  "criteria": [
+    {
+      "id": 1,
+      "requirement": "Preserve positive UDP baseline, invalidity, Flashback exclusions and loss markers",
+      "local": "PASS",
+      "scope": "365 tests, A-D and 12 older normalized captures; ten raw captures",
+      "new_real_session": "NOT TESTED"
+    },
+    {
+      "id": 2,
+      "requirement": "Explain and test source fragmentation, pause and Flashback paths",
+      "local": "PASS",
+      "scope": "B 18 internal boundaries share EA UID in neighboring raw; full synthetic parser/fusion/engine/recording/replay and direct publish regressions",
+      "new_real_session": "NOT TESTED"
+    },
+    {
+      "id": 3,
+      "requirement": "Separate identity, clock, observed availability, confirmation and admission",
+      "local": "PASS",
+      "scope": "D lap 3 remains provisional/coherent and excluded for unknown identity; confirmed references are separate fields",
+      "new_real_session": "NOT TESTED"
+    },
+    {
+      "id": 4,
+      "requirement": "Counter scope, evidence, sequencing and multiplayer restrictions",
+      "local": "PASS",
+      "scope": "Per-capture sampled windows, named fusion predicates, first rejection evidence, existing sequencing reused, independently tested 2025/2026 privacy offsets",
+      "new_real_session": "NOT TESTED",
+      "limitation": "No online validation or new physical opponent analysis; source restrictions do not prove channel receipt"
+    },
+    {
+      "id": 5,
+      "requirement": "Format, check, tests, Clippy, release, benchmarks and preservation on final revision",
+      "local": "PASS",
+      "tests_passed": 365,
+      "tests_failed": 0,
+      "tests_ignored": 0,
+      "benchmarks_passed": 6,
+      "native_smokes_passed": 5,
+      "source_files_frozen": 100,
+      "protected_files_unchanged": 96,
+      "evidence": ["final-build-second.log", "final-build-result.json", "final-integrity.json", "final-binaries.json"]
+    },
+    {
+      "id": 6,
+      "requirement": "Full same-revision live/per-file and normalized replay parity",
+      "local": "PASS",
+      "scope": "Four complete native synthetic v6 captures: UDP, Swofty, Mixed, Demo. Historical v5-v6 comparisons permit documented additions only, with all JSON paths retained",
+      "same_revision_new_real_session": "NOT TESTED",
+      "evidence": ["native-smoke/same-revision-parity.json", "regression-results.json"]
+    },
+    {
+      "id": 7,
+      "requirement": "New real v6 pause, Flashback, interruptions, recorder/overlay, endurance, online and game performance",
+      "status": "NOT TESTED",
+      "blocking": true,
+      "reason": "Requires player actions and independent in-game observations; synthetic tools cannot establish these outcomes"
+    },
+    {
+      "id": 8,
+      "requirement": "Reliable confirmed and independently annotated inputs for first coach experiment",
+      "status": "BLOCKED",
+      "blocking": true,
+      "reason": "New acquisition has not been validated in game; source/conditions/coverage and independent annotations still required"
+    }
+  ],
+  "modes": {
+    "EA_UDP": {
+      "local": "PASS",
+      "new_real_session": "NOT TESTED",
+      "coach_learning_gate": "CLOSED",
+      "capabilities": "Observed EA clock, identity, History and FLBK target retain independent availability/freshness"
+    },
+    "EA_Mixed": {
+      "local": "PASS",
+      "new_real_session": "NOT TESTED",
+      "coach_learning_gate": "CLOSED",
+      "limitation": "HUD fallback does not authorize an analytical switch to independent Live UID; explicit EA boundary or source reset needed"
+    },
+    "Swofty_only": {
+      "local_degradation": "PASS SYNTHETIC",
+      "new_real_session": "NOT TESTED",
+      "coach_learning_gate": "CLOSED",
+      "verified_interface_limits": ["comparable session clock unavailable", "stable track key unavailable", "complete History not exported", "FLBK restore target not exported"],
+      "dependent_functions_unavailable": ["verified pause resume without clock evidence", "target-based rollback without target", "confirmed performance references without required identity and confirmation"],
+      "udp_independence_proven": false
+    },
+    "multiplayer_UDP": {
+      "privacy_parser_and_freshness": "PASS SYNTHETIC",
+      "new_real_session": "NOT TESTED",
+      "coach_learning_gate": "CLOSED"
+    },
+    "Demo": {
+      "local": "PASS",
+      "real_validation_eligible": false,
+      "coach_learning_gate": "CLOSED"
+    }
+  },
+  "remaining_player_protocol": "docs/DATASET_GUIDE.md, section Prima validazione reale della stabilizzazione v6",
+  "first_capture_mode": "Manual",
+  "automatic_pause_limit": "Unknown offline EA pauses can reach the 30 second disconnect timeout; unpaired Live pause is not trusted as EA continuity evidence",
+  "release_installed_over_original": false,
+  "commit_or_push_performed": false,
+  "phase_2_implemented": false
+}

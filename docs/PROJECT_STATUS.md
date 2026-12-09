@@ -1,5 +1,166 @@
 # Stato Race Performance Intelligence
 
+## Esecuzione stabilizzazione v6 — 9 dicembre 2026
+
+**Eseguita la parte verificabile localmente della Fase 1**, su richiesta
+esplicita dell'utente in questa chat. Nuovo algoritmo `rie-deterministic-6`,
+crate 0.2.0 e formato v2. **Gate complessivo CHIUSO**: servono prove reali della
+nuova Release; Fase 2, Driving Coach e Adaptive Learning non avviati.
+[Report completo](RIE_STABILIZATION_REPORT.md),
+[gate per modalità](RIE_STABILIZATION_GATE.json),
+[prove richieste](DATASET_GUIDE.md).
+
+Separati snapshot HUD e dominio analitico: il fallback Live durante pausa non
+sostituisce più l'UID/clock EA già acquisito. Mixed compatibile conserva copie
+UDP e attività EA; poll senza nuovi dati EA aggiorna diagnostica/lifecycle senza
+registrare frame scaduti. Invalidazioni del parser restano osservate. Corrette
+provenienze attività/pausa, preservato target FLBK quando l'HUD passa Live.
+Contesa riprodotta sul segnale Automatic: copia breve sul worker RIE impedisce
+di perderlo. Nessun nuovo lavoro analitico o I/O su UI/UDP.
+
+Aggiunti scope/epoca e baseline/finale/delta campionati per cattura, reset e
+assenze espliciti, motivi di fusion rejection, evidenza al primo rifiuto,
+readiness e riferimenti Confirmed separati dalla politica provisional storica.
+Parser privacy Session/Participants 2025/2026 e degradazione per slot; nessun
+dato assente completato con zero. Timeline CSV 50 colonne, prefisso 41 invariato.
+Build.ps1 stampa ora il target reale derivato da Cargo metadata.
+
+Root cause B verificata su 19 sequenze di sorgente; 18 confini interni hanno
+raw EA prima/dopo con stesso UID. C/D restano limitati dall'interfaccia usata:
+nessun clock confrontabile, key stabile, History completa o target FLBK.
+D/giro 3 resta Provisional/Coherent ed escluso per identità ignota. Il terminale
+A contiene un raw BUTN duplicato dopo l'ultimo snapshot: spiega il diverso
+punto di campionamento 340100/340101, senza forzare l'uguaglianza dei contatori.
+
+Eseguito `.\scripts\Build.ps1 -Test -Examples -Bench`, Rust 1.99.1 GNU/LLVM,
+**13:43:42–13:46:21 Europe/Rome**. **PASS** formatting, check all-targets,
+Clippy all-target/all-feature con warning negati, **365 test passati, zero
+falliti/ignorati**, Release ordinaria, esempi e tutti i sei benchmark.
+Il tentativo precedente con timeout Automatic è conservato; fix e nuova
+regressione di contesa verificati nella suite finale, senza allargare timeout.
+
+Benchmark sintetici: Engine 621,2 ns/Frame medi; report con pista 87 µs;
+normalizzazione snapshot 344,4 ns; heap Rust Engine picco 169715 B, zero residui.
+Mixed HUD+analisi 631,2 ns medi; rotazione recorder 17 segmenti e sessione
+simulata 20 segmenti; Stop & Save verificato 12,261–13,765 ms nei tre run.
+Parser 53,48 ns/pacchetto; gateway locale due consumer 14,700–14,964 µs medi,
+zero errori di uscita. Nessuna misura FPS/frametime del gioco attribuita a tali dati.
+
+Cinque smoke nativi sintetici PASS: Waiting, UDP, Swofty, Mixed e Demo con
+ricreazione device; zero errori di presentazione. Quattro catture nuove complete,
+zero perdite, **intero analysis per-file identico al replay v6**: 2892/369/3181/362
+Frame rispettivamente. Le prove non costituiscono guida reale o verifica ottica.
+
+**16 confronti normalized e 10 raw storici PASS** rispetto al contratto v5,
+zero differenze non spiegate dopo le sole aggiunte documentate al report.
+Tutte le differenze integrali per JSON path sono conservate. A mantiene 7/1,
+9/9 pause e un rollback; B/C/D storici restano 2/24, 0/1 e 0/3 senza riparazioni
+fittizie. Raw A non è identico al normalized; raw B mantiene 4/5 e 8/8 pause.
+Incompletezza e marker di perdita storici conservati.
+
+Artefatti: `.cache/rie-stabilization-20261209-7390d665/`, log
+`final-build-second.log`, `regression-results.json`, confronti, smoke e
+`final-integrity.json`. **100 file della revisione sotto test invariati dal
+congelamento; 96 originali/binari protetti invariati** per SHA-256, dimensioni e
+mtime; meta prompt iniziale invariato. Le modifiche documentali precedenti sono
+conservate nella sezione storica seguente. Nessun commit/push o installazione.
+
+EXE effettivi in `.cache/rie-stabilization-20261209-7390d665/target/release/`;
+SHA-256 app `9875f3449c4e3f23f15aa19f92eb37d1a3f506b4baecbea363afea4d408965ed`,
+CLI `d8aa46b4458a62f5b2702a7c58b3b83a32d4be8290c02703eb520eafc728c69a`.
+Launcher isolato `Avvia-RIE-v6.cmd` negli artefatti, preferenze attuali loopback
+20778/Manual; EXE storici preservati. Restano NOT TESTED prove reali v6,
+Automatic/endurance, multiplayer, degrado Live-only e prestazioni del gioco.
+La Fase 2 non si sblocca con i soli controlli locali.
+
+## Audit handoff e meta prompt unificato — 9 dicembre 2026
+
+Preparato [META_PROMPT_RIE_UNIFICATO_2026-12-09.md](META_PROMPT_RIE_UNIFICATO_2026-12-09.md):
+Fase 1 di stabilizzazione e Fase 2 evolutiva subordinata a un gate esplicito.
+Nessuna modifica applicativa, implementazione di coach o correzione Swofty
+effettuata durante questo audit.
+
+### Verifica del repository e del contesto
+
+Baseline `feature/swofty-telemetry`, HEAD
+`f4d21cec71e2266ff28b12ff19fba1c49740ef34`, working tree inizialmente pulito.
+Consultati architettura, contratto dati, report/roadmap e chat tecniche disponibili,
+inclusa la conversazione «Telemetria senza UDP». Confermati hotfix v5,
+controlli recorder, normalizzazione Swofty LAP_TIMES/WORLD, compatibilità
+UDP/Mixed e riconciliazione History già presenti: non sono attività da rifare.
+
+Verificati nel codice i prerequisiti mancanti del percorso Swofty: clock
+analitico non disponibile per `resume_continuity`, identità pista senza key
+stabile e assenza di History/target FLBK nel reader Live corrente. La selezione
+HUD basata anche su `udp.driving` è un punto da correlare alle transizioni B;
+non è stata dichiarata causa provata di ogni rifiuto. BUG-003 e IMP-001/002/003
+richiedono completamento mirato, senza duplicare le protezioni esistenti.
+
+### Verifica dell'archivio e dei replay
+
+ZIP ricevuto: 11 file, tutti i dieci SHA-256 elencati nell'indice verificati.
+Handoff separato identico a quello incluso; hotfix allegato identico al report
+versionato. Le catture binarie, assenti dallo ZIP, sono presenti localmente.
+I report C/D corrispondono semanticamente ai run delle catture
+`sessione-1796813744803-23492-3` e `sessione-1796814226470-23492-6`:
+interi JSON senza differenze, pur con nomi di esportazione diversi.
+
+Riconfermato dai supporti locali il precedente PASS normalizzato A:
+58.434 nodi, zero differenze; raw A distinto, identità completa FAIL con
+241 differenze già documentate in
+[RIE_LIVE_REPLAY_1796807453276_REPORT.md](RIE_LIVE_REPLAY_1796807453276_REPORT.md).
+
+Eseguito ora `analyze` con CLI v5 e configurazioni originali su B/C/D:
+**PASS dell'intero `analysis`, zero differenze**, rispettivamente 286.797,
+34.066 e 38.354 Frame; catture complete. Questo dimostra riproducibilità
+delle decisioni Swofty problematiche, non la loro correttezza.
+
+Eseguito separatamente `reparse-udp` B: 221.434 raw, zero rifiuti parser,
+configurazione uguale, 199.766 Frame, 4 ammessi/5 rifiutati, 8 pause e
+8 riprese verificate, zero Flashback, due contesti. Il contatore
+`discontinuities` è zero, ma alcuni giri mantengono `sample_gap` e
+`progress_reversed`: non rappresenta tutti i motivi per-giro. Il percorso raw
+non ricrea Live o la cadenza originale e non è una prova di identità con il
+percorso misto, che riportava 2/24 e 0/19 riprese verificate.
+Raw replay C/D non applicabile: nessun datagramma registrato.
+
+Artefatti, comandi, confronti e impronte in
+`.cache/meta-prompt-rie-20261209-90982864/`. **33 file originali e binari
+protetti invariati** per SHA-256, dimensioni e ultima scrittura anche dopo
+il ricalcolo raw. EXE locali corrispondenti alle impronte dell'hotfix verificati.
+
+### Controlli finali del repository
+
+Eseguito `.\scripts\Build.ps1 -Test -Examples -Bench`, Rust 1.99.1 GNU/LLVM
+locali, 9 dicembre 2026 ore 12:40–12:45 Europe/Rome. **PASS** formatting,
+cargo check all-targets, Clippy all-target/all-feature con warning negati,
+**347 test seriali passati, zero falliti/ignorati**, Release dei binari,
+esempi e tutti i sei benchmark. Nessuna modifica nei **103 file applicativi**
+confrontati prima/dopo; originali protetti ancora invariati.
+
+Benchmark sintetici: intelligence 616,6 ns/Frame medi; report con pista
+101 µs; picco heap Rust Engine su 801 Frame 168.995 B, zero residui.
+Recording: rotazione 16 segmenti da 64 KiB e sessione simulata da 19 segmenti
+passate; tre Stop & Save 12,745–14,318 ms. Mixed 387,9 ns medi nel benchmark
+CPU sources; parser 46,78 ns/pacchetto; gateway locale a due consumer
+13,881/14,899/14,977 µs medi per 64/1448/4096 B, zero errori di uscita.
+Queste misure non costituiscono un confronto controllato degli FPS di F1.
+
+Target reale della nuova build: `.cache/meta-prompt-rie-20261209-90982864/validation-target/release/`.
+EXE e hash in `repository-verification-summary.json`; log completo
+`repository-checks.log`. Gli EXE precedenti non sono stati sostituiti.
+Discrepanza rilevata: Build.ps1 stampa comunque il percorso standard finale
+anche quando `CARGO_TARGET_DIR` indirizza Cargo altrove; non fidarsi di quella
+riga senza verificare il percorso effettivo. Nessuna correzione dello script
+applicata in questo lavoro documentale.
+
+Ricalcolati infine A/B/C/D anche con la **CLI appena ricompilata**: quattro
+PASS, `analysis` interamente uguali agli originali e catture complete.
+Esiti/comandi in `rebuilt-replay-results.json`; verifica JSON rigorosa di
+chiavi duplicate e numeri non finiti passata. Nessuna nuova prova in-game o
+misura FPS effettuata. Il gate della Fase 2 resta **chiuso** fino ai fix
+residui e alla loro validazione reale.
+
 ## Hotfix RIE pausa/flashback — 8 dicembre 2026
 
 Implementato **`rie-deterministic-5`**, Frame v2 con estensioni opzionali.

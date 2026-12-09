@@ -1,10 +1,10 @@
 use super::model::{
-    Channel, Conditions, Context, Dynamics, Extensions, Frame, HistoryLap, Identity, Inputs,
-    LapProgress, Resources, Setup, Source, Tyres, Wheels,
+    AnalysisRoute, Channel, Conditions, Context, Dynamics, Extensions, Frame, HistoryLap, Identity,
+    Inputs, LapProgress, Resources, Setup, Source, Tyres, Wheels,
 };
 use crate::telemetry::{
     Connection, Snapshot,
-    sources::ActiveSource,
+    sources::{ActiveSource, AnalysisSourceReason},
     state::{DAMAGE_TTL, FAST_TTL, HISTORY_TTL, PARTICIPANTS_TTL},
 };
 use std::time::Instant;
@@ -14,7 +14,11 @@ pub fn normalize(snapshot: &Snapshot, start: Instant, now: Instant) -> Option<Fr
     let source = if snapshot.source == Connection::Demo {
         Source::Demo
     } else {
-        match snapshot.sources.active {
+        match snapshot
+            .sources
+            .analysis_active
+            .unwrap_or(snapshot.sources.active)
+        {
             ActiveSource::Swofty => Source::Swofty,
             ActiveSource::Mixed => Source::Mixed,
             _ => Source::Udp,
@@ -176,6 +180,44 @@ pub fn normalize(snapshot: &Snapshot, start: Instant, now: Instant) -> Option<Fr
             })
     };
     let extra = Extensions {
+        network_game: snapshot
+            .session
+            .filter(|v| source != Source::Swofty && v.fresh(now, DAMAGE_TTL))
+            .and_then(|v| {
+                Some(Channel {
+                    value: v.value.network_game?,
+                    source: ea_source,
+                    frame: v.overall_frame,
+                    age_us: age(v.received),
+                })
+            }),
+        telemetry_public: snapshot
+            .driver_names
+            .filter(|v| source != Source::Swofty && v.fresh(now, PARTICIPANTS_TTL))
+            .map(|v| Channel {
+                value: v.value.telemetry_public,
+                source: ea_source,
+                frame: v.overall_frame,
+                age_us: age(v.received),
+            }),
+        routing: snapshot.sources.analysis_active.map(|_| {
+            let ea = source != Source::Swofty && matches!(header.format, 2025 | 2026);
+            AnalysisRoute {
+                hud_source: match snapshot.sources.active {
+                    ActiveSource::Udp => Some(Source::Udp),
+                    ActiveSource::Swofty => Some(Source::Swofty),
+                    ActiveSource::Mixed => Some(Source::Mixed),
+                    ActiveSource::Waiting => None,
+                },
+                timing_source: source,
+                retained_ea_context: snapshot.sources.analysis_reason
+                    == AnalysisSourceReason::EaContextRetained,
+                game_clock_supported: ea,
+                stable_track_identity_supported: ea,
+                lap_history_supported: ea,
+                flashback_target_supported: ea,
+            }
+        }),
         pause: [
             snapshot
                 .live_context
@@ -191,19 +233,16 @@ pub fn normalize(snapshot: &Snapshot, start: Instant, now: Instant) -> Option<Fr
                 .filter(|v| v.fresh(now, DAMAGE_TTL))
                 .map(|v| Channel {
                     value: v.value.paused,
-                    source: ea_source,
+                    source: status_source,
                     frame: v.overall_frame,
                     age_us: age(v.received),
                 }),
-            snapshot
-                .status
-                .filter(|v| v.fresh(now, FAST_TTL))
-                .map(|v| Channel {
-                    value: v.value.paused,
-                    source: ea_source,
-                    frame: v.overall_frame,
-                    age_us: age(v.received),
-                }),
+            status.map(|v| Channel {
+                value: v.value.paused,
+                source: status_source,
+                frame: v.overall_frame,
+                age_us: age(v.received),
+            }),
         ]
         .into_iter()
         .flatten()
@@ -237,7 +276,7 @@ pub fn normalize(snapshot: &Snapshot, start: Instant, now: Instant) -> Option<Fr
                     driver_status: driver.value,
                     result_status: result.value,
                 },
-                source: ea_source,
+                source: status_source,
                 frame: driver.overall_frame,
                 age_us: age(driver.received),
             }),

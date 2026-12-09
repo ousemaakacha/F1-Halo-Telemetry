@@ -126,6 +126,12 @@ pub struct Inputs {
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
 pub struct Extensions {
     #[serde(default)]
+    pub routing: Option<AnalysisRoute>,
+    #[serde(default)]
+    pub network_game: Option<Channel<bool>>,
+    #[serde(default)]
+    pub telemetry_public: Option<Channel<[Option<bool>; 24]>>,
+    #[serde(default)]
     pub pause: Option<Channel<bool>>,
     #[serde(default)]
     pub flashback: Option<Channel<Flashback>>,
@@ -145,6 +151,18 @@ pub struct Extensions {
     pub conditions: Option<Channel<Conditions>>,
     pub history: Option<Channel<Vec<HistoryLap>>>,
     pub udp_packet_game_time_s: [Option<f64>; 18],
+}
+
+/// Adapter capabilities are declarations, not confirmation of any particular lap.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct AnalysisRoute {
+    pub hud_source: Option<Source>,
+    pub timing_source: Source,
+    pub retained_ea_context: bool,
+    pub game_clock_supported: bool,
+    pub stable_track_identity_supported: bool,
+    pub lap_history_supported: bool,
+    pub flashback_target_supported: bool,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq)]
@@ -253,6 +271,26 @@ pub struct Frame {
 }
 
 impl Frame {
+    /// Privacy policy only: Some(false) never proves that a physical channel was received.
+    pub fn private_telemetry_restricted(&self, car: u8) -> Option<bool> {
+        if !matches!(self.context.identity.source, Source::Udp | Source::Mixed) || car >= 24 {
+            return None;
+        }
+        if car == self.context.identity.car {
+            return Some(false);
+        }
+        let network = self.extra.network_game.filter(|v| {
+            v.source == Source::Udp && v.age_us <= 2_000_000 && v.age_us <= self.captured_us
+        })?;
+        if !network.value {
+            return Some(false);
+        }
+        let permissions = self.extra.telemetry_public.filter(|v| {
+            v.source == Source::Udp && v.age_us <= 10_000_000 && v.age_us <= self.captured_us
+        })?;
+        permissions.value[usize::from(car)].map(|public| !public)
+    }
+
     pub fn validate(&self) -> Result<(), &'static str> {
         let context = &self.context;
         if context.identity.car >= 32
@@ -320,6 +358,8 @@ impl Extensions {
             values.iter().all(|v| v.is_finite() && v.abs() <= 1e12)
         }
         if !fresh(&self.steering, captured_us)
+            || !fresh(&self.network_game, captured_us)
+            || !fresh(&self.telemetry_public, captured_us)
             || !fresh(&self.pause, captured_us)
             || !fresh(&self.flashback, captured_us)
             || !fresh(&self.lap_activity, captured_us)

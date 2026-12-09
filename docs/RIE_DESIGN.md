@@ -1,5 +1,20 @@
 # Race Intelligence — progetto tecnico
 
+## Stabilizzazione v6 — 9 dicembre 2026
+
+`rie-deterministic-6` separa sorgente HUD e dominio analitico EA, conserva la
+provenienza dell'attività Lap e aggiunge evidenza al primo rifiuto di ciascun
+motivo. Il lifecycle v5, le sue soglie e il rollback restano riusati.
+`source_readiness` distingue contratto opzionale dell'adapter da canali osservati:
+non è una validazione di modalità, né conferma di un giro.
+
+La politica storica dei riferimenti provisional resta invariata.
+`confirmed_reference_eligible` e `confirmed_reference_sequence` richiedono anche
+`Confirmed`; neppure questi campi certificano condizioni, traffico o coaching.
+`retained_laps_by_rejection_reason` conta una volta ogni motivo nei soli giri
+trattenuti; non ricostruisce i contesti omessi. Dettagli e gate:
+[RIE_STABILIZATION_REPORT](RIE_STABILIZATION_REPORT.md).
+
 ## Lifecycle v5: pausa e flashback
 
 `rie-deterministic-5` sospende l'analisi durante la pausa e verifica clock e

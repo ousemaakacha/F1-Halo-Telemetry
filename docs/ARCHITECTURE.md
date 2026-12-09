@@ -1,5 +1,26 @@
 # Architettura e scelte native
 
+## Separazione HUD e dominio RIE v6 — 9 dicembre 2026
+
+`SourceManager::snapshots` produce snapshot HUD, snapshot analitico e flag di
+nuova osservazione analitica. Una sessione EA osservata resta autorevole durante
+il fallback HUD a Live. Nel misto compatibile conserva arricchimenti Live, copie
+UDP originali e attività Lap EA; UID e clock rimangono EA. Silenzio e pausa non
+autorizzano a cucire il dominio indipendente Swofty. Fine EA, nuova identità
+osservata o reset della sorgente consentono il confine successivo.
+
+`udp::publish` pubblica soltanto il primo snapshot agli overlay e inoltra il
+secondo al worker RIE. Poll Live senza nuovi dati EA aggiorna lifecycle e
+diagnostica, senza analizzare/registrare un frame EA scaduto. Invalidazioni del
+parser rimangono osservazioni analitiche. Le code restano limitate; perdite di
+soli aggiornamenti diagnostici non sono perdite di misure fisiche.
+
+`intelligence::acquisition` distingue contatori cumulativi per epoca da finestre
+campionate per cattura. Baseline/finale/delta sono congelati alla chiusura;
+baseline assente o reset non producono delta fittizi. I/O sul recorder worker
+controllato, evidenze e normalizzazione sul RIE, rendering indipendente.
+[Report e limiti di validazione](RIE_STABILIZATION_REPORT.md).
+
 ## Lifecycle analitico v5 — 8 dicembre 2026
 
 Pausa e rewind sono gestiti da `intelligence::analysis::lifecycle`, sul worker

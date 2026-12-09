@@ -58,6 +58,7 @@ pub struct Participants {
     pub names: [[u8; 32]; CAR_COUNT],
     pub team_ids: [u16; CAR_COUNT],
     pub livery_colours: [Option<[u8; 3]>; CAR_COUNT],
+    pub telemetry_public: [Option<bool>; CAR_COUNT],
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -151,6 +152,7 @@ pub struct SessionData {
     pub weather: Option<u8>,
     pub track_temperature_c: Option<i8>,
     pub air_temperature_c: Option<i8>,
+    pub network_game: Option<bool>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -677,6 +679,11 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
                 weather: (b[29] <= 5).then_some(b[29]),
                 track_temperature_c: Some(b[30] as i8),
                 air_temperature_c: Some(b[31] as i8),
+                network_game: match b[HEADER_SIZE + 125] {
+                    0 => Some(false),
+                    1 => Some(true),
+                    _ => None,
+                },
             },
         ),
         2 => {
@@ -839,6 +846,17 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
                 h,
                 Participants {
                     active_cars: b[29],
+                    telemetry_public: std::array::from_fn(|i| {
+                        if i >= usize::from(b[29]) {
+                            return None;
+                        }
+                        let at = 30 + participant_stride * i + if format == 2025 { 39 } else { 42 };
+                        match b[at] {
+                            0 => Some(false),
+                            1 => Some(true),
+                            _ => None,
+                        }
+                    }),
                     team_ids: std::array::from_fn(|i| {
                         if i >= cars_in_packet {
                             return u16::MAX;

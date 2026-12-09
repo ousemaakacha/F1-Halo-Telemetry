@@ -1,3 +1,4 @@
+pub mod acquisition;
 pub mod adapter;
 pub mod analysis;
 pub mod bundle;
@@ -12,6 +13,7 @@ pub mod track;
 pub mod validation;
 
 use crate::telemetry::Snapshot;
+pub use acquisition::{AcquisitionDiagnostics, AcquisitionWindow};
 use analysis::{Config, Diagnostics, Engine, Report};
 use recording::CaptureStats;
 use segmented::{RecordingOptions, SessionRecorder};
@@ -30,7 +32,7 @@ use std::{
 
 #[allow(clippy::large_enum_variant)]
 enum Input {
-    Snapshot(Snapshot, Instant, u64),
+    Snapshot(Snapshot, Instant, u64, bool),
     Datagram(Vec<u8>, Instant),
     Attach(recorder_control::RecorderFeed),
     Stop,
@@ -47,14 +49,20 @@ pub struct Feed {
 
 impl Feed {
     pub fn snapshot(&self, snapshot: Snapshot, now: Instant) {
+        self.observation(snapshot, now, true);
+    }
+
+    pub fn observation(&self, snapshot: Snapshot, now: Instant, analyze: bool) {
         if self
             .sender
             .try_send(Input::Snapshot(
                 snapshot,
                 now,
                 self.dropped.load(Ordering::Relaxed),
+                analyze,
             ))
             .is_err()
+            && analyze
         {
             self.dropped.fetch_add(1, Ordering::Relaxed);
         }
@@ -128,14 +136,7 @@ pub struct RunReport {
     pub analysis_error: Option<String>,
     pub timings: WorkerTimings,
     pub acquisition: Option<AcquisitionDiagnostics>,
-}
-
-#[derive(Serialize)]
-pub struct AcquisitionDiagnostics {
-    pub network: crate::telemetry::state::NetworkCounters,
-    pub sources: crate::telemetry::sources::SourceDiagnostics,
-    pub last_parse_error: Option<String>,
-    pub last_error_packet_id: Option<u8>,
+    pub acquisition_window: Option<AcquisitionWindow>,
 }
 
 pub fn save_report(path: &Path, report: &impl Serialize) -> io::Result<()> {
@@ -259,6 +260,8 @@ impl Worker {
                 let mut seen_dropped = 0;
                 let mut missing_source_context = false;
                 let mut acquisition = None;
+                let mut acquisition_baseline = None;
+                let mut acquisition_window = None;
                 let mut controlled: Option<recorder_control::RecorderFeed> = None;
                 while let Ok(input) = inbox.recv() {
                     let losses = dropped.load(Ordering::Relaxed);
@@ -268,22 +271,25 @@ impl Worker {
                             controlled = Some(feed);
                             Ok(())
                         }
-                        Input::Snapshot(snapshot, now, preceding_losses) => {
+                        Input::Snapshot(snapshot, now, preceding_losses, analyze) => {
                             if let Some(feed) = &controlled {
                                 feed.observe(&snapshot, now);
                             }
-                            acquisition = Some(AcquisitionDiagnostics {
-                                network: snapshot.counters,
-                                sources: snapshot.sources,
-                                last_parse_error: snapshot.last_parse_error.map(|e| e.to_string()),
-                                last_error_packet_id: snapshot.last_error_packet_id,
-                            });
+                            acquisition =
+                                Some(AcquisitionDiagnostics::observe(&snapshot, start, now));
+                            if recorder.is_some() && acquisition_baseline.is_none() {
+                                acquisition_baseline = acquisition.clone();
+                            }
                             current
                                 .timings
                                 .queue_wait
                                 .observe(Instant::now().saturating_duration_since(now));
                             let processing = Instant::now();
-                            if let Some(mut frame) = adapter::normalize(&snapshot, start, now) {
+                            if !analyze {
+                                Ok(())
+                            } else if let Some(mut frame) =
+                                adapter::normalize(&snapshot, start, now)
+                            {
                                 frame.discontinuity = preceding_losses != seen_dropped;
                                 frame.missing_source_context = missing_source_context;
                                 missing_source_context = false;
@@ -347,6 +353,12 @@ impl Worker {
                         current.recording_error = Some(error.to_string());
                         recording.store(false, Ordering::Relaxed);
                         if let Some(writer) = recorder.take() {
+                            acquisition_window = Some(AcquisitionWindow::between(
+                                acquisition_baseline.take(),
+                                acquisition.clone(),
+                                0,
+                                acquisition::micros(start, Instant::now()),
+                            ));
                             let recorded = writer.stats.clone();
                             current.recorded_frames = recorded.frames;
                             current.recorded_datagrams = recorded.datagrams;
@@ -373,6 +385,12 @@ impl Worker {
                 let losses = dropped.load(Ordering::Relaxed);
                 recording.store(false, Ordering::Relaxed);
                 if let Some(writer) = recorder {
+                    acquisition_window = Some(AcquisitionWindow::between(
+                        acquisition_baseline,
+                        acquisition.clone(),
+                        0,
+                        acquisition::micros(start, Instant::now()),
+                    ));
                     let mut stats = writer.stats.clone();
                     capture = Some(match writer.finish(losses, None) {
                         Ok(stats) => stats,
@@ -395,6 +413,7 @@ impl Worker {
                     analysis_error: current.analysis_error,
                     timings: current.timings,
                     acquisition,
+                    acquisition_window,
                 };
                 if let Some(path) = recording_path {
                     let mut name = path.as_os_str().to_os_string();
@@ -475,6 +494,28 @@ mod tests {
     use super::*;
 
     #[test]
+    fn metadata_only_updates_do_not_create_analytical_frames() {
+        let mut worker = Worker::start(Default::default(), None).unwrap();
+        let feed = worker.feed();
+        let mut snapshot = Snapshot {
+            header: Some(crate::telemetry::Header {
+                format: 2026,
+                session_uid: 123,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        feed.snapshot(snapshot, Instant::now());
+        for received in 1..=8 {
+            snapshot.counters.received = received;
+            feed.observation(snapshot, Instant::now(), false);
+        }
+        let report = worker.finish().unwrap();
+        assert_eq!(report.analysis.diagnostics.frames, 1);
+        assert_eq!(report.acquisition.unwrap().network.received, 8);
+    }
+
+    #[test]
     fn a_full_queue_never_waits_and_counts_the_lost_observation() {
         let (sender, inbox) = mpsc::sync_channel(1);
         let dropped = Arc::new(AtomicU64::new(0));
@@ -486,11 +527,20 @@ mod tests {
             controlled: None,
         };
         feed.snapshot(Snapshot::default(), Instant::now());
+        // Losing a diagnostic-only publication must not invalidate physical telemetry.
+        feed.observation(Snapshot::default(), Instant::now(), false);
+        assert_eq!(dropped.load(Ordering::Relaxed), 0);
         feed.snapshot(Snapshot::default(), Instant::now());
         assert_eq!(dropped.load(Ordering::Relaxed), 1);
-        assert!(matches!(inbox.try_recv(), Ok(Input::Snapshot(_, _, 0))));
+        assert!(matches!(
+            inbox.try_recv(),
+            Ok(Input::Snapshot(_, _, 0, true))
+        ));
         assert!(inbox.try_recv().is_err());
         feed.snapshot(Snapshot::default(), Instant::now());
-        assert!(matches!(inbox.try_recv(), Ok(Input::Snapshot(_, _, 1))));
+        assert!(matches!(
+            inbox.try_recv(),
+            Ok(Input::Snapshot(_, _, 1, true))
+        ));
     }
 }

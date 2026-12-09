@@ -138,7 +138,13 @@ impl Drop for Receiver {
     }
 }
 
-fn publish(shared: &SharedSnapshot, snapshot: Snapshot, wake: &impl Fn(), analysis: &Feed) {
+fn publish(
+    shared: &SharedSnapshot,
+    publication: (Snapshot, Snapshot, bool),
+    wake: &impl Fn(),
+    analysis: &Feed,
+) {
+    let (snapshot, analytical, analyze) = publication;
     // The render thread uses try_read and never waits for this short copy.
     let mut current = shared.write().unwrap_or_else(|e| e.into_inner());
     if current.source_epoch != snapshot.source_epoch {
@@ -146,7 +152,7 @@ fn publish(shared: &SharedSnapshot, snapshot: Snapshot, wake: &impl Fn(), analys
     }
     *current = snapshot;
     drop(current);
-    analysis.snapshot(snapshot, Instant::now());
+    analysis.observation(analytical, Instant::now(), analyze);
     wake();
 }
 
@@ -212,7 +218,12 @@ fn receive_loop(
                 demo_start = Instant::now();
                 demo_frame = 0;
                 next_demo = demo_start;
-                publish(&shared, state.snapshot, &wake, &analysis);
+                publish(
+                    &shared,
+                    (state.snapshot, state.snapshot, true),
+                    &wake,
+                    &analysis,
+                );
                 continue;
             }
             None => (),
@@ -237,7 +248,12 @@ fn receive_loop(
                 source: CapacitySource::Demo,
             });
             state.snapshot.ers_deploy_limit_joules = Some(demo::DEMO_DEPLOY_LIMIT);
-            publish(&shared, state.snapshot, &wake, &analysis);
+            publish(
+                &shared,
+                (state.snapshot, state.snapshot, true),
+                &wake,
+                &analysis,
+            );
             continue;
         }
         let now = Instant::now();
@@ -256,7 +272,7 @@ fn receive_loop(
                     .and_then(|c| c.resolve_deploy_limit(&state.snapshot));
                 publish(
                     &shared,
-                    sources.fuse(&state.snapshot, now),
+                    sources.snapshots(&state.snapshot, now),
                     &wake,
                     &analysis,
                 );
@@ -269,7 +285,7 @@ fn receive_loop(
         {
             publish(
                 &shared,
-                sources.fuse(&state.snapshot, now),
+                sources.snapshots(&state.snapshot, now),
                 &wake,
                 &analysis,
             );
@@ -300,7 +316,7 @@ fn receive_loop(
             }
             publish(
                 &shared,
-                sources.fuse(&state.snapshot, now),
+                sources.snapshots(&state.snapshot, now),
                 &wake,
                 &analysis,
             );
@@ -401,7 +417,7 @@ fn receive_loop(
                         .and_then(|c| c.resolve_deploy_limit(snapshot));
                     publish(
                         &shared,
-                        sources.fuse(&state.snapshot, received),
+                        sources.snapshots(&state.snapshot, received),
                         &wake,
                         &analysis,
                     );
@@ -426,7 +442,7 @@ fn receive_loop(
                 next_bind = Instant::now() + Duration::from_secs(1);
                 publish(
                     &shared,
-                    sources.fuse(&state.snapshot, Instant::now()),
+                    sources.snapshots(&state.snapshot, Instant::now()),
                     &wake,
                     &analysis,
                 );
@@ -498,6 +514,50 @@ impl Drop for Pacer {
 mod tests {
     use super::*;
     #[test]
+    fn publication_sends_the_timing_domain_to_rie_and_the_live_fallback_to_huds() {
+        let now = Instant::now();
+        let live = crate::telemetry::sources::swofty::parse_live(include_bytes!(
+            "../../tests/fixtures/swofty-live-v1.bin"
+        ))
+        .unwrap();
+        let mut udp = live.snapshot(now);
+        udp.live_context = None;
+        udp.header.as_mut().unwrap().format = 2026;
+        udp.header.as_mut().unwrap().session_uid = 456;
+        let mut sources = SourceManager::new(now);
+        sources.accept(live, now);
+        let mut analysis = Worker::start(Default::default(), None).unwrap();
+        let feed = analysis.feed();
+        let shared = Arc::new(RwLock::new(Snapshot::default()));
+        publish(&shared, sources.snapshots(&udp, now), &|| (), &feed);
+        let later = now + Duration::from_secs(2);
+        let mut bytes = *include_bytes!("../../tests/fixtures/swofty-live-v1.bin");
+        bytes[16..24].copy_from_slice(&901u64.to_le_bytes());
+        bytes[473] = 16;
+        sources.accept(
+            crate::telemetry::sources::swofty::parse_live(&bytes).unwrap(),
+            later,
+        );
+        publish(&shared, sources.snapshots(&udp, later), &|| (), &feed);
+        assert_eq!(
+            shared.read().unwrap().sources.active,
+            crate::telemetry::sources::ActiveSource::Swofty
+        );
+        drop(feed);
+        let report = analysis.finish().unwrap();
+        assert_eq!(report.analysis.diagnostics.frames, 1);
+        assert_eq!(report.analysis.diagnostics.context_changes, 1);
+        assert_eq!(
+            report.analysis.sessions[0].context.identity.session_uid,
+            456
+        );
+        assert_eq!(
+            report.analysis.sessions[0].context.identity.source,
+            crate::intelligence::model::Source::Udp
+        );
+    }
+
+    #[test]
     fn disabled_and_stopped_recorders_keep_the_receiver_and_live_analysis_running() {
         use crate::intelligence::recorder_control::{Mode, Preferences};
         let probe = UdpSocket::bind("127.0.0.1:0").unwrap();
@@ -542,27 +602,24 @@ mod tests {
             source_epoch: 2,
             ..Default::default()
         }));
+        let old = Snapshot {
+            source_epoch: 1,
+            source: Connection::Demo,
+            ..Default::default()
+        };
         publish(
             &shared,
-            Snapshot {
-                source_epoch: 1,
-                source: Connection::Demo,
-                ..Default::default()
-            },
+            (old, old, true),
             &|| panic!("old source woke renderer"),
             &feed,
         );
         assert_eq!(shared.read().unwrap().source, Connection::Waiting);
-        publish(
-            &shared,
-            Snapshot {
-                source_epoch: 2,
-                source: Connection::Listening,
-                ..Default::default()
-            },
-            &|| (),
-            &feed,
-        );
+        let current = Snapshot {
+            source_epoch: 2,
+            source: Connection::Listening,
+            ..Default::default()
+        };
+        publish(&shared, (current, current, true), &|| (), &feed);
         assert_eq!(shared.read().unwrap().source, Connection::Listening);
         drop(feed);
     }

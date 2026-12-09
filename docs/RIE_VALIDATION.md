@@ -1,5 +1,20 @@
 # Annotazioni, calibrazione e confronto RIE
 
+## Revisione v6 — 9 dicembre 2026
+
+Timeline CSV: **50 colonne**, con le precedenti 41 invariate e nove campi finali
+per routing HUD e privacy Session/Participants con frame/età. Celle assenti vuote;
+permessi per slot separati da `;`, con `Unknown` esplicito. Leggere gli header.
+Evidenze del primo rifiuto e `source_readiness` sono diagnostica, non ground truth.
+
+Confrontare l'intero `analysis` della stessa revisione/configurazione, comprese
+assenze, tipi e array, senza tolleranze numeriche. I confronti v5/v6 conservano
+tutte le differenze per JSON path e ammettono soltanto aggiunte documentate al
+report, versione e tre note sui limiti. Un replay storico non esercita la nuova
+selezione di sorgente. Il raw riesegue parser/stato/adapter ed è una prova separata;
+zero raw rende la prova non applicabile. Gate reale e artefatti:
+[RIE_STABILIZATION_REPORT](RIE_STABILIZATION_REPORT.md).
+
 ## Fondazione v4 / catture v2
 
 Comandi `analyze`, `replay`, `prepare`, `timeline` ed `evaluate` accettano il file
@@ -12,7 +27,7 @@ impronte dei segmenti sono verificati; i file v1 restano leggibili.
 duplicati, associazioni dirette/tardive, motivi di scarto, età, intervalli e scarti
 dei clock disponibili. La deduplicazione/associazione è limitata a 64 stamp;
 non misura indipendenza statistica. I canali lenti dichiarano un budget proprio.
-CSV timeline v2: 41 colonne, con prefisso delle precedenti 20 e nuovi valori,
+CSV timeline v2 nella fondazione v4: 41 colonne, con prefisso delle precedenti 20 e nuovi valori,
 sorgenti/clock/età. Leggere i nomi delle colonne; una riga di Snapshot non è
 automaticamente un input fisico allineato al suo lap clock.
 

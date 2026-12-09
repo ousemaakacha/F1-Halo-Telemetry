@@ -259,7 +259,7 @@ fn timeline_exports_recorded_time_and_provenance_without_filling_missing_cells_o
     let content = fs::read_to_string(&csv).unwrap();
     assert_eq!(content.lines().count(), 802);
     let first: Vec<_> = content.lines().nth(1).unwrap().split(',').collect();
-    assert_eq!(first.len(), 41);
+    assert_eq!(first.len(), 50);
     assert_eq!(first[0], "0");
     assert_eq!(first[1], "Synthetic");
     assert_eq!(first[3], "1");
@@ -268,6 +268,9 @@ fn timeline_exports_recorded_time_and_provenance_without_filling_missing_cells_o
     assert_eq!(&first[14..18], &["", "", "", ""]);
     assert!(first[20..].iter().all(|cell| cell.is_empty()));
     let columns: Vec<_> = content.lines().next().unwrap().split(',').collect();
+    assert_eq!(columns.len(), first.len());
+    assert_eq!(columns[41], "hud_source");
+    assert_eq!(columns[49], "telemetry_permissions");
     assert_eq!(
         &columns[20..25],
         &[
