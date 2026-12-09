@@ -36,13 +36,10 @@ pub struct Context {
 }
 
 impl Context {
-    pub(crate) fn conflicts_with(&self, observed: &Self) -> bool {
-        fn changed<T: PartialEq>(old: &Option<T>, new: &Option<T>) -> bool {
-            old.as_ref()
-                .zip(new.as_ref())
-                .is_some_and(|(old, new)| old != new)
-        }
+    pub(crate) fn same_game_session(&self, observed: &Self) -> bool {
         let mut identity = observed.identity.clone();
+        // A flashback changes the analytical branch within the same game session.
+        identity.timeline = self.identity.timeline;
         // Auxiliary Live availability does not change the authoritative EA timing identity.
         if matches!(
             (self.identity.source, identity.source),
@@ -52,7 +49,21 @@ impl Context {
         {
             identity.source = self.identity.source;
         }
-        self.identity != identity
+        self.identity == identity
+            && self.format.zip(observed.format).is_none_or(|(a, b)| a == b)
+            && self
+                .game_year
+                .zip(observed.game_year)
+                .is_none_or(|(a, b)| a == b)
+    }
+
+    pub(crate) fn conflicts_with(&self, observed: &Self) -> bool {
+        fn changed<T: PartialEq>(old: &Option<T>, new: &Option<T>) -> bool {
+            old.as_ref()
+                .zip(new.as_ref())
+                .is_some_and(|(old, new)| old != new)
+        }
+        !self.same_game_session(observed)
             || changed(&self.format, &observed.format)
             || changed(&self.game_year, &observed.game_year)
             || changed(&self.track_id, &observed.track_id)
@@ -114,6 +125,15 @@ pub struct Inputs {
 /// Additive v2 channels. A group exists only when its source exports the fields.
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
 pub struct Extensions {
+    #[serde(default)]
+    pub pause: Option<Channel<bool>>,
+    #[serde(default)]
+    pub flashback: Option<Channel<Flashback>>,
+    /// EA Lap Data frame identifier, which can rewind; Channel.frame remains overallFrameIdentifier.
+    #[serde(default)]
+    pub lap_game_frame: Option<u32>,
+    #[serde(default)]
+    pub lap_activity: Option<Channel<LapActivity>>,
     pub steering: Option<Channel<f64>>,
     pub dynamics: Option<Channel<Dynamics>>,
     pub wheels: Option<Channel<Wheels>>,
@@ -125,6 +145,18 @@ pub struct Extensions {
     pub conditions: Option<Channel<Conditions>>,
     pub history: Option<Channel<Vec<HistoryLap>>>,
     pub udp_packet_game_time_s: [Option<f64>; 18],
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq)]
+pub struct Flashback {
+    pub frame: u32,
+    pub game_time_s: f64,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct LapActivity {
+    pub driver_status: u8,
+    pub result_status: u8,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq)]
@@ -288,6 +320,15 @@ impl Extensions {
             values.iter().all(|v| v.is_finite() && v.abs() <= 1e12)
         }
         if !fresh(&self.steering, captured_us)
+            || !fresh(&self.pause, captured_us)
+            || !fresh(&self.flashback, captured_us)
+            || !fresh(&self.lap_activity, captured_us)
+            || self
+                .lap_activity
+                .is_some_and(|v| v.value.driver_status > 4 || v.value.result_status > 7)
+            || self
+                .flashback
+                .is_some_and(|v| !v.value.game_time_s.is_finite() || v.value.game_time_s < 0.0)
             || !fresh(&self.dynamics, captured_us)
             || !fresh(&self.wheels, captured_us)
             || !fresh(&self.tyres, captured_us)

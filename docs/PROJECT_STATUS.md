@@ -1,5 +1,49 @@
 # Stato Race Performance Intelligence
 
+## Hotfix RIE pausa/flashback — 8 dicembre 2026
+
+Implementato **`rie-deterministic-5`**, Frame v2 con estensioni opzionali.
+Pausa con verifica dei clock/progressione e riconferma dei metadati scaduti;
+rollback del ramo analitico tramite target FLBK documentato, anche oltre il
+traguardo. Le registrazioni raw restano integrali. Validità ufficiale,
+integrità, riferimento prestazionale e uso descrittivo sono distinti; i giri
+con flashback restano esclusi da riferimenti e apprendimento della pista.
+Nessuna nuova dipendenza, modifica agli overlay o alle modalità recorder.
+
+Verificate tutte le **12 catture originali** e tutte le **8 con raw** contro v4.
+Monza: tre restore supportati; giro 5 **83,959 s**, 1.025 campioni, coerente e
+utilizzabile descrittivamente, riferimento escluso. I rifiuti 11 → 8 consolidano
+frammenti, gli ammessi restano 8. Recuperati per pausa **91,386 s** nella cattura
+`194452-698` (Provisional) e **81,752 s** nel TT `225209-255` (Confirmed).
+Il giro TT **82,045 s** resta escluso: il ricalcolo raw ora conserva anche
+il marker `queue_loss` storico, senza presumere riparate le perdite.
+Nessun giro prima ammesso è perso. Originali e diagnostica: **283 impronte
+SHA-256** preservate, copie verificate; export copiati per 8.076.065.022 byte.
+Il TT originale resta 9/5 e `complete=false` con 105 perdite; il 10/4 è un
+nuovo report v5 separato. Nessun dataset precedente è riscritto.
+
+### Verifiche finali
+
+Windows GNU con LLVM locali: formatting, `cargo check --locked --all-targets`,
+Clippy all-target/all-feature con warning negati, **347 test seriali passati**
+con `test-sources`, Release di binari/esempi e benchmark intelligence,
+allocazioni, recording e parser tutti passati. Nessun cambiamento nei 98 file
+di codice/fixture tra impronta di verifica e build. Nessun test sintetico
+è dichiarato validazione di guida reale.
+
+Benchmark sintetico finale: RIE **593,4 ns/frame** medi; normalizzazione
+275,8 ns; report con pista 111 µs. Picco heap Rust richiesto dall'Engine su 801
+frame **168.995 byte**, zero residui. Rotazione forzata 16 segmenti da 64 KiB
+e sessione sintetica 19 segmenti verificate; tre Stop & Save **13,765–14,979 ms**,
+richieste Start/Stop al massimo **0,3/0,3 µs** nelle tre prove. Parser 2 milioni
+di pacchetti a 47,12 ns/pacchetto. Non sono misure di FPS/RAM di F1 25.
+
+Release isolata in `.cache/rie-pause-flashback-20261208/build/release/`:
+l'eseguibile standard è ancora aperto, quindi non è stato terminato per
+sostituirlo. Va chiuso normalmente prima di avviare il nuovo binario.
+Resta una nuova validazione in pista con v5. Cause, matrice completa, hash,
+criteri e procedura: [RIE_PAUSE_FLASHBACK_HOTFIX_REPORT.md](RIE_PAUSE_FLASHBACK_HOTFIX_REPORT.md).
+
 ## Telemetry Recorder: controlli e lifecycle — 8 dicembre 2026
 
 Implementati Disabled, Manual e Automatic nel pannello Win32. **Manual è il

@@ -112,6 +112,8 @@ pub struct Snapshot {
     pub ers_deploy_limit_joules: Option<f32>,
     pub header: Option<Header>,
     pub packet_game_time_s: [Option<f32>; PACKET_SLOTS],
+    pub packet_game_frames: [Option<u32>; PACKET_SLOTS],
+    pub flashback: Option<Timed<super::protocol::Flashback>>,
     pub telemetry: Option<Timed<CarTelemetry>>,
     pub status: Option<Timed<CarStatus>>,
     pub damage: Option<Timed<Damage>>,
@@ -602,6 +604,8 @@ impl TelemetryState {
         self.snapshot.race_position = None;
         self.sequence = [None; PACKET_SLOTS];
         self.snapshot.packet_game_time_s = [None; PACKET_SLOTS];
+        self.snapshot.packet_game_frames = [None; PACKET_SLOTS];
+        self.snapshot.flashback = None;
     }
 
     pub fn apply(&mut self, packet: Packet, now: Instant) -> bool {
@@ -667,7 +671,9 @@ impl TelemetryState {
                 // A rewind interrupts the active trace, not completed reference laps.
                 let time_trial_tracker = std::mem::take(&mut self.time_trial_tracker);
                 let swofty_track = self.snapshot.swofty_track;
+                let flashback = self.snapshot.flashback;
                 self.clear_values();
+                self.snapshot.flashback = flashback;
                 self.time_trial_tracker = time_trial_tracker;
                 self.snapshot.swofty_track = swofty_track;
                 self.invalidate_time_trial();
@@ -690,6 +696,24 @@ impl TelemetryState {
         if let Some(previous) = self.sequence[id] {
             if h.overall_frame == previous {
                 self.snapshot.counters.duplicates += 1;
+                if let Packet::Flashback(_, target) = packet {
+                    if !self.ended
+                        && self
+                            .high
+                            .is_none_or(|v| !serial_newer(v.overall_frame, h.overall_frame))
+                        && self
+                            .snapshot
+                            .flashback
+                            .is_none_or(|v| v.overall_frame != h.overall_frame || v.value != target)
+                    {
+                        self.snapshot.flashback = Some(Timed {
+                            value: target,
+                            received: now,
+                            overall_frame: h.overall_frame,
+                        });
+                        return true;
+                    }
+                }
                 if let Packet::Overtake(_, passing, passed) = packet {
                     return self.overtake(h, passing, passed, now);
                 }
@@ -718,6 +742,7 @@ impl TelemetryState {
         }
         self.sequence[id] = Some(h.overall_frame);
         self.snapshot.packet_game_time_s[id] = Some(h.session_time);
+        self.snapshot.packet_game_frames[id] = Some(h.frame);
         if self
             .high
             .is_none_or(|v| serial_newer(h.overall_frame, v.overall_frame))
@@ -901,6 +926,11 @@ impl TelemetryState {
             }
             Packet::Overtake(_, passing, passed) => {
                 self.overtake(h, passing, passed, now);
+            }
+            Packet::Flashback(_, target) => {
+                if !self.ended {
+                    self.snapshot.flashback = timed!(target);
+                }
             }
             Packet::Event(_, code) => match &code {
                 b"SEND" => {

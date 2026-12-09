@@ -5,7 +5,13 @@ use super::{
 };
 use serde::{Deserialize, Serialize};
 
-pub const ALGORITHM_VERSION: &str = "rie-deterministic-4";
+mod lifecycle;
+pub use lifecycle::{
+    DescriptiveSegment, FlashbackEvent, PauseEvent, PauseEvidence, TelemetryIntegrity,
+};
+use lifecycle::{PendingRewind, Suspension};
+
+pub const ALGORITHM_VERSION: &str = "rie-deterministic-5";
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -133,6 +139,10 @@ pub(crate) struct Sample {
     pub inputs: Option<Inputs>,
     pub position_m: Option<[f64; 3]>,
     pub stamp: Option<Stamp>,
+    game_time_s: Option<f64>,
+    game_frame: Option<u32>,
+    timeline: u64,
+    span: u32,
 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, PartialEq, Eq)]
@@ -196,6 +206,10 @@ pub(crate) struct Lap {
     confirmation: LapConfirmation,
     history_number: Option<u8>,
     pub conditions: ComparisonConditions,
+    condition_history: Vec<(u64, ComparisonConditions)>,
+    pauses: Vec<PauseEvent>,
+    flashbacks: u32,
+    span: u32,
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
@@ -207,12 +221,16 @@ pub struct RejectionEvent {
 
 impl Lap {
     fn reject(&mut self, reason: &'static str) {
+        self.reject_at(reason, self.observation_us, self.observation_distance_m);
+    }
+
+    fn reject_at(&mut self, reason: &'static str, detected_us: u64, distance_m: Option<f64>) {
         if !self.reasons.contains(&reason) {
             self.reasons.push(reason);
             self.events.push(RejectionEvent {
                 reason: reason.into(),
-                detected_us: self.observation_us,
-                distance_m: self.observation_distance_m,
+                detected_us,
+                distance_m,
             });
         }
     }
@@ -233,6 +251,7 @@ impl Lap {
         let left = *self.samples.get(upper.checked_sub(1)?)?;
         let gap = right.distance_m - left.distance_m;
         if gap <= 0.0
+            || left.span != right.span
             || gap > config.max_gap_m
             || right.elapsed_ms - left.elapsed_ms > config.max_gap_us as f64 / 1000.0
         {
@@ -256,6 +275,10 @@ impl Lap {
                 .zip(right.position_m)
                 .map(|(a, b)| std::array::from_fn(|i| interpolate(a[i], b[i]))),
             stamp: None,
+            game_time_s: None,
+            game_frame: None,
+            timeline: right.timeline,
+            span: right.span,
         })
     }
 }
@@ -352,6 +375,15 @@ pub struct LapResult {
     pub history_number: Option<u8>,
     pub aligned_input_samples: usize,
     pub aligned_position_samples: usize,
+    pub official_game_validity: LapConfirmation,
+    pub telemetry_integrity: TelemetryIntegrity,
+    pub performance_reference_eligible: bool,
+    pub descriptive_analysis_eligible: bool,
+    pub descriptive_segments: Vec<DescriptiveSegment>,
+    pub pauses_present: bool,
+    pub pauses: Vec<PauseEvent>,
+    pub flashbacks_present: bool,
+    pub flashbacks: u32,
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
@@ -364,6 +396,7 @@ pub struct SessionReport {
     pub track: Option<TrackModel>,
     pub quality: QualityReport,
     pub observed_end_us: u64,
+    pub flashbacks: Vec<FlashbackEvent>,
 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, PartialEq, Eq)]
@@ -389,6 +422,12 @@ pub struct Diagnostics {
     pub duplicate_input_observations: u64,
     pub associated_input_lap_samples: u64,
     pub driving_unique_lap_samples: u64,
+    pub pauses: u64,
+    pub verified_pause_resumes: u64,
+    pub flashbacks: u64,
+    pub flashback_events: u64,
+    pub supported_rollbacks: u64,
+    pub unresolved_rollbacks: u64,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -409,6 +448,8 @@ struct Session {
     quality: QualityTracker,
     history_stamp: Option<(Stamp, usize)>,
     observed_end_us: u64,
+    flashbacks: Vec<FlashbackEvent>,
+    history_after_us: u64,
 }
 
 pub struct Engine {
@@ -421,6 +462,13 @@ pub struct Engine {
     last_game_time_s: Option<f64>,
     next_sequence: u32,
     quality: QualityTracker,
+    timeline: u64,
+    suspension: Option<Suspension>,
+    pending_rewind: Option<PendingRewind>,
+    last_flashback_stamp: Option<Stamp>,
+    previous_game_time_s: Option<f64>,
+    rewind_started_us: Option<u64>,
+    resume_context_pending_since_us: Option<u64>,
 }
 
 impl Default for Engine {
@@ -442,6 +490,13 @@ impl Engine {
             last_game_time_s: None,
             next_sequence: 1,
             quality: QualityTracker::default(),
+            timeline: 0,
+            suspension: None,
+            pending_rewind: None,
+            last_flashback_stamp: None,
+            previous_game_time_s: None,
+            rewind_started_us: None,
+            resume_context_pending_since_us: None,
         })
     }
 
@@ -453,8 +508,10 @@ impl Engine {
         let active = self.current.is_some() || self.previous.is_some();
         if let Some(lap) = &mut self.current {
             lap.reject(reason);
+            lap.span = lap.span.saturating_add(1);
         }
         self.previous = None;
+        self.previous_game_time_s = None;
         if active {
             self.diagnostics.discontinuities += 1;
         }
@@ -539,6 +596,13 @@ impl Engine {
             .last()
             .is_none_or(|s| s.context.conflicts_with(&frame.context))
         {
+            let same_game_session = self
+                .sessions
+                .last()
+                .is_some_and(|s| s.context.same_game_session(&frame.context));
+            let previous_timeline = self.timeline;
+            let context_interrupted_rewind = same_game_session && self.has_pending_rewind();
+            self.end_pending_lifecycle(frame.captured_us);
             self.finish(None, frame.captured_us);
             if self.sessions.len() == self.config.max_sessions {
                 self.sessions.remove(0);
@@ -551,12 +615,28 @@ impl Engine {
                 quality: QualityTracker::default(),
                 history_stamp: None,
                 observed_end_us: frame.captured_us,
+                flashbacks: Vec::new(),
+                history_after_us: 0,
             });
             self.quality.reset_stamps();
             self.previous = None;
             self.last_game_time_s = None;
             self.next_sequence = 1;
+            self.timeline = if same_game_session {
+                previous_timeline
+            } else {
+                frame.context.identity.timeline
+            };
+            self.suspension = None;
+            self.pending_rewind = None;
+            self.last_flashback_stamp = None;
+            self.previous_game_time_s = None;
+            self.rewind_started_us = None;
+            self.resume_context_pending_since_us = None;
             self.diagnostics.context_changes += 1;
+            if context_interrupted_rewind {
+                self.discard_other_context_branches(frame);
+            }
         }
         self.sessions
             .last_mut()
@@ -575,14 +655,39 @@ impl Engine {
             .unwrap()
             .quality
             .observe(frame, &self.config);
-        self.reconcile_history(frame);
-        self.associate_recent_channels(frame);
         if frame.discontinuity {
             self.interrupt("queue_loss");
         }
         if frame.missing_source_context {
             self.interrupt("missing_source_context");
         }
+        let lifecycle = self.observe_lifecycle(frame);
+        if lifecycle.suspend {
+            if self.suspension.is_some() {
+                // Driving analysis is suspended; authoritative invalidations still apply.
+                self.reconcile_history(frame);
+                if let Some(channel) = frame
+                    .lap
+                    .filter(|v| v.age_us <= self.config.max_gap_us && v.value.invalid)
+                {
+                    if let Some(lap) = &mut self.current {
+                        if channel.value.number == lap.number
+                            && lap
+                                .samples
+                                .last()
+                                .and_then(|s| s.stamp)
+                                .is_none_or(|s| s.source == channel.source)
+                        {
+                            lap.observation_distance_m = Some(channel.value.distance_m);
+                            lap.reject("invalid_lap");
+                        }
+                    }
+                }
+            }
+            return Ok(());
+        }
+        self.reconcile_history(frame);
+        self.associate_recent_channels(frame);
         if frame
             .game_time_s
             .zip(self.last_game_time_s)
@@ -591,7 +696,8 @@ impl Engine {
             self.interrupt("game_clock_reversed");
         }
         self.last_game_time_s = frame.game_time_s;
-        if !frame.driving {
+        let reacquiring = self.reacquiring_driving(frame);
+        if !frame.driving && !reacquiring {
             self.interrupt("not_driving");
             return Ok(());
         }
@@ -603,6 +709,11 @@ impl Engine {
         let Some(length) = frame
             .context
             .track_length_m
+            .or_else(|| {
+                reacquiring
+                    .then(|| self.sessions.last().unwrap().context.track_length_m)
+                    .flatten()
+            })
             .filter(|length| *length > 2.0 * self.config.boundary_m)
         else {
             self.interrupt("missing_track_length");
@@ -618,7 +729,7 @@ impl Engine {
                 && (progress.number == old.number
                     || progress.number == old.number.saturating_add(1))
                 && received_us >= received
-                && received_us - received <= self.config.max_gap_us
+                && (lifecycle.resumed || received_us - received <= self.config.max_gap_us)
         });
         let started = self.previous.is_some_and(|(old, _)| {
             old.distance_m < 0.0 && (0.0..=self.config.boundary_m).contains(&progress.distance_m)
@@ -653,16 +764,34 @@ impl Engine {
                 confirmation: LapConfirmation::Provisional,
                 history_number: (frame.context.session_type != Some(18)).then_some(progress.number),
                 conditions: ComparisonConditions::observed(frame),
+                condition_history: vec![(frame.captured_us, ComparisonConditions::observed(frame))],
+                pauses: Vec::new(),
+                flashbacks: 0,
+                span: 0,
             });
             self.next_sequence = self.next_sequence.saturating_add(1);
         }
+        self.apply_unresolved_rewind(frame);
+        let confirming_pause_context = self.resume_context_pending_since_us.is_some();
         let lap = self.current.as_mut().unwrap();
         lap.observation_us = frame.captured_us;
         lap.observation_distance_m = Some(progress.distance_m);
+        if confirming_pause_context {
+            lap.reject("resume_context_pending");
+        }
+        let old_conditions = lap.conditions;
         if progress.distance_m < 0.0 || started || !lap.started {
             lap.conditions = ComparisonConditions::observed(frame);
         } else if lap.conditions.update(frame) {
             lap.reject("comparison_conditions_changed");
+        }
+        if lap.conditions != old_conditions {
+            if lap.condition_history.len() == self.config.max_samples {
+                lap.reject("sample_limit");
+            } else {
+                lap.condition_history
+                    .push((frame.captured_us, lap.conditions));
+            }
         }
         if started {
             lap.started = true;
@@ -676,18 +805,25 @@ impl Engine {
         if frame.caution == Some(true) {
             lap.reject("caution");
         }
-        if frame.caution.is_none() && frame.context.session_type != Some(18) {
+        if !confirming_pause_context
+            && frame.caution.is_none()
+            && frame.context.session_type != Some(18)
+        {
             lap.reject("unknown_flags");
         }
-        if frame.context.track_id.is_none() && frame.context.mod_track.is_none() {
+        if !confirming_pause_context
+            && frame.context.track_id.is_none()
+            && frame.context.mod_track.is_none()
+        {
             lap.reject("unknown_track_identity");
         }
-        if frame.context.session_type.is_none() {
+        if !confirming_pause_context && frame.context.session_type.is_none() {
             lap.reject("unknown_session_type");
         }
         let descriptor = &self.sessions.last().unwrap().context;
-        if (descriptor.team_id.is_some() && frame.context.team_id.is_none())
-            || (descriptor.compound.is_some() && frame.context.compound.is_none())
+        if !confirming_pause_context
+            && ((descriptor.team_id.is_some() && frame.context.team_id.is_none())
+                || (descriptor.compound.is_some() && frame.context.compound.is_none()))
         {
             lap.reject("missing_comparison_metadata");
         }
@@ -702,15 +838,17 @@ impl Engine {
         }
         if let Some((old, received)) = self.previous.filter(|_| !crossed) {
             if received_us < received
-                || received_us - received > self.config.max_gap_us
+                || (!lifecycle.resumed && received_us - received > self.config.max_gap_us)
                 || progress.distance_m - old.distance_m > self.config.max_gap_m
                 || u64::from(progress.elapsed_ms.saturating_sub(old.elapsed_ms)) * 1000
                     > self.config.max_gap_us
             {
                 lap.reject("sample_gap");
+                lap.span = lap.span.saturating_add(1);
             }
             if progress.distance_m < old.distance_m || progress.elapsed_ms < old.elapsed_ms {
                 lap.reject("progress_reversed");
+                lap.span = lap.span.saturating_add(1);
             }
             let boundary_counter = progress.number == old.number.saturating_add(1)
                 && ((old.distance_m >= length - self.config.boundary_m
@@ -740,6 +878,10 @@ impl Engine {
                     .filter(|v| aligned(v.source, v.frame, v.age_us))
                     .map(|v| v.value),
                 stamp: Some(Stamp::from(&channel, frame.captured_us)),
+                game_time_s: lifecycle::lap_game_time(frame),
+                game_frame: frame.extra.lap_game_frame,
+                timeline: frame.context.identity.timeline,
+                span: lap.span,
             };
             self.diagnostics.lap_observations += 1;
             self.diagnostics.aligned_input_observations += u64::from(sample.inputs.is_some());
@@ -769,6 +911,7 @@ impl Engine {
             }
         }
         self.previous = Some((progress, received_us));
+        self.previous_game_time_s = lifecycle::lap_game_time(frame);
         Ok(())
     }
 
@@ -777,6 +920,9 @@ impl Engine {
         let previous_lap = self.sessions.last_mut().and_then(|s| s.laps.last_mut());
         for lap in self.current.iter_mut().chain(previous_lap) {
             for sample in lap.samples.iter_mut().rev().take(64) {
+                if sample.timeline != frame.context.identity.timeline {
+                    continue;
+                }
                 let Some(stamp) = sample.stamp else { continue };
                 if frame.captured_us.saturating_sub(stamp.received_us) > config.max_gap_us {
                     break;
@@ -821,6 +967,9 @@ impl Engine {
         }
         let session = self.sessions.last_mut().unwrap();
         let stamp = Stamp::from(history, frame.captured_us);
+        if stamp.received_us < session.history_after_us {
+            return;
+        }
         let key = (stamp, session.laps.len());
         if session.history_stamp == Some(key) {
             return;
@@ -978,11 +1127,21 @@ impl Engine {
                                 .iter()
                                 .filter(|v| v.position_m.is_some())
                                 .count(),
+                            official_game_validity: lap.confirmation,
+                            telemetry_integrity: lap.telemetry_integrity(),
+                            performance_reference_eligible: lap.eligible(),
+                            descriptive_analysis_eligible: !lap.descriptive_segments().is_empty(),
+                            descriptive_segments: lap.descriptive_segments(),
+                            pauses_present: !lap.pauses.is_empty(),
+                            pauses: lap.pauses.clone(),
+                            flashbacks_present: lap.flashbacks > 0,
+                            flashbacks: lap.flashbacks,
                         })
                         .collect(),
                     track: track::learn(&session.laps, length, &self.config),
                     quality: session.quality.report(),
                     observed_end_us: session.observed_end_us,
+                    flashbacks: session.flashbacks.clone(),
                 }
             })
             .collect();
@@ -996,6 +1155,9 @@ impl Engine {
                 "Only retained laps and sessions contribute to statistics and references; omitted counts are explicit. The unfinished current lap is excluded.",
                 "Track geometry is the driven line; curve IDs and geometric thresholds are experimental, not official corners.",
                 "Synthetic tests do not validate coaching accuracy, game FPS impact or real-world vehicle dynamics.",
+                "Pause resumes require observed game-clock and spatial continuity. A wall-clock gap alone is not evidence of a pause.",
+                "Flashback laps are excluded from performance references and learning. Rollback needs a recorded restore target and retained coverage; raw records are never removed. Descriptive segments never bridge a discontinuity.",
+                "Quality and observation counters describe acquisition, including abandoned branches; lap samples, pace, references and geometry use only the retained analytical branch.",
             ].iter().map(|v| (*v).to_owned()).collect(),
         }
     }

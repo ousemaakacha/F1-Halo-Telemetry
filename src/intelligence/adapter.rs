@@ -176,6 +176,71 @@ pub fn normalize(snapshot: &Snapshot, start: Instant, now: Instant) -> Option<Fr
             })
     };
     let extra = Extensions {
+        pause: [
+            snapshot
+                .live_context
+                .filter(|v| v.fresh(now, FAST_TTL) && v.value.visibility_available)
+                .map(|v| Channel {
+                    value: v.value.paused,
+                    source: Source::Swofty,
+                    frame: v.overall_frame,
+                    age_us: age(v.received),
+                }),
+            snapshot
+                .session
+                .filter(|v| v.fresh(now, DAMAGE_TTL))
+                .map(|v| Channel {
+                    value: v.value.paused,
+                    source: ea_source,
+                    frame: v.overall_frame,
+                    age_us: age(v.received),
+                }),
+            snapshot
+                .status
+                .filter(|v| v.fresh(now, FAST_TTL))
+                .map(|v| Channel {
+                    value: v.value.paused,
+                    source: ea_source,
+                    frame: v.overall_frame,
+                    age_us: age(v.received),
+                }),
+        ]
+        .into_iter()
+        .flatten()
+        .min_by_key(|v| (!v.value, v.age_us)),
+        flashback: snapshot
+            .flashback
+            .filter(|v| v.fresh(now, HISTORY_TTL))
+            .map(|v| Channel {
+                value: super::model::Flashback {
+                    frame: v.value.frame,
+                    game_time_s: f64::from(v.value.session_time),
+                },
+                source: ea_source,
+                frame: v.overall_frame,
+                age_us: age(v.received),
+            }),
+        lap_game_frame: (source != Source::Swofty)
+            .then_some(snapshot.packet_game_frames[2])
+            .flatten(),
+        lap_activity: snapshot
+            .driver_status
+            .zip(snapshot.lap_status)
+            .filter(|(driver, result)| {
+                driver.fresh(now, FAST_TTL)
+                    && result.fresh(now, FAST_TTL)
+                    && driver.overall_frame == result.overall_frame
+                    && driver.received == result.received
+            })
+            .map(|(driver, result)| Channel {
+                value: super::model::LapActivity {
+                    driver_status: driver.value,
+                    result_status: result.value,
+                },
+                source: ea_source,
+                frame: driver.overall_frame,
+                age_us: age(driver.received),
+            }),
         steering: telemetry.filter(|v| v.fresh(now, FAST_TTL)).and_then(|v| {
             Some(Channel {
                 value: f64::from(v.value.steering?),

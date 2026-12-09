@@ -965,6 +965,176 @@ fn raw_udp_replay_runs_the_parser_state_and_adapter_on_a_simulated_clock() {
 }
 
 #[test]
+fn raw_reprocessing_cannot_erase_recorded_loss_or_context_markers_even_with_all_packets_present() {
+    use f1_halo_telemetry::telemetry::{CarStatus, LapData, LapTiming, SessionData};
+    for marker in 0..4 {
+        let directory = Directory::new();
+        let path = directory.capture();
+        let mut writer = Recorder::create(&path, DEFAULT_CAPTURE_LIMIT).unwrap();
+        let mut bytes = [0; 4096];
+        let frames = synthetic::session();
+        let order: Vec<_> = if marker == 3 {
+            (0..150).chain(80..frames.len()).collect()
+        } else {
+            (0..frames.len()).collect()
+        };
+        for (ordinal, &index) in order.iter().enumerate() {
+            let frame = &frames[index];
+            let captured_us = ordinal as u64 * 100_000 + 10_000;
+            let restoring = marker == 3 && ordinal == 150;
+            if restoring {
+                let mut event = [0; 45];
+                event[..2].copy_from_slice(&2026u16.to_le_bytes());
+                event[2] = 25;
+                event[3] = 1;
+                event[5] = 1;
+                event[6] = 3;
+                event[7..15].copy_from_slice(&7u64.to_le_bytes());
+                event[15..19]
+                    .copy_from_slice(&(frames[149].game_time_s.unwrap() as f32).to_le_bytes());
+                event[19..23].copy_from_slice(&150u32.to_le_bytes());
+                event[23..27].copy_from_slice(&150u32.to_le_bytes());
+                event[28] = 255;
+                event[29..33].copy_from_slice(b"FLBK");
+                event[33..37].copy_from_slice(&81u32.to_le_bytes());
+                event[37..41]
+                    .copy_from_slice(&(frames[80].game_time_s.unwrap() as f32).to_le_bytes());
+                writer.datagram(captured_us - 1, &event).unwrap();
+            }
+            let progress = frame.lap.unwrap().value;
+            let inputs = frame.inputs.unwrap().value;
+            let header = Header {
+                format: 2026,
+                game_year: 25,
+                major: 1,
+                session_uid: 7,
+                player: 0,
+                session_time: frame.game_time_s.unwrap() as f32,
+                frame: index as u32 + 1,
+                overall_frame: ordinal as u32 + 1,
+                ..Default::default()
+            };
+            for (packet_index, packet) in [
+                Packet::Session(
+                    Header {
+                        packet_id: 1,
+                        ..header
+                    },
+                    SessionData {
+                        track_id: 0,
+                        track_length_m: 1000,
+                        session_type: 18,
+                        safety_car: Some(0),
+                        ..Default::default()
+                    },
+                ),
+                Packet::Status(
+                    Header {
+                        packet_id: 7,
+                        ..header
+                    },
+                    CarStatus {
+                        visual_compounds: [16; 24],
+                        fia_flag: Some(1),
+                        ..Default::default()
+                    },
+                ),
+                Packet::Telemetry(
+                    Header {
+                        packet_id: 6,
+                        ..header
+                    },
+                    CarTelemetry {
+                        speed_kmh: (inputs.speed_mps * 3.6) as u16,
+                        throttle: inputs.throttle as f32,
+                        gear: 6,
+                        rpm: 11000,
+                        ..Default::default()
+                    },
+                ),
+                Packet::Lap(
+                    Header {
+                        packet_id: 2,
+                        ..header
+                    },
+                    LapData {
+                        current_lap: progress.number,
+                        result_status: 2,
+                        driver_status: 1,
+                        distance_m: Some(progress.distance_m as f32),
+                        timing: Some(LapTiming {
+                            current_ms: progress.elapsed_ms,
+                            last_ms: progress.previous_ms,
+                            distance_m: progress.distance_m as f32,
+                            ..Default::default()
+                        }),
+                        ..Default::default()
+                    },
+                ),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let size = telemetry::demo::encode(packet, &mut bytes);
+                assert!(size > 0);
+                writer
+                    .datagram(
+                        captured_us + if restoring && packet_index > 0 { 2 } else { 0 },
+                        &bytes[..size],
+                    )
+                    .unwrap();
+                if restoring && packet_index == 0 {
+                    let mut loss = frame.clone();
+                    loss.captured_us = captured_us + 1;
+                    loss.discontinuity = true;
+                    writer.frame(&loss).unwrap();
+                }
+            }
+            if (marker == 1 || marker == 2) && index == 80 {
+                let mut loss = frame.clone();
+                loss.captured_us = captured_us + 1;
+                loss.discontinuity = marker == 1;
+                loss.missing_source_context = marker == 2;
+                writer.frame(&loss).unwrap();
+            }
+        }
+        writer
+            .finish(u64::from(marker == 1 || marker == 3), None)
+            .unwrap();
+        let report = raw_replay::analyze(&path, false).unwrap();
+        assert_eq!(
+            report.raw_packets,
+            order.len() as u64 * 4 + u64::from(marker == 3)
+        );
+        assert_eq!(
+            report.analysis.diagnostics.eligible_laps,
+            if marker == 0 { 4 } else { 3 }
+        );
+        assert_eq!(
+            report.recorded_loss_markers,
+            u64::from(marker == 1 || marker == 3)
+        );
+        assert_eq!(report.recorded_context_markers, u64::from(marker == 2));
+        if marker > 0 {
+            assert!(
+                report.analysis.sessions[0].laps[0]
+                    .rejection_reasons
+                    .iter()
+                    .any(|r| r
+                        == if marker != 2 {
+                            "queue_loss"
+                        } else {
+                            "missing_source_context"
+                        })
+            );
+        }
+        if marker == 3 {
+            assert_eq!(report.analysis.diagnostics.supported_rollbacks, 1);
+        }
+    }
+}
+
+#[test]
 fn bundle_contains_reviewable_artifacts_without_creating_ground_truth() {
     let directory = Directory::new();
     let path = directory.capture();

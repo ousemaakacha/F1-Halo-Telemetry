@@ -1,5 +1,19 @@
 # Race Intelligence — progetto tecnico
 
+## Lifecycle v5: pausa e flashback
+
+`rie-deterministic-5` sospende l'analisi durante la pausa e verifica clock e
+progressione prima di riprendere il giro; il solo tempo reale non è guida.
+Il punto FLBK documentato consente rollback del solo ramo analitico, anche
+oltre il traguardo, con rivalutazione di History, riferimenti e statistiche.
+Senza target o prefisso conservato si applica il fallback conservativo.
+I raw restano integrali. I giri con flashback sono esclusi da riferimenti e
+apprendimento della pista; le porzioni coerenti hanno classificazione
+descrittiva separata dalla validità ufficiale e dall'integrità dei dati.
+Le estensioni v2 sono opzionali, con sorgente/frame/età conservati.
+Dettagli, evidenze reali e limiti:
+[RIE_PAUSE_FLASHBACK_HOTFIX_REPORT.md](RIE_PAUSE_FLASHBACK_HOTFIX_REPORT.md).
+
 ## Revisione v4 delle fondamenta
 
 Stato corrente: [RIE_FOUNDATION_HARDENING_REPORT.md](RIE_FOUNDATION_HARDENING_REPORT.md).

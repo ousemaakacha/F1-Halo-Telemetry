@@ -1,5 +1,19 @@
 # Architettura e scelte native
 
+## Lifecycle analitico v5 — 8 dicembre 2026
+
+Pausa e rewind sono gestiti da `intelligence::analysis::lifecycle`, sul worker
+RIE, con lo stesso stato e le stesse osservazioni nel replay. Il parser conserva
+il target FLBK documentato; l'adapter lo espone come estensione v2 opzionale,
+insieme a pausa e attività Lap Data con provenienza temporale. Il contatore
+di timeline non separa più da solo una sessione analitica: consente il rollback
+verificato del ramo conservato. Sessione, sorgente, vettura e metadati
+incompatibili continuano a separare i contesti. Il recorder conserva tutti
+i rami originali e non riceve operazioni di cancellazione dal RIE.
+I report distinguono validità ufficiale, integrità, uso prestazionale e porzioni
+descrittive. I giri con flashback non alimentano riferimenti o geometria.
+[Analisi e verifiche](RIE_PAUSE_FLASHBACK_HOTFIX_REPORT.md).
+
 ## Controlli recorder e lifecycle — 8 dicembre 2026
 
 Il percorso nativo usa `Worker::start_controlled`: il worker RIE continua a

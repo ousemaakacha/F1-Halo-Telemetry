@@ -64,6 +64,57 @@ fn wire(id: u8, player: u8, frame: u32) -> Vec<u8> {
     b
 }
 
+#[test]
+fn flashback_restore_payload_is_checked_in_both_documented_udp_formats() {
+    for format in [2025u16, 2026] {
+        let mut bytes = wire(3, 0, 600);
+        bytes[..2].copy_from_slice(&format.to_le_bytes());
+        bytes[29..33].copy_from_slice(b"FLBK");
+        bytes[33..37].copy_from_slice(&300u32.to_le_bytes());
+        bytes[37..41].copy_from_slice(&5.0f32.to_le_bytes());
+        let Packet::Flashback(header, target) = parse(&bytes).unwrap() else {
+            panic!("FLBK payload discarded");
+        };
+        assert_eq!(header.format, format);
+        assert_eq!(target.frame, 300);
+        assert_eq!(target.session_time, 5.0);
+        for invalid in [f32::NAN, f32::INFINITY, -1.0] {
+            bytes[37..41].copy_from_slice(&invalid.to_le_bytes());
+            assert!(parse(&bytes).is_err());
+        }
+    }
+}
+
+#[test]
+fn flashback_payload_survives_shared_event_frames_and_the_authoritative_header_rewind() {
+    let now = Instant::now();
+    let mut state = TelemetryState::default();
+    state.apply(parse(&wire(6, 0, 600)).unwrap(), now);
+    let mut button = wire(3, 0, 600);
+    button[29..33].copy_from_slice(b"BUTN");
+    state.apply(parse(&button).unwrap(), now);
+    let mut event = button;
+    event[29..33].copy_from_slice(b"FLBK");
+    event[33..37].copy_from_slice(&300u32.to_le_bytes());
+    event[37..41].copy_from_slice(&5.0f32.to_le_bytes());
+    assert!(state.apply(parse(&event).unwrap(), now));
+    let saved = state.snapshot.flashback.unwrap();
+    assert_eq!(saved.value.frame, 300);
+    assert!(!state.apply(parse(&event).unwrap(), now));
+    let mut rollback = wire(6, 0, 301);
+    rollback[23..27].copy_from_slice(&601u32.to_le_bytes());
+    assert!(state.apply(parse(&rollback).unwrap(), now));
+    assert_eq!(state.snapshot.counters.flashbacks, 1);
+    assert_eq!(state.snapshot.flashback.unwrap().value, saved.value);
+    assert_eq!(state.snapshot.flashback.unwrap().received, saved.received);
+    assert_eq!(state.snapshot.packet_game_frames[6], Some(301));
+    let mut start = wire(3, 0, 302);
+    start[23..27].copy_from_slice(&602u32.to_le_bytes());
+    start[29..33].copy_from_slice(b"SSTA");
+    assert!(state.apply(parse(&start).unwrap(), now));
+    assert!(state.snapshot.flashback.is_none());
+}
+
 fn history_wire(player: u8, frame: u32, laps: &[(u32, u8)]) -> Vec<u8> {
     assert!(laps.len() <= 100);
     let mut bytes = wire(11, player, frame);

@@ -1,5 +1,16 @@
 # Usare il nucleo deterministico RIE
 
+## Pausa e flashback
+
+L'algoritmo v5 mantiene giro e riferimento durante una pausa verificata.
+I giri con flashback restano esclusi dai riferimenti prestazionali; quando
+target e campioni lo consentono, il ramo analitico viene ripristinato e le
+porzioni coerenti restano utilizzabili per descrizione e diagnostica.
+Nei v2 precedenti il target non era normalizzato: usare `reparse-udp` se i raw
+sono presenti, producendo un report in una nuova destinazione. Il replay
+normalizzato non inventa il target mancante. Catture originali immutate.
+[Evidenze e limiti](RIE_PAUSE_FLASHBACK_HOTFIX_REPORT.md).
+
 ## Recorder e replay V2 — uso corrente
 
 `Avvia-registrazione.cmd` → **Start recording** → guida → **Stop & Save** →
@@ -12,7 +23,8 @@ l'app. Automatic riconosce le sessioni osservate, chiude su `SEND`, cambio
 identità/generazione o assenza prolungata dei dati e crea file nuovi.
 Un'interruzione inferiore a **30 secondi** mantiene la stessa registrazione.
 Una pausa esplicitamente osservata non viene interpretata come abbandono;
-flashback conserva il file e la discontinuità analitica, restart separa i file.
+flashback conserva il file e applica il lifecycle analitico sopra descritto;
+restart separa i file.
 Con sorgenti prive di contesto di sessione identificabile usare Manual:
 il recorder non inventa un'identità per poter avviare Automatic.
 

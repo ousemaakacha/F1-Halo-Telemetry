@@ -180,6 +180,12 @@ pub struct Header {
     pub player: u8,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Flashback {
+    pub frame: u32,
+    pub session_time: f32,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CarTelemetry {
     pub speed_kmh: u16,
@@ -271,6 +277,7 @@ pub enum Packet {
     Participants(Header, Participants),
     SwoftyTrack(Header, SwoftyTrack),
     Event(Header, [u8; 4]),
+    Flashback(Header, Flashback),
     Overtake(Header, u8, u8),
     Ignored(Header),
 }
@@ -292,6 +299,7 @@ impl Packet {
             | Self::Participants(h, _)
             | Self::SwoftyTrack(h, _)
             | Self::Event(h, _)
+            | Self::Flashback(h, _)
             | Self::Overtake(h, _, _)
             | Self::Ignored(h) => h,
         }
@@ -873,6 +881,13 @@ pub fn parse(b: &[u8]) -> Result<Packet, ParseError> {
             }
             Packet::Overtake(h, passing, passed)
         }
+        3 if &b[29..33] == b"FLBK" => Packet::Flashback(
+            h,
+            Flashback {
+                frame: u32_at(b, 33),
+                session_time: finite_range(f32_at(b, 37), 0.0, f32::MAX, "flashbackSessionTime")?,
+            },
+        ),
         3 => Packet::Event(h, b[29..33].try_into().unwrap()),
         200 => {
             let key_length = b[34..98]

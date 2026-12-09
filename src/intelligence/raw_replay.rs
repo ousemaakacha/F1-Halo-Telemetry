@@ -23,6 +23,8 @@ pub struct RawReport {
     pub raw_packets: u64,
     pub rejected_packets: BTreeMap<String, u64>,
     pub restored_input_observations: u64,
+    pub recorded_loss_markers: u64,
+    pub recorded_context_markers: u64,
     pub limitations: Vec<&'static str>,
 }
 
@@ -38,7 +40,10 @@ pub fn analyze(path: &Path, recover_inputs: bool) -> io::Result<RawReport> {
     let mut raw_packets = 0;
     let mut rejected_packets = BTreeMap::new();
     let mut restored_input_observations = 0;
+    let mut recorded_loss_markers = 0;
+    let mut recorded_context_markers = 0;
     let mut pending_gap = false;
+    let mut pending_context_loss = false;
     let mut missing =
         replay.recovery.missing_segments.len() + replay.recovery.unfinished_segments.len();
     while let Some(event) = replay.next_event()? {
@@ -74,7 +79,9 @@ pub fn analyze(path: &Path, recover_inputs: bool) -> io::Result<RawReport> {
                                     let gaps = replay.recovery.missing_segments.len()
                                         + replay.recovery.unfinished_segments.len();
                                     frame.discontinuity = gaps != missing || pending_gap;
+                                    frame.missing_source_context = pending_context_loss;
                                     pending_gap = false;
+                                    pending_context_loss = false;
                                     missing = gaps;
                                     engine.ingest(&frame).map_err(io::Error::other)?;
                                 }
@@ -87,6 +94,8 @@ pub fn analyze(path: &Path, recover_inputs: bool) -> io::Result<RawReport> {
                 }
             }
             ReplayEvent::Frame(mut frame) if recover_inputs => {
+                recorded_loss_markers += u64::from(frame.discontinuity);
+                recorded_context_markers += u64::from(frame.missing_source_context);
                 if identity.as_ref().is_some_and(|id| {
                     let mut observed = frame.context.identity.clone();
                     if matches!(
@@ -140,7 +149,18 @@ pub fn analyze(path: &Path, recover_inputs: bool) -> io::Result<RawReport> {
                 }
                 engine.ingest(&frame).map_err(io::Error::other)?;
             }
-            _ => (),
+            ReplayEvent::Frame(frame) => {
+                // Raw packet presence cannot prove that a recorded queue/context loss was repaired.
+                // Preserve the interruption even when re-normalizing with a newer adapter.
+                if frame.discontinuity {
+                    recorded_loss_markers += 1;
+                    pending_gap = true;
+                }
+                if frame.missing_source_context {
+                    recorded_context_markers += 1;
+                    pending_context_loss = true;
+                }
+            }
         }
     }
     if raw_packets == 0 {
@@ -160,10 +180,13 @@ pub fn analyze(path: &Path, recover_inputs: bool) -> io::Result<RawReport> {
         raw_packets,
         rejected_packets,
         restored_input_observations,
+        recorded_loss_markers,
+        recorded_context_markers,
         limitations: vec![
             "Raw UDP replay does not reproduce Swofty mappings, peer addresses, original publication cadence or receiver OS events.",
             "Recovered input samples require the original EA session, car, format, exact overall frame and bounded receive skew; Live frame IDs are never equated to EA.",
             "Normalized replay alone does not validate parser changes. Historical data absent from the capture cannot be recovered.",
+            "Recorded queue-loss and missing-context markers remain authoritative during raw reprocessing; packet presence alone does not prove complete recovery.",
         ],
     })
 }

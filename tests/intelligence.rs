@@ -237,6 +237,12 @@ fn mixed_publications_still_separate_real_identity_and_metadata_changes() {
             }
         }
         let report = analyze(&frames).report();
+        if scenario == 3 {
+            assert_eq!(report.sessions.len(), 1);
+            assert!(!report.sessions[0].laps[1].eligible);
+            assert!(report.sessions[0].laps[1].flashbacks_present);
+            continue;
+        }
         assert_eq!(report.sessions.len(), 2, "scenario {scenario}");
         assert!(!report.sessions[1].laps[0].eligible, "scenario {scenario}");
     }
@@ -432,7 +438,7 @@ fn an_older_receive_clock_at_the_timing_line_cannot_confirm_the_previous_lap() {
 }
 
 #[test]
-fn invalid_pit_pause_caution_missing_clock_and_queue_loss_are_latched() {
+fn invalid_pit_inactivity_caution_missing_clock_and_queue_loss_are_latched() {
     for scenario in 0..6 {
         let mut frames = synthetic::session();
         let frame = &mut frames[80];
@@ -493,7 +499,7 @@ fn unchanged_tt_counter_can_cross_the_timing_line() {
 }
 
 #[test]
-fn timeline_source_track_and_car_changes_keep_references_separate() {
+fn rewind_affects_only_its_lap_while_source_track_and_car_changes_separate_references() {
     for scenario in 0..4 {
         let mut frames = synthetic::session();
         for frame in &mut frames[250..] {
@@ -505,6 +511,13 @@ fn timeline_source_track_and_car_changes_keep_references_separate() {
             }
         }
         let report = analyze(&frames).report();
+        if scenario == 0 {
+            assert_eq!(report.sessions.len(), 1);
+            assert!(report.sessions[0].laps[0].eligible);
+            assert!(!report.sessions[0].laps[1].eligible);
+            assert!(report.sessions[0].laps[1].flashbacks_present);
+            continue;
+        }
         assert_eq!(report.sessions.len(), 2);
         assert!(
             report.sessions[0]
