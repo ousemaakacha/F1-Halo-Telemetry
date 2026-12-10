@@ -1,5 +1,44 @@
 # Modifiche RIE
 
+## RIE v7.2 — 10 dicembre 2026
+
+- SDK 10 legacy compatibile verificato contro SDK 7/9 e mapping reali read-only;
+  accettazione massima10, futura11 rifiutata, addon installato invariato.
+- Backoff ABI10 s distinto dai retry temporanei1 s; prossimo retry in diagnostica.
+- Fixture C SDK 10 e test negativi/recovery;393 test e41 regressioni PASS.
+- Nuova Release/launcher isolati,7 scenari sorgente sintetici e3 catture reali
+  con analysis live/replay identiche. Mixed reale resta non verificato.
+- [Report e preflight](RIE_V7_2_SDK_COMPATIBILITY_REPORT.md);
+  Fase 2 bloccata, nessun commit/push/installazione.
+
+## RIE v7.1 — 10 dicembre 2026
+
+- BUG-013/IMP-013: compatibilità del layout Live SDK 9 verificato, rifiuti
+  dettagliati, contatori/età e recupero controllato; preflight nel pannello esistente.
+- BUG-011: target FLBK conservato quando il gioco azzera anche i contatori;
+  evidenza dei reset non classificati e regressioni positive/negative.
+- BUG-012: export associato al Capture ID corrente, attesa della finalizzazione,
+  stato Saved dopo verifica e protezione dai fallimenti di avvio/salvataggio.
+- IMP-011/012: versione visibile derivata dal motore, Build ID e fingerprint
+  runtime memorizzata una volta; build recorder/analisi/export distinte.
+- Release e launcher isolati, originali v6/v7 preservati. Gate reale ancora
+  chiuso; [report](RIE_V7_1_HOTFIX_REPORT.md) e [piano minimo](RIE_V7_1_REAL_WORLD_TEST_PLAN.md).
+
+## 10 dicembre 2026 — RIE v7
+
+- `rie-deterministic-7`: nomi dei soli partecipanti attivi per Mixed, evidenza e
+  contatori di fusione, stati sorgente analitica e reset esplicito dell'acquisizione.
+- Prima partenza TT separata dalla preparazione negativa; riconciliazione Swofty
+  limitata dei gruppi asincroni al traguardo, con evidenza originale e scadenza.
+- Riacquisizione metadati dopo rollback supportato, valori/stamp delle modifiche,
+  History distinta per update/tentativo/duplicato e interruzioni raggruppate in episodi.
+- Matrice a 36 campi o gruppi atomici; disponibilità opzionali, sorgenti e freschezza
+  separate. Nessuna parità artificiale fra Live e UDP.
+- Recorder con stato di progresso, conteggio frame/raw e classificazione contenuto
+  indipendente da `complete`; lettura dei vecchi manifest compatibile.
+- Release e launcher v7 isolati. Prove reali nuove e gate Fase 1 ancora richiesti:
+  [report](RIE_V7_STABILIZATION_REPORT.md), [gate](RIE_V7_VALIDATION_GATE.json).
+
 ## 6 dicembre 2026 — prove libere con Swofty
 
 - Conservata la frazione di metro oltre la lunghezza nominale EA intera:

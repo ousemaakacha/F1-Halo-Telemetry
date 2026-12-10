@@ -75,6 +75,7 @@ pub const TOGGLE_TURNS: u16 = 219;
 pub const REC_TOGGLE: u16 = 220;
 pub const REC_FOLDER: u16 = 221;
 pub const REC_EXPORT: u16 = 222;
+pub const REC_RESET: u16 = 223;
 pub const REC_MODE: u16 = 180;
 const REC_DIRECTORY: u16 = 181;
 const REC_SEGMENT: u16 = 182;
@@ -178,7 +179,13 @@ impl Panel {
             CreateWindowExW(
                 WS_EX_CONTROLPARENT,
                 CLASS_NAME,
-                w!("F1 Halo Telemetry · Settings"),
+                PCWSTR(
+                    crate::overlay::wide(&format!(
+                        "F1 Halo Telemetry · {}",
+                        crate::runtime::label()
+                    ))
+                    .as_ptr(),
+                ),
                 style,
                 work.left + (work.right - work.left - width) / 2,
                 work.top + (work.bottom - work.top - height) / 2,
@@ -532,6 +539,7 @@ impl Panel {
         self.edit(REC_BUDGET, 554, 518, 290)?;
         self.button("Raw UDP", REC_RAW, 264, 560, 150, true)?;
         self.button("Normalized frames", REC_FRAMES, 430, 560, 220, true)?;
+        self.button("Reset acquisition", REC_RESET, 670, 560, 174, false)?;
         self.button("Open folder", REC_FOLDER, 264, 604, 260, false)?;
         self.button("Export session report", REC_EXPORT, 554, 604, 290, false)?;
 
@@ -818,13 +826,18 @@ impl Panel {
                 self.controls[&REC_TOGGLE],
                 status.mode == crate::intelligence::recorder_control::Mode::Manual,
             );
+            let _ = EnableWindow(self.controls[&REC_RESET], !status.recording);
+            let _ = EnableWindow(
+                self.controls[&REC_EXPORT],
+                status.capture_id.is_some() && (!status.finalizing || status.recording),
+            );
         }
-        self.set(REC_STATUS, &format!("{} · {:02}:{:02}:{:02} · {:.2} MiB · {} segments\r\nLaps: {} valid / {} rejected · Source: {}\r\n{}\r\n{}",
-            status.state, seconds / 3600, seconds / 60 % 60, seconds % 60, status.bytes as f64 / 1_048_576.0,
-            status.segments, status.eligible_laps, status.rejected_laps,
+        self.set(REC_STATUS, &format!("{}{} · {:02}:{:02}:{:02} · {:.2} MiB · {} segments\r\nFrames: {} · UDP: {} · Laps: {} valid / {} rejected · Source: {}\r\n{}\r\n{}",
+            status.state, if status.recording { format!(" — {}", status.progress.label()) } else { String::new() }, seconds / 3600, seconds / 60 % 60, seconds % 60, status.bytes as f64 / 1_048_576.0,
+            status.segments, status.frames, status.datagrams, status.eligible_laps, status.rejected_laps,
             status.source.map(|s| format!("{s:?}")).unwrap_or_else(|| "Unavailable".into()),
-            status.error.as_deref().or(status.last_save_error.as_deref()).or(status.warning.as_deref()).unwrap_or(""),
-            status.exported_report.as_ref().and_then(|p| p.file_name()).map(|p| format!("Report: {}", p.to_string_lossy())).unwrap_or_else(|| status.path.as_ref().and_then(|p| p.file_name()).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default())));
+            status.error.as_deref().or(status.last_save_error.as_deref()).or(status.export_error.as_deref()).or(status.warning.as_deref()).unwrap_or(if status.export_pending { "Export queued for selected capture; finalization in progress" } else { "" }),
+            format_args!("Capture: {} · {}", status.capture_id.as_deref().unwrap_or("Unavailable"), status.exported_report.as_ref().and_then(|p| p.file_name()).map(|p| format!("Report [{}]: {}", status.exported_capture_id.as_deref().unwrap_or("Unavailable"), p.to_string_lossy())).unwrap_or_else(|| status.path.as_ref().and_then(|p| p.file_name()).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default()))));
     }
 
     pub fn populate_layout(&self, s: &Settings) {
@@ -1323,6 +1336,7 @@ unsafe extern "system" fn panel_proc(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use windows::Win32::UI::Input::KeyboardAndMouse::IsWindowEnabled;
 
     fn assert_hover_paints_locally(panel: &Panel) {
         unsafe {
@@ -1676,6 +1690,9 @@ mod tests {
     fn assert_recorder_controls(panel: &mut Panel, settings: &Settings) {
         use crate::intelligence::recorder_control::{Mode, RecorderStatus};
         panel.show_recorder();
+        let mut caption = [0u16; 256];
+        let length = unsafe { GetWindowTextW(panel.hwnd, &mut caption) } as usize;
+        assert!(String::from_utf16_lossy(&caption[..length]).contains(&crate::runtime::label()));
         assert_eq!(panel.theme.page.get(), Page::Recorder);
         unsafe {
             let _ = UpdateWindow(panel.hwnd);
@@ -1706,9 +1723,22 @@ mod tests {
             ..Default::default()
         });
         assert_eq!(panel.text(REC_TOGGLE), "Stop & Save");
+        assert!(!unsafe { IsWindowEnabled(panel.controls[&REC_RESET]) }.as_bool());
         assert!(panel.text(REC_STATUS).contains("00:00:03"));
         panel.recorder_status(&RecorderStatus::default());
         assert_eq!(panel.text(REC_TOGGLE), "Start recording");
+        assert!(unsafe { IsWindowEnabled(panel.controls[&REC_RESET]) }.as_bool());
+        panel.recorder_status(&RecorderStatus {
+            capture_id: Some("selected-test-capture".into()),
+            finalizing: true,
+            ..Default::default()
+        });
+        assert!(!unsafe { IsWindowEnabled(panel.controls[&REC_EXPORT]) }.as_bool());
+        panel.recorder_status(&RecorderStatus {
+            capture_id: Some("selected-test-capture".into()),
+            ..Default::default()
+        });
+        assert!(unsafe { IsWindowEnabled(panel.controls[&REC_EXPORT]) }.as_bool());
         panel.populate(settings, false);
         panel.navigate(theme::NAV);
     }

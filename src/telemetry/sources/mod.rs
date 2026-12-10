@@ -1,5 +1,7 @@
 //! Source ownership and fusion live on the existing receiver worker.
 mod mapping;
+mod reader_diagnostics;
+pub use reader_diagnostics::{ReadFailure, ReadRejection, ReaderDiagnostics};
 pub mod swofty;
 
 use crate::telemetry::{
@@ -35,6 +37,7 @@ impl ActiveSource {
 pub enum FeedStatus {
     #[default]
     Missing,
+    Initializing,
     Ready,
     Busy,
     Stale,
@@ -45,10 +48,15 @@ pub enum FeedStatus {
 
 #[derive(Clone, Copy, Debug, Default, Serialize)]
 pub struct SourceDiagnostics {
+    pub udp: FeedStatus,
+    pub official_reader: ReaderDiagnostics,
+    pub live_reader: ReaderDiagnostics,
     pub active: ActiveSource,
     pub analysis_active: Option<ActiveSource>,
     pub analysis_reason: AnalysisSourceReason,
     pub analysis_switches: u64,
+    pub analysis_state: AnalysisState,
+    pub analysis_state_changes: u64,
     pub official: FeedStatus,
     pub bridge: FeedStatus,
     pub official_version: Option<u32>,
@@ -59,6 +67,11 @@ pub struct SourceDiagnostics {
     pub busy_reads: u64,
     pub switches: u64,
     pub fusion_rejected: u64,
+    pub fusion_attempts: u64,
+    pub fusion_succeeded: u64,
+    pub fusion_unique_decisions: u64,
+    pub fusion_repeated_decisions: u64,
+    pub last_fusion_evidence: Option<FusionEvidence>,
     pub last_fusion_rejection: Option<FusionRejection>,
     #[serde(serialize_with = "serialize_fusion_rejection_counts")]
     pub fusion_rejection_counts: [u64; 16],
@@ -69,6 +82,39 @@ pub struct SourceDiagnostics {
     pub session_have: u64,
 }
 
+impl SourceDiagnostics {
+    pub fn preflight(&self) -> String {
+        let udp = match self.udp {
+            FeedStatus::Ready => "Ready",
+            FeedStatus::Missing => "Waiting",
+            _ => "Stale",
+        };
+        format!(
+            "Requested AUTO · UDP {udp} · Official {:?}, envelope {:?}\r\nLive {:?}, envelope {:?}, SDK {:?} (supported 1..={}) · {} accepted frames @ {:.1} Hz\r\nRead refusals {} · busy {} · inconsistent {} · reconnects {} · reopen in {:?} ms · last refusal {:?}\r\nHUD {:?} · analysis {:?} / {:?} · fusion {} successes / {} attempts · last refusal {:?}",
+            self.official,
+            self.official_reader.observed_envelope_version,
+            self.bridge,
+            self.live_reader.observed_envelope_version,
+            self.live_reader.observed_struct_version,
+            self.live_reader.supported_struct_version_max,
+            self.live_frames,
+            self.live_hz,
+            self.live_reader.rejected_reads,
+            self.live_reader.busy_reads,
+            self.live_reader.inconsistent_reads,
+            self.live_reader.reconnections,
+            self.live_reader.retry_in_us.map(|us| us / 1000),
+            self.live_reader.last_rejection,
+            self.active,
+            self.analysis_active,
+            self.analysis_state,
+            self.fusion_succeeded,
+            self.fusion_attempts,
+            self.last_fusion_rejection
+        )
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 pub enum AnalysisSourceReason {
     #[default]
@@ -77,6 +123,75 @@ pub enum AnalysisSourceReason {
     EaContextRetained,
     EaSessionEnded,
     SwoftyOnly,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub enum AnalysisState {
+    #[default]
+    Waiting,
+    EaActive,
+    MixedCompatible,
+    EaPaused,
+    EaTemporarilyUnavailable,
+    SourceTransitionPending,
+    SwoftyActive,
+    SwoftyLimited,
+    SessionEnded,
+}
+
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct FusionEvidence {
+    pub ea_session_uid: Option<u64>,
+    pub ea_player: Option<u8>,
+    pub live_vehicle: Option<usize>,
+    pub live_producer: u64,
+    pub live_frame: u64,
+    pub active_ea_participants: Option<u8>,
+    pub exact_active_name_matches: Option<usize>,
+    pub player_name_matches: bool,
+    pub ea_session_type: Option<u8>,
+    pub live_session_type: Option<u8>,
+    pub ea_track_length_m: Option<u16>,
+    pub live_track_length_m: Option<u16>,
+    pub ea_lap: Option<u8>,
+    pub live_lap: Option<u8>,
+    pub ea_distance_m: Option<f32>,
+    pub live_distance_m: Option<f32>,
+    pub identity_basis: &'static str,
+}
+
+impl FusionEvidence {
+    fn observe(frame: &LiveFrame, live: &Snapshot, udp: &Snapshot) -> Self {
+        let name = frame.player().and_then(|p| frame.name(p));
+        let names = udp.driver_names.map(|v| v.value);
+        Self {
+            ea_session_uid: udp.header.map(|v| v.session_uid),
+            ea_player: udp.header.map(|v| v.player),
+            live_vehicle: frame.player(),
+            live_producer: frame.identity().0,
+            live_frame: frame.frame(),
+            active_ea_participants: names.map(|v| v.active_cars),
+            exact_active_name_matches: names.zip(name).map(|(names, name)| {
+                (0..names.active_cars.min(24))
+                    .filter(|&i| names.name(i) == Some(name))
+                    .count()
+            }),
+            player_name_matches: names.zip(udp.header).zip(name).is_some_and(
+                |((names, h), name)| {
+                    h.player < names.active_cars && names.name(h.player) == Some(name)
+                },
+            ),
+            ea_session_type: udp.session.map(|v| v.value.session_type),
+            live_session_type: live.session.map(|v| v.value.session_type),
+            ea_track_length_m: udp.session.map(|v| v.value.track_length_m),
+            live_track_length_m: live.session.map(|v| v.value.track_length_m),
+            ea_lap: udp.current_lap.map(|v| v.value),
+            live_lap: live.current_lap.map(|v| v.value),
+            ea_distance_m: udp.lap_distance_m.map(|v| v.value),
+            live_distance_m: live.lap_distance_m.map(|v| v.value),
+            identity_basis: "Exact unique active EA participant name, documented local Live player, local UDP and fresh compatible session/progress; vehicle indices and UIDs are independent.",
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -151,6 +266,29 @@ struct AnalysisStamp {
     unsupported: u64,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct FusionPair {
+    live_identity: (u64, u64, u32),
+    live_frame: u64,
+    ea_identity: Option<(u64, u64, u64)>,
+    session: Option<(u32, Instant)>,
+    participants: Option<(u32, Instant)>,
+    progress: Option<(u32, Instant)>,
+    local_udp: bool,
+    retired: bool,
+    rejection: Option<FusionRejection>,
+}
+
+fn observation_stamp<T: Copy>(
+    value: Option<Timed<T>>,
+    now: Instant,
+    ttl: Duration,
+) -> Option<(u32, Instant)> {
+    value
+        .filter(|v| v.fresh(now, ttl))
+        .map(|v| (v.overall_frame, v.received))
+}
+
 pub struct SourceManager {
     official: FeedReader,
     bridge: FeedReader,
@@ -169,13 +307,21 @@ pub struct SourceManager {
     alert_key: Option<(u64, u64, u64)>,
     analysis_udp: Option<(u64, u64, u64)>,
     analysis_stamp: Option<AnalysisStamp>,
+    fusion_pair: Option<FusionPair>,
 }
 
 impl SourceManager {
     pub fn new(now: Instant) -> Self {
+        let official = FeedReader::new(swofty::OFFICIAL_NAME, swofty::OFFICIAL_SIZE, now);
+        let bridge = FeedReader::new(swofty::BRIDGE_NAME, swofty::BRIDGE_SIZE, now);
+        let diagnostics = SourceDiagnostics {
+            official_reader: official.diagnostics(now),
+            live_reader: bridge.diagnostics(now),
+            ..Default::default()
+        };
         Self {
-            official: FeedReader::new(swofty::OFFICIAL_NAME, swofty::OFFICIAL_SIZE, now),
-            bridge: FeedReader::new(swofty::BRIDGE_NAME, swofty::BRIDGE_SIZE, now),
+            official,
+            bridge,
             live: None,
             normalized: None,
             last_frame: None,
@@ -183,7 +329,7 @@ impl SourceManager {
             next_poll: now,
             rate_start: now,
             rate_frames: 0,
-            diagnostics: SourceDiagnostics::default(),
+            diagnostics,
             binding: None,
             retired_udp: None,
             alerts: AlertTracker::default(),
@@ -191,6 +337,7 @@ impl SourceManager {
             alert_key: None,
             analysis_udp: None,
             analysis_stamp: None,
+            fusion_pair: None,
         }
     }
 
@@ -256,6 +403,43 @@ impl SourceManager {
         }
         self.diagnostics.analysis_active = Some(mode);
         self.diagnostics.analysis_reason = reason;
+        let state = match mode {
+            ActiveSource::Mixed => AnalysisState::MixedCompatible,
+            ActiveSource::Swofty
+                if analysis.lap_clock.is_some()
+                    && (analysis.swofty_track.is_some()
+                        || analysis.session.is_some_and(|v| v.value.track_id >= 0)) =>
+            {
+                AnalysisState::SwoftyActive
+            }
+            ActiveSource::Swofty => AnalysisState::SwoftyLimited,
+            ActiveSource::Udp if reason == AnalysisSourceReason::EaSessionEnded => {
+                AnalysisState::SessionEnded
+            }
+            ActiveSource::Udp
+                if udp.session.is_some_and(|v| v.value.paused)
+                    || udp.status.is_some_and(|v| v.value.paused) =>
+            {
+                AnalysisState::EaPaused
+            }
+            ActiveSource::Udp if reason == AnalysisSourceReason::EaSession => {
+                AnalysisState::EaActive
+            }
+            ActiveSource::Udp
+                if hud.sources.active == ActiveSource::Swofty
+                    && udp
+                        .last_packet
+                        .is_none_or(|at| now.saturating_duration_since(at) > FAST_TTL) =>
+            {
+                AnalysisState::SourceTransitionPending
+            }
+            ActiveSource::Udp => AnalysisState::EaTemporarilyUnavailable,
+            ActiveSource::Waiting => AnalysisState::Waiting,
+        };
+        if self.diagnostics.analysis_state != state {
+            self.diagnostics.analysis_state_changes += 1;
+        }
+        self.diagnostics.analysis_state = state;
         hud.sources = self.diagnostics;
         analysis.sources = self.diagnostics;
         (hud, analysis, analyze)
@@ -268,23 +452,45 @@ impl SourceManager {
         // A Windows socket timeout can round to ~15.6 ms. A 16 ms gate skips alternate ticks.
         self.next_poll = now + Duration::from_millis(8);
         let previous = (self.official.status, self.bridge.status);
-        let official = self.official.poll(now).map(swofty::parse_official);
-        if let Some(result) = official {
+        let previous_opens = (
+            self.official.diagnostics.open_attempts,
+            self.bridge.diagnostics.open_attempts,
+        );
+        let official = self.official.poll(now).map(|bytes| {
+            let result = swofty::parse_official(bytes);
+            let failure = result
+                .as_ref()
+                .err()
+                .and_then(|_| swofty::explain(bytes, swofty::OFFICIAL_SIZE, 2).err());
+            (result, failure)
+        });
+        if let Some((result, failure)) = official {
             match result {
                 Ok(_) => {
+                    self.official.validated(now);
                     self.diagnostics.official_frames += 1;
                     self.diagnostics.official_version = Some(2);
                 }
-                Err(error) => self.reject(error, false, now),
+                Err(error) => self.reject(error, failure, false, now),
             }
         }
         let mut changed = false;
-        let live = self.bridge.poll(now).map(swofty::parse_live);
-        if let Some(result) = live {
+        let live = self.bridge.poll(now).map(|bytes| {
+            let result = swofty::parse_live(bytes);
+            let failure = result
+                .as_ref()
+                .err()
+                .and_then(|_| swofty::explain(bytes, swofty::BRIDGE_SIZE, 1).err());
+            (result, failure)
+        });
+        if let Some((result, failure)) = live {
             match result {
-                Ok(frame) => changed = self.accept(frame, now),
+                Ok(frame) => {
+                    self.bridge.validated(now);
+                    changed = self.accept(frame, now);
+                }
                 Err(error) => {
-                    self.reject(error, true, now);
+                    self.reject(error, failure, true, now);
                     self.live = None;
                     changed = true;
                 }
@@ -296,12 +502,20 @@ impl SourceManager {
             .is_some_and(|(_, received)| now.saturating_duration_since(*received) > FAST_TTL)
         {
             self.live = None;
-            self.bridge.reject(FeedStatus::Stale, now);
+            if self.bridge.status != FeedStatus::Stale {
+                self.bridge.reject(
+                    FeedStatus::Stale,
+                    ReadRejection::condition(ReadFailure::StaleSnapshot),
+                    now,
+                );
+            }
             changed = true;
         }
         self.diagnostics.official = self.official.status;
         self.diagnostics.bridge = self.bridge.status;
         self.diagnostics.mapping_error = self.bridge.error;
+        self.diagnostics.official_reader = self.official.diagnostics(now);
+        self.diagnostics.live_reader = self.bridge.diagnostics(now);
         if self.bridge.status == FeedStatus::Busy || self.official.status == FeedStatus::Busy {
             self.diagnostics.busy_reads += 1;
         }
@@ -313,19 +527,43 @@ impl SourceManager {
             self.rate_frames = 0;
             self.rate_start = now;
         }
-        changed || previous != (self.official.status, self.bridge.status)
+        changed
+            || previous != (self.official.status, self.bridge.status)
+            || previous_opens
+                != (
+                    self.official.diagnostics.open_attempts,
+                    self.bridge.diagnostics.open_attempts,
+                )
     }
 
     pub fn accept(&mut self, frame: LiveFrame, now: Instant) -> bool {
+        if !frame.publisher_ready() {
+            self.bridge.status = FeedStatus::Initializing;
+            self.bridge.diagnostics.unavailable_publications += 1;
+            self.bridge.failure(
+                ReadRejection::condition(ReadFailure::PublisherNotReady),
+                now,
+            );
+            self.live = None;
+            self.normalized = None;
+            return true;
+        }
         let identity = frame.identity();
         let key = (identity, frame.frame());
         if self.last_frame == Some(key) {
+            self.bridge.diagnostics.duplicate_provider_frames += 1;
             return false;
         }
         if self
             .last_frame
             .is_none_or(|(previous, _)| previous != identity)
         {
+            if self
+                .last_frame
+                .is_some_and(|(previous, _)| previous.0 != identity.0)
+            {
+                self.bridge.diagnostics.provider_restarts += 1;
+            }
             self.live_generation = self.live_generation.wrapping_add(1);
             self.alerts.inactive(&mut self.alert_slots);
             self.alert_key = None;
@@ -337,6 +575,7 @@ impl SourceManager {
             }
         }
         self.last_frame = Some(key);
+        self.bridge.accepted_frame(now);
         self.diagnostics.live_frames += 1;
         self.rate_frames += 1;
         self.diagnostics.bridge_version = Some(1);
@@ -352,17 +591,33 @@ impl SourceManager {
         true
     }
 
-    fn reject(&mut self, error: FeedError, bridge: bool, now: Instant) {
+    fn reject(
+        &mut self,
+        error: FeedError,
+        failure: Option<ReadRejection>,
+        bridge: bool,
+        now: Instant,
+    ) {
         self.diagnostics.rejected += 1;
-        let status = match error {
+        let mut status = match error {
             FeedError::Version | FeedError::Size => FeedStatus::Incompatible,
             FeedError::Busy => FeedStatus::Busy,
             FeedError::Invalid => FeedStatus::Invalid,
         };
+        // Every parser error has a specific explanation; no fabricated magic/mask checks.
+        let failure = failure.expect("parser errors have a validation explanation");
+        if failure.reason == ReadFailure::HeaderNotInitialized {
+            status = FeedStatus::Initializing;
+        }
+        if failure.reason == ReadFailure::UnsupportedStructVersion
+            || failure.reason == ReadFailure::IncompatibleStructSize
+        {
+            status = FeedStatus::Incompatible;
+        }
         if bridge {
-            self.bridge.reject(status, now);
+            self.bridge.reject(status, failure, now);
         } else {
-            self.official.reject(status, now);
+            self.official.reject(status, failure, now);
         }
     }
 
@@ -377,6 +632,16 @@ impl SourceManager {
     }
 
     pub fn fuse(&mut self, udp: &Snapshot, now: Instant) -> Snapshot {
+        self.diagnostics.udp = if udp
+            .last_packet
+            .is_some_and(|at| now.saturating_duration_since(at) <= FAST_TTL)
+        {
+            FeedStatus::Ready
+        } else if udp.last_packet.is_some() {
+            FeedStatus::Stale
+        } else {
+            FeedStatus::Missing
+        };
         let mut out = *udp;
         let mut mode = if udp.driving(now) {
             ActiveSource::Udp
@@ -391,6 +656,38 @@ impl SourceManager {
             let live = self.normalized.unwrap_or_default();
             if live.source == crate::telemetry::Connection::Live {
                 let compatibility = compatible(frame, &live, udp, now);
+                if udp.driving(now) {
+                    let retired = self.retired_udp
+                        == udp.header.map(|h| (h.session_uid, udp.session_generation));
+                    let pair = FusionPair {
+                        live_identity: frame.identity(),
+                        live_frame: frame.frame(),
+                        ea_identity: udp
+                            .header
+                            .map(|h| (udp.source_epoch, h.session_uid, udp.session_generation)),
+                        session: observation_stamp(udp.session, now, DAMAGE_TTL),
+                        participants: observation_stamp(
+                            udp.driver_names,
+                            now,
+                            super::state::PARTICIPANTS_TTL,
+                        ),
+                        progress: observation_stamp(udp.lap_clock, now, FAST_TTL),
+                        local_udp: udp.udp_local,
+                        retired,
+                        rejection: compatibility
+                            .err()
+                            .or(retired.then_some(FusionRejection::RetiredUdpSession)),
+                    };
+                    self.diagnostics.fusion_attempts += 1;
+                    if self.fusion_pair == Some(pair) {
+                        self.diagnostics.fusion_repeated_decisions += 1;
+                    } else {
+                        self.diagnostics.fusion_unique_decisions += 1;
+                        self.fusion_pair = Some(pair);
+                    }
+                    self.diagnostics.last_fusion_evidence =
+                        Some(FusionEvidence::observe(frame, &live, udp));
+                }
                 if udp.driving(now)
                     && compatibility.is_ok()
                     && self.retired_udp
@@ -402,6 +699,7 @@ impl SourceManager {
                         udp.session_generation,
                     );
                     self.binding = Some(binding);
+                    self.diagnostics.fusion_succeeded += 1;
                     merge_local(&mut out, &live, now);
                     mode = ActiveSource::Mixed;
                 } else if !udp.driving(now) {
@@ -514,13 +812,14 @@ fn compatible(
     else {
         return Err(FusionRejection::MissingUdpParticipants);
     };
-    if names.value.name(header.player) != Some(name) {
+    if header.player >= names.value.active_cars || names.value.name(header.player) != Some(name) {
         return Err(FusionRejection::PlayerNameMismatch);
     }
     if names
         .value
         .names
         .iter()
+        .take(usize::from(names.value.active_cars).min(24))
         .filter(|b| {
             let end = b.iter().position(|&v| v == 0).unwrap_or(b.len());
             std::str::from_utf8(&b[..end]).ok() == Some(name)

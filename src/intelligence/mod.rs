@@ -129,6 +129,9 @@ pub struct WorkerTimings {
 
 #[derive(Serialize)]
 pub struct RunReport {
+    pub analysis_build: crate::runtime::BuildIdentity,
+    pub capture_identity: Option<recording::CaptureIdentity>,
+    pub capture_content: Option<recording::CaptureContent>,
     pub analysis: Report,
     pub capture: Option<CaptureStats>,
     pub dropped_inputs: u64,
@@ -250,6 +253,10 @@ impl Worker {
                     }
                 };
                 let _ = ready.send(Ok(()));
+                let mut capture_identity = recorder
+                    .as_ref()
+                    .zip(recording_path.as_ref())
+                    .map(|(r, p)| recording::CaptureIdentity::from_manifest(p, &r.manifest));
                 let mut current = Status {
                     recording: recorder.is_some(),
                     segment_limit_bytes: recording_limits.0,
@@ -392,8 +399,13 @@ impl Worker {
                         acquisition::micros(start, Instant::now()),
                     ));
                     let mut stats = writer.stats.clone();
-                    capture = Some(match writer.finish(losses, None) {
-                        Ok(stats) => stats,
+                    capture = Some(match writer.finish_with_manifest(losses, None) {
+                        Ok((stats, manifest)) => {
+                            capture_identity = recording_path
+                                .as_ref()
+                                .map(|p| recording::CaptureIdentity::from_manifest(p, &manifest));
+                            stats
+                        }
                         Err(error) => {
                             stats.complete = false;
                             stats.error = Some(error.to_string());
@@ -404,8 +416,18 @@ impl Worker {
                 }
                 current.recording = false;
                 current.dropped_inputs = losses;
+                if let Some(identity) = &mut capture_identity {
+                    identity.source_epoch_start = acquisition_window
+                        .as_ref()
+                        .and_then(|v| v.baseline.as_ref())
+                        .map(|v| v.source_epoch);
+                    identity.source_epoch_end = acquisition.as_ref().map(|v| v.source_epoch);
+                }
                 *shared.write().unwrap_or_else(|e| e.into_inner()) = current.clone();
                 let mut report = RunReport {
+                    analysis_build: crate::runtime::identity().clone(),
+                    capture_identity,
+                    capture_content: capture.as_ref().map(CaptureStats::content),
                     analysis: engine.report(),
                     capture,
                     dropped_inputs: losses,

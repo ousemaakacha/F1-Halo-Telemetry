@@ -1,0 +1,262 @@
+{
+  "schema_version": 1,
+  "assessed_date": "2026-12-10",
+  "timezone": "Europe/Rome",
+  "application_version": "0.2.0",
+  "algorithm_version": "rie-deterministic-7",
+  "frame_schema_version": 2,
+  "parent_commit": "00f6a6f8079e357d7149c738ccefa0611e989631",
+  "branch": "feature/swofty-telemetry",
+  "revision": "uncommitted source fingerprinted in source-freeze-third.json",
+  "source_fingerprint_sha256": "c8e3f1ca8ef750eb4a7d2003583b16af3a18d90dbc18239c64cb2a976f159055",
+  "overall_gate": "CLOSED",
+  "phase_1_local_work": "COMPLETED",
+  "phase_1_new_real_session_validation": "NOT_TESTED",
+  "phase_2_authorized_to_start": false,
+  "phase_2_implemented": false,
+  "artifact_directory": ".cache/rie-v7-20261210-1004dc83",
+  "release_sha256": {
+    "f1-halo-telemetry.exe": "787845fc78b44bd56bb4c18b0d3f16deb41284bfa9129541739f223d7aa6ff20",
+    "race-intelligence.exe": "a1b12fad97130c55f07517fcab808735bd4c374fab5b81499168cea5089160ba",
+    "f1-telemetry-gateway.exe": "f71565bd0edf1738763d5811b02882729136f69ec806e1f2538d6053fe85041c"
+  },
+  "release_default_features": true,
+  "criteria": [
+    {
+      "requirement": "Format/check/serial tests/Clippy -D warnings/release/examples/6 benchmarks on frozen final source",
+      "local": "VERIFIED_LOCAL",
+      "tests_passed": 381,
+      "tests_failed": 0,
+      "tests_ignored": 0,
+      "benchmark_suites_passed": 6,
+      "frozen_files": 105,
+      "evidence": [
+        "final-checks-third.log",
+        "final-checks-summary-third.json",
+        "source-freeze-third.json"
+      ]
+    },
+    {
+      "requirement": "Native synthetic surfaces and full same-version live/replay analysis",
+      "local": "VERIFIED_LOCAL",
+      "native_cases_passed": 5,
+      "full_analysis_parity_captures": 4,
+      "evidence": [
+        "native-smoke-third/summary.json",
+        "native-smoke-third/full-analysis-parity.json"
+      ],
+      "new_real": "NOT_TESTED"
+    },
+    {
+      "requirement": "Historical and new real-v6 capture regression",
+      "local": "VERIFIED_LOCAL",
+      "historical_normalized": 16,
+      "historical_raw": 10,
+      "new_normalized": 5,
+      "new_raw": 2,
+      "unexplained_existing_field_changes": 0,
+      "physical_integrity_unchanged": true,
+      "scope": "Replay is local evidence, not a new game session; incomplete original captures remain incomplete",
+      "evidence": [
+        "final-replays/v7-regression-results.json",
+        "final-replays/reviewed-verdicts.json"
+      ]
+    },
+    {
+      "requirement": "Preserve positive A/B pause and rollback baseline",
+      "local": "VERIFIED_LOCAL",
+      "pauses": 6,
+      "verified_resumes": 6,
+      "flashbacks": 8,
+      "supported_rollbacks": 8,
+      "unresolved_rollbacks": 0,
+      "new_real_v7": "NOT_TESTED"
+    },
+    {
+      "requirement": "Protect originals, binaries, settings and HEAD",
+      "local": "VERIFIED_LOCAL",
+      "protected_files_unchanged": 150,
+      "settings_unchanged": true,
+      "head_unchanged": true,
+      "evidence": [
+        "final-integrity-third.json",
+        "final-binaries-third.json"
+      ]
+    },
+    {
+      "requirement": "Final recorder variance investigation",
+      "local": "VERIFIED_LOCAL",
+      "scope": "Targeted three alternating recording benchmark pairs; no stable disk slowdown established; no game FPS inference",
+      "evidence": [
+        "paired-recording-results.json"
+      ]
+    },
+    {
+      "requirement": "Fresh real v7 A/B/C/C2/C3, long pause/Flashback, interruptions, Automatic, endurance and online",
+      "status": "NOT_TESTED",
+      "blocking": true,
+      "evidence_required": "Independent player notes/video and full analysis parity for identified final release"
+    },
+    {
+      "requirement": "Real game FPS/1% low/frametime and process/queue/recorder metrics",
+      "status": "NOT_TESTED",
+      "blocking": true
+    },
+    {
+      "requirement": "Reliable independently annotated foundation for Phase2",
+      "status": "BLOCKED",
+      "blocking": true,
+      "reason": "New release lacks real-session validation and Phase2 has no new explicit authorization"
+    }
+  ],
+  "bug_imp_status": [
+    {
+      "id": "BUG-004",
+      "implementation": "IMPLEMENTED",
+      "local_verification": "VERIFIED_LOCAL",
+      "new_real_verification": "NOT_TESTED",
+      "evidence": "Negative preparation, genuine partial start and observed completion; A/B first flying lap",
+      "remaining_limitations": "See per-mode limits and real-world test plan; local replay/synthetic evidence never means VERIFIED_REAL for v7."
+    },
+    {
+      "id": "BUG-005",
+      "implementation": "IMPLEMENTED",
+      "local_verification": "VERIFIED_LOCAL",
+      "new_real_verification": "NOT_TESTED",
+      "evidence": "Known TC/setup changes retained; missing/reappearing values and stamps tested",
+      "remaining_limitations": "See per-mode limits and real-world test plan; local replay/synthetic evidence never means VERIFIED_REAL for v7."
+    },
+    {
+      "id": "BUG-006 / IMP-004",
+      "implementation": "IMPLEMENTED",
+      "local_verification": "VERIFIED_LOCAL",
+      "new_real_verification": "NOT_TESTED",
+      "evidence": "Active participant uniqueness and strict identity/context predicates; controlled native Mixed only",
+      "remaining_limitations": "See per-mode limits and real-world test plan; local replay/synthetic evidence never means VERIFIED_REAL for v7."
+    },
+    {
+      "id": "BUG-007",
+      "implementation": "IMPLEMENTED",
+      "local_verification": "VERIFIED_LOCAL",
+      "new_real_verification": "NOT_TESTED",
+      "evidence": "Supported rollback metadata reacquisition; Flashback references remain excluded",
+      "remaining_limitations": "See per-mode limits and real-world test plan; local replay/synthetic evidence never means VERIFIED_REAL for v7."
+    },
+    {
+      "id": "BUG-008 / IMP-007",
+      "implementation": "IMPLEMENTED",
+      "local_verification": "VERIFIED_LOCAL",
+      "new_real_verification": "NOT_TESTED",
+      "evidence": "Explicit analysis states, retained EA on silence and acquisition reset with new epoch",
+      "remaining_limitations": "See per-mode limits and real-world test plan; local replay/synthetic evidence never means VERIFIED_REAL for v7."
+    },
+    {
+      "id": "BUG-009 / BUG-010",
+      "implementation": "IMPLEMENTED",
+      "local_verification": "VERIFIED_LOCAL",
+      "new_real_verification": "NOT_TESTED",
+      "evidence": "Bounded observed Swofty boundary reconciliation; expiry/loss/invalidity remain conservative",
+      "remaining_limitations": "See per-mode limits and real-world test plan; local replay/synthetic evidence never means VERIFIED_REAL for v7."
+    },
+    {
+      "id": "IMP-005",
+      "implementation": "IMPLEMENTED",
+      "local_verification": "VERIFIED_LOCAL",
+      "new_real_verification": "NOT_TESTED",
+      "evidence": "Additive History counters, per-lap matching, late invalidation and retained-record scope",
+      "remaining_limitations": "See per-mode limits and real-world test plan; local replay/synthetic evidence never means VERIFIED_REAL for v7."
+    },
+    {
+      "id": "IMP-006",
+      "implementation": "IMPLEMENTED",
+      "local_verification": "VERIFIED_LOCAL",
+      "new_real_verification": "NOT_TESTED",
+      "evidence": "Recorder progress and content classification independent from physical integrity",
+      "remaining_limitations": "See per-mode limits and real-world test plan; local replay/synthetic evidence never means VERIFIED_REAL for v7."
+    },
+    {
+      "id": "IMP-008",
+      "implementation": "NOT_APPLICABLE",
+      "local_verification": "VERIFIED_LOCAL",
+      "new_real_verification": "NOT_APPLICABLE",
+      "evidence": "Withdrawn: C2 is a different circuit; C3 length agrees with A/B",
+      "remaining_limitations": "See per-mode limits and real-world test plan; local replay/synthetic evidence never means VERIFIED_REAL for v7."
+    },
+    {
+      "id": "IMP-009",
+      "implementation": "PARTIAL",
+      "local_verification": "VERIFIED_LOCAL",
+      "new_real_verification": "NOT_TESTED",
+      "evidence": "36-field matrix implemented; unsupported current Live adapter capabilities remain unavailable",
+      "remaining_limitations": "See per-mode limits and real-world test plan; local replay/synthetic evidence never means VERIFIED_REAL for v7."
+    },
+    {
+      "id": "IMP-010",
+      "implementation": "IMPLEMENTED",
+      "local_verification": "VERIFIED_LOCAL",
+      "new_real_verification": "NOT_TESTED",
+      "evidence": "Bounded interruption episodes separate from legacy active interrupt call count",
+      "remaining_limitations": "See per-mode limits and real-world test plan; local replay/synthetic evidence never means VERIFIED_REAL for v7."
+    }
+  ],
+  "modes": {
+    "EA_UDP": {
+      "local": "VERIFIED_LOCAL",
+      "new_real_v7": "NOT_TESTED",
+      "gate": "CLOSED"
+    },
+    "Mixed": {
+      "local": "VERIFIED_LOCAL",
+      "controlled_native_fusion": true,
+      "historical_new_B_analysis_source": "UDP",
+      "historical_B_proves_upstream_fix": false,
+      "new_real_v7": "NOT_TESTED",
+      "gate": "CLOSED"
+    },
+    "Swofty_only": {
+      "local": "VERIFIED_LOCAL",
+      "new_real_v7": "NOT_TESTED",
+      "gate": "CLOSED",
+      "current_adapter_missing": [
+        "comparable game session clock",
+        "stable track identity",
+        "complete History",
+        "Flashback restore target",
+        "setup",
+        "wheel dynamics",
+        "tyre temperature and pressure",
+        "orientation",
+        "fuel/capacity",
+        "TC/ABS",
+        "weather and ambient/track temperatures"
+      ],
+      "expected_degradation": "Observed completions can be provisional/coherent; no invented confirmed references, verified pause resume or rollback target"
+    },
+    "Demo": {
+      "local": "VERIFIED_LOCAL",
+      "real_validation_eligible": false,
+      "gate": "CLOSED"
+    },
+    "multiplayer_UDP": {
+      "parser_privacy_and_degradation": "VERIFIED_LOCAL",
+      "new_real_v7": "NOT_TESTED",
+      "gate": "CLOSED"
+    }
+  },
+  "counter_scopes": {
+    "acquisition": "application_source_epoch",
+    "window": "sampled baseline/final/delta; reset or absence explicit",
+    "recorder": "exact stored frames/datagrams",
+    "analysis": "accepted recorded observations and retained/abandoned branches as documented"
+  },
+  "game_performance": {
+    "fps": "NOT_MEASURED",
+    "one_percent_low": "NOT_MEASURED",
+    "frametime": "NOT_MEASURED",
+    "synthetic_not_real_validation": true
+  },
+  "remaining_player_protocol": "docs/RIE_V7_REAL_WORLD_TEST_PLAN.md",
+  "release_installed_over_original": false,
+  "commit_or_push_performed": false,
+  "phase_2_requires_real_validation_and_new_explicit_authorization": true
+}

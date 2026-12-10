@@ -96,6 +96,7 @@ impl Lap {
                     | "missing_track_length"
                     | "not_driving"
                     | "lap_counter_jump"
+                    | "lap_boundary_unresolved"
                     | "sample_limit"
                     | "pause_resume_unverified"
                     | "flashback_unresolved"
@@ -588,6 +589,7 @@ impl Engine {
                     self.close_resume_context(frame.captured_us, Some(frame));
                 } else {
                     self.resume_context_pending_since_us = Some(frame.captured_us);
+                    self.recovery_after_flashback = false;
                     if let Some(lap) = &mut self.current {
                         lap.reject("resume_context_pending");
                     }
@@ -648,21 +650,28 @@ impl Engine {
             lap.events.retain(|e| e.reason != "resume_context_pending");
             if let Some(frame) = observed {
                 let old = lap.conditions;
-                if lap.conditions.update(frame) {
-                    lap.reject_at("comparison_conditions_changed", now, None);
-                }
+                lap.observe_comparison(frame);
                 if lap.conditions != old {
                     if lap.condition_history.len() == self.config.max_samples {
                         lap.reject_at("sample_limit", now, None);
                     } else {
-                        lap.condition_history.push((now, lap.conditions));
+                        lap.condition_history
+                            .push((now, lap.conditions, lap.condition_stamps));
                     }
                 }
                 if frame.caution == Some(true) {
                     lap.reject_at("caution", now, None);
                 }
             } else {
-                lap.reject_at("pause_resume_context_unverified", now, None);
+                lap.reject_at(
+                    if self.recovery_after_flashback {
+                        "flashback_context_unverified"
+                    } else {
+                        "pause_resume_context_unverified"
+                    },
+                    now,
+                    None,
+                );
             }
             if !was_eligible && lap.eligible() {
                 self.diagnostics.eligible_laps += 1;
@@ -678,6 +687,7 @@ impl Engine {
                 .find(|l| !l.eligible())
                 .and_then(|l| l.reasons.first().copied());
         }
+        self.recovery_after_flashback = false;
     }
 
     fn subtract_lap(&mut self, lap: &Lap) {
@@ -748,17 +758,25 @@ impl Engine {
             lap.events.retain(|e| e.detected_us <= cutoff);
             lap.reasons
                 .retain(|r| lap.events.iter().any(|e| e.reason == *r));
-            lap.condition_history.retain(|(us, _)| *us <= cutoff);
+            lap.condition_history.retain(|(us, _, _)| *us <= cutoff);
             lap.conditions = lap
                 .condition_history
                 .last()
-                .map_or_else(|| ComparisonConditions::observed(frame), |(_, c)| *c);
+                .map_or_else(|| ComparisonConditions::observed(frame), |(_, c, _)| *c);
+            lap.condition_stamps = lap
+                .condition_history
+                .last()
+                .map_or_else(|| super::metadata::stamps(frame), |(_, _, stamps)| *stamps);
+            if lap.history_first_match_us.is_some_and(|us| us > cutoff) {
+                lap.history_first_match_us = None;
+            }
             lap.pauses
                 .retain(|p| p.end_us.is_some_and(|us| us <= cutoff));
             lap.total_ms = None;
             lap.confirmation = LapConfirmation::Provisional;
             lap.observation_us = frame.captured_us;
             lap.observation_distance_m = Some(progress.distance_m);
+            lap.observation = Some(super::RejectionEvidence::observe(frame));
             lap.flashbacks = lap
                 .flashbacks
                 .saturating_add(u32::from(pending.marked_sequence != Some(lap.sequence)));
@@ -799,6 +817,7 @@ impl Engine {
         }
         self.sessions.last_mut().unwrap().laps = branch;
         self.sessions.last_mut().unwrap().history_stamp = None;
+        self.sessions.last_mut().unwrap().history_latest.clear();
         self.sessions.last_mut().unwrap().history_after_us = pending.arrived_us.unwrap();
         let after_samples: usize = self
             .sessions
@@ -831,6 +850,13 @@ impl Engine {
         }
         if !supported {
             self.pending_rewind = Some(pending);
+        }
+        if supported && !self.resume_context_observed(frame) {
+            self.resume_context_pending_since_us = Some(frame.captured_us);
+            self.recovery_after_flashback = true;
+            if let Some(lap) = &mut self.current {
+                lap.reject("resume_context_pending");
+            }
         }
         Decision {
             suspend: false,

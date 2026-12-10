@@ -11,6 +11,70 @@ use std::time::{Duration, Instant};
 const LIVE: &[u8] = include_bytes!("fixtures/swofty-live-v1.bin");
 const OFFICIAL: &[u8] = include_bytes!("fixtures/swofty-v2.bin");
 
+#[test]
+fn live_sdk7_9_10_keep_the_verified_legacy_layout_and_local_player() {
+    for fixture in [
+        LIVE,
+        include_bytes!("fixtures/swofty-live-v1-sdk9.bin"),
+        include_bytes!("fixtures/swofty-live-v1-sdk10.bin"),
+    ] {
+        let frame = parse_live(fixture)
+            .expect("Independent public SDK fixtures have the verified legacy ABI");
+        assert_eq!(frame.player(), Some(1));
+        assert_eq!(frame.name(1), Some("Local Driver"));
+        assert_eq!(
+            frame
+                .snapshot(Instant::now())
+                .telemetry
+                .unwrap()
+                .value
+                .speed_kmh,
+            180
+        );
+    }
+    assert_eq!(swofty::SUPPORTED_LIVE_VERSION_MAX, 10);
+}
+
+#[test]
+fn live_unreviewed_version_size_and_vehicle_stay_rejected() {
+    let fixture = include_bytes!("fixtures/swofty-live-v1-sdk9.bin");
+    for (offset, value) in [
+        (40, 11),
+        (44, 448),
+        (480 + 544 + 16, 31),
+        (480 + 544 + 208 + 4, 168),
+    ] {
+        let mut bytes = fixture.to_vec();
+        if offset == 480 + 544 + 208 + 4 {
+            // Detail.version=0 means explicitly unavailable in the independent SDK fixture.
+            set32(&mut bytes, 480 + 544 + 208, 9);
+        }
+        set32(&mut bytes, offset, value);
+        assert!(parse_live(&bytes).is_err(), "offset {offset}");
+    }
+}
+
+#[test]
+fn sdk10_rejects_future_group_versions_and_the_unimplemented_wide_view() {
+    let fixture = include_bytes!("fixtures/swofty-live-v1-sdk10.bin");
+    for (offset, value) in [
+        (40, 11),
+        (480, 11),
+        (480 + 208, 11),
+        (480 + 368, 11),
+        (60, 64),
+        (68, 32),
+        (44, 448),
+        (480 + 208 + 4, 168),
+    ] {
+        let mut bytes = *fixture;
+        set32(&mut bytes, offset, value);
+        assert!(parse_live(&bytes).is_err(), "SDK10 boundary at {offset}");
+    }
+    let frame = parse_live(fixture).unwrap().snapshot(Instant::now());
+    assert_eq!(frame.time_trial.unwrap().value.current_ms, 27000);
+}
+
 fn set32(b: &mut [u8], at: usize, value: u32) {
     b[at..at + 4].copy_from_slice(&value.to_le_bytes());
 }
@@ -35,6 +99,7 @@ fn udp(now: Instant) -> Snapshot {
         overall_frame: 900,
     });
     let names = &mut snapshot.driver_names.as_mut().unwrap().value;
+    names.active_cars = 24; // Slot 23 belongs to the active EA range in this fixture.
     names.names[23] = names.names[0];
     names.names[0] = [0; 32];
     let tel = &mut snapshot.telemetry.as_mut().unwrap().value;
@@ -43,6 +108,47 @@ fn udp(now: Instant) -> Snapshot {
     tel.inner_c = [81, 82, 83, 84];
     snapshot.status.as_mut().unwrap().value.fuel_remaining_laps = -0.5;
     snapshot
+}
+
+#[test]
+fn inactive_tt_ghost_names_do_not_make_the_active_local_player_ambiguous() {
+    let now = Instant::now();
+    let mut manager = SourceManager::new(now);
+    manager.accept(parse_live(LIVE).unwrap(), now);
+    let mut input = udp(now);
+    input.header.as_mut().unwrap().player = 0;
+    let names = &mut input.driver_names.as_mut().unwrap().value;
+    names.names[0] = names.names[23];
+    names.active_cars = 1;
+    for slot in 1..24 {
+        names.names[slot] = names.names[0];
+    }
+    assert_eq!(
+        manager.snapshots(&input, now).0.sources.active,
+        ActiveSource::Mixed
+    );
+    manager.snapshots(&input, now);
+    let diagnostics = manager.diagnostics;
+    assert_eq!(diagnostics.fusion_attempts, 2);
+    assert_eq!(diagnostics.fusion_succeeded, 2);
+    assert_eq!(diagnostics.fusion_unique_decisions, 1);
+    assert_eq!(diagnostics.fusion_repeated_decisions, 1);
+    assert_eq!(
+        diagnostics
+            .last_fusion_evidence
+            .unwrap()
+            .exact_active_name_matches,
+        Some(1)
+    );
+    input.driver_names.as_mut().unwrap().value.active_cars = 2;
+    assert_eq!(
+        manager.snapshots(&input, now).0.sources.active,
+        ActiveSource::Udp
+    );
+    assert_eq!(
+        manager.diagnostics.last_fusion_rejection,
+        Some(f1_halo_telemetry::telemetry::sources::FusionRejection::AmbiguousPlayerName)
+    );
 }
 
 #[test]

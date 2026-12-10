@@ -99,6 +99,7 @@ impl Drop for ComApartment {
 }
 
 pub fn run(options: Options) -> Result<(), String> {
+    let _ = crate::runtime::identity();
     let Some(_instance) =
         instance::SingleInstance::acquire(w!("Local\\F1HaloTelemetry.SingleInstance"))
             .map_err(|e| e.to_string())?
@@ -1127,6 +1128,20 @@ impl App {
                         }
                         self.panel.result("Session report export requested; the path appears in Telemetry Recorder.");
                     }
+                    panel::REC_RESET => {
+                        if self.receiver.intelligence.status().recorder.recording {
+                            self.panel
+                                .result("Stop & Save before resetting acquisition.");
+                        } else {
+                            self.receiver.source(&self.settings, self.demo)?;
+                            self.snapshot = Snapshot::default();
+                            self.session_active = false;
+                            self.dirty = true;
+                            self.next_frame = Instant::now();
+                            self.panel
+                                .result("Acquisition reset. Waiting for fresh telemetry.");
+                        }
+                    }
                     panel::REAR_VIEW | panel::SIDE_VIEW => self.apply_view_filters()?,
                     panel::SAVE_PROFILE => self.halo_profile(true)?,
                     panel::LOAD_PROFILE => self.halo_profile(false)?,
@@ -1329,26 +1344,81 @@ impl App {
                 format!("packet {packet}: {error}")
             })
             .unwrap_or_else(|| "none".into());
-        self.panel.diagnostics(&format!(
+        let text = format!(
             "{}  |  {}:{}  |  {}\r\nRPM {} / {} · shift from 12500 RPM · rev lights {}%\r\nUDP Hz: Telemetry {:.1} · Status {:.1} · Damage {:.1} · Aero {:.1}   |   Errors {} / format {} / reordered {}\r\nDraw CPU p95 {} ms · interval p95 {} ms · RX→Present p95 {} ms · GPU p95 {} ms\r\nCPU {:.2}% · RAM {:.1} MB · frames {} · recreations {}   |   {}\r\nRIE: valid laps {} · rejected {} · queue losses {} · recording {} · {}\r\nLast rejected lap: {}\r\nLast rejected UDP: {}\r\nRIE aligned inputs {} / {} · aligned positions {} / {} observations\r\nRIE unique inputs {} · duplicates {} · associated {} / {} unique driving lap samples\r\nRIE recorder: {} segments · {:.1} MiB / {:.1} MiB budget (segment {:.1} MiB)\r\nRIE mean: queue {} µs · analysis {} µs · recorder {} µs (excludes final sync)\r\nValidation: experimental deterministic core; accuracy requires independent labels. Coach / strategy / engineer radio unavailable.\r\nLast analysis error: {}",
-            &format!("{} · Swofty {:?}, v{:?}, {:.1} Hz · rejected {}", sources.active.label(), sources.bridge, sources.bridge_version, sources.live_hz, sources.rejected), self.settings.bind_ip, self.settings.port, adapter,
-            self.snapshot.telemetry.map(|t| t.value.rpm.to_string()).unwrap_or_else(|| "--".into()),
-            self.snapshot.status.map(|s| s.value.max_rpm.to_string()).unwrap_or_else(|| "--".into()),
-            self.snapshot.telemetry.map(|t| t.value.rev_percent.to_string()).unwrap_or_else(|| "--".into()),
-            self.rates[6], self.rates[7], self.rates[10], self.rates[16], c.malformed, c.unsupported, c.reordered,
-            format(summary.draw_cpu_ms_p95), format(summary.frame_interval_ms_p95),
-            format(summary.receive_to_present_submit_ms_p95), format(summary.gpu_ms_p95),
-            self.usage.cpu, self.usage.memory as f64 / 1_048_576.0, summary.render_samples, summary.device_recreations,
-            self.graphics_error.as_deref().unwrap_or("Submission latency only; optical latency and game FPS are not measured."),
-            intelligence.analysis.eligible_laps, intelligence.analysis.rejected_laps, intelligence.dropped_inputs,
-            intelligence.recording, intelligence.recording_error.as_deref().unwrap_or(&intelligence.recorder.state),
-            intelligence.analysis.last_rejection.unwrap_or("none"), udp_error,
-            intelligence.analysis.aligned_input_observations, intelligence.analysis.lap_observations,
-            intelligence.analysis.aligned_position_observations, intelligence.analysis.lap_observations,
-            intelligence.analysis.unique_input_samples, intelligence.analysis.duplicate_input_observations, intelligence.analysis.associated_input_lap_samples, intelligence.analysis.driving_unique_lap_samples,
-            intelligence.recorded_segments, intelligence.recorded_bytes as f64 / 1_048_576.0, intelligence.session_budget_bytes as f64 / 1_048_576.0, intelligence.segment_limit_bytes as f64 / 1_048_576.0,
-            format(intelligence.timings.queue_wait.mean_us()), format(intelligence.timings.analysis.mean_us()),
-            format(intelligence.timings.recorder.mean_us()), intelligence.analysis_error.as_deref().unwrap_or("none")));
+            &format!(
+                "{} · Swofty {:?}, v{:?}, {:.1} Hz · rejected {}",
+                sources.active.label(),
+                sources.bridge,
+                sources.bridge_version,
+                sources.live_hz,
+                sources.rejected
+            ),
+            self.settings.bind_ip,
+            self.settings.port,
+            adapter,
+            self.snapshot
+                .telemetry
+                .map(|t| t.value.rpm.to_string())
+                .unwrap_or_else(|| "--".into()),
+            self.snapshot
+                .status
+                .map(|s| s.value.max_rpm.to_string())
+                .unwrap_or_else(|| "--".into()),
+            self.snapshot
+                .telemetry
+                .map(|t| t.value.rev_percent.to_string())
+                .unwrap_or_else(|| "--".into()),
+            self.rates[6],
+            self.rates[7],
+            self.rates[10],
+            self.rates[16],
+            c.malformed,
+            c.unsupported,
+            c.reordered,
+            format(summary.draw_cpu_ms_p95),
+            format(summary.frame_interval_ms_p95),
+            format(summary.receive_to_present_submit_ms_p95),
+            format(summary.gpu_ms_p95),
+            self.usage.cpu,
+            self.usage.memory as f64 / 1_048_576.0,
+            summary.render_samples,
+            summary.device_recreations,
+            self.graphics_error.as_deref().unwrap_or(
+                "Submission latency only; optical latency and game FPS are not measured."
+            ),
+            intelligence.analysis.eligible_laps,
+            intelligence.analysis.rejected_laps,
+            intelligence.dropped_inputs,
+            intelligence.recording,
+            intelligence
+                .recording_error
+                .as_deref()
+                .unwrap_or(&intelligence.recorder.state),
+            intelligence.analysis.last_rejection.unwrap_or("none"),
+            udp_error,
+            intelligence.analysis.aligned_input_observations,
+            intelligence.analysis.lap_observations,
+            intelligence.analysis.aligned_position_observations,
+            intelligence.analysis.lap_observations,
+            intelligence.analysis.unique_input_samples,
+            intelligence.analysis.duplicate_input_observations,
+            intelligence.analysis.associated_input_lap_samples,
+            intelligence.analysis.driving_unique_lap_samples,
+            intelligence.recorded_segments,
+            intelligence.recorded_bytes as f64 / 1_048_576.0,
+            intelligence.session_budget_bytes as f64 / 1_048_576.0,
+            intelligence.segment_limit_bytes as f64 / 1_048_576.0,
+            format(intelligence.timings.queue_wait.mean_us()),
+            format(intelligence.timings.analysis.mean_us()),
+            format(intelligence.timings.recorder.mean_us()),
+            intelligence.analysis_error.as_deref().unwrap_or("none")
+        );
+        self.panel.diagnostics(&format!(
+            "{}\r\n{}\r\n{text}",
+            crate::runtime::label(),
+            sources.preflight()
+        ));
     }
 
     fn log_event(&mut self, event: &str) {
@@ -1475,6 +1545,7 @@ impl App {
         report["side_view_enabled"] = self.settings.hide_halo_side_view.into();
         report["time_trial_reference_error"] = self.snapshot.time_trial_reference_error.into();
         report["time_trial"] = serde_json::json!(self.snapshot.time_trial(now));
+        report["running_build"] = serde_json::json!(crate::runtime::identity());
         report["telemetry_sources"] = serde_json::json!(self.snapshot.sources);
         report["udp_local"] = serde_json::json!(self.snapshot.udp_local);
         report["swofty_live"] = self.snapshot.live_context.map(|context| {

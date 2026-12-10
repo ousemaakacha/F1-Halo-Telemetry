@@ -1,5 +1,69 @@
 # Architettura e scelte native
 
+## SDK 10 nella vista legacy — RIE v7.2
+
+Il mapping Live esistente mantiene envelope1,17888 byte e32 vetture. Il corpo
+Session all'offset 40 porta versione 10 ma conserva il layout C verificato delle
+versioni7/9. Non viene invocata la nuova API wide64 e non serve un adapter del
+mapping. Nessuna variazione alla fusione o ai worker RIE/recorder.
+Incompatible rilascia il mapping e riapre dopo 10 s; i retry temporanei restano
+a1 s. `retry_in_us` rende osservabile il backoff senza I/O o attese nel polling.
+[Evidenze reali e contratto](RIE_V7_2_SDK_COMPATIBILITY_REPORT.md).
+
+## Hotfix RIE v7.1 — 10 dicembre 2026
+
+La revisione `rie-deterministic-7.1` conserva i confini UDP, normalizzazione,
+RIE, recorder e Direct2D. Il reader accetta il layout Live SDK verificato fino
+alla versione interna 9, mantenendo dimensioni e indici rigorosi. Diagnostica
+a dimensione fissa, quattro tentativi seqlock, riapertura con backoff di 1 s e
+rilascio Stale dopo il budget esistente di 500 ms rendono osservabili i rifiuti.
+Nessun log per frame o I/O diagnostico sul polling.
+
+Un reset dei contatori con target FLBK fresco e compatibile conserva sessione
+e target per il rollback RIE. Senza evidenza sufficiente resta il confine
+conservativo, ora esplicitamente UnclassifiedCounterReset. Export e job di
+finalizzazione sono associati a Capture ID e percorso; nessun fallback implicito
+alla precedente registrazione. Identità recorder/analisi/esportatore restano
+fuori da `analysis`. Fingerprint EXE calcolata una sola volta prima dei worker.
+Contratti, misure e limiti: [report v7.1](RIE_V7_1_HOTFIX_REPORT.md).
+
+## RIE v7 — 10 dicembre 2026
+
+La revisione `rie-deterministic-7` conserva parser, normalizzazione, analisi e
+Direct2D separati. `SourceManager` espone stati analitici distinti da quelli HUD:
+Waiting, EaActive, MixedCompatible, EaPaused, EaTemporarilyUnavailable,
+SourceTransitionPending, SwoftyActive, SwoftyLimited e SessionEnded. Il silenzio
+EA conserva il dominio precedente. Il comando **Reset acquisition**, disponibile
+quando il recorder è fermo, riusa il reset sincrono del receiver, incrementa
+`source_epoch` e rende osservabile il nuovo contesto senza riavviare l'app.
+
+L'identità Mixed richiede il giocatore Live documentato e il nome locale EA
+unico fra i soli `active_cars`, oltre ai predicati esistenti di freschezza,
+sessione e progressione. Slot, UID, frame e clock dei provider restano distinti.
+Le copie EA continuano a fornire gli input allineati al cronometro EA.
+Tentativi, successi, rifiuti, coppie consecutive nuove/ripetute ed evidenza
+dell'ultimo abbinamento hanno memoria limitata; non misurano indipendenza statistica.
+
+Sul worker RIE, `analysis/boundary.rs` conserva un solo prefisso osservato quando
+i gruppi Swofty aggiornano traguardo e timer in tick distinti. Riusa i limiti
+esistenti di 250 ms e 25 m: scadenza, perdita, cambio contesto o clock assente
+restano conservativi. Invalidità e box osservati durante l'attesa non spariscono.
+Nessun frame registrato viene riscritto. La preparazione negativa prima della
+prima partenza cronometrata non diventa un giro prestazionale.
+
+`metadata.rs` allega campo, valori e stamp disponibili ai rifiuti; il rollback
+supportato riusa la riacquisizione metadati già prevista per la pausa, entro 5 s.
+I frame mancanti restano mancanti e i giri Flashback esclusi. `capabilities.rs`
+osserva 36 campi o gruppi atomici, con contatori e ultimo stamp a dimensione
+fissa. Report, episodi (128 per contesto) e confini (128 per contesto) vengono
+costruiti fuori dai thread UI/UDP. I gruppi non dimostrano i campi opzionali.
+
+`CaptureContent` distingue Empty, RawOnly e AnalyticalFrames indipendentemente
+da `complete` e dalla validità dei giri. Il nuovo campo manifest è opzionale in
+lettura; i file storici restano immutati. Il recorder mostra progresso e numero
+esatto di frame salvati, conservando errori e avvisi disco prioritari.
+Contratti, misure e limiti: [report v7](RIE_V7_STABILIZATION_REPORT.md).
+
 ## Separazione HUD e dominio RIE v6 — 9 dicembre 2026
 
 `SourceManager::snapshots` produce snapshot HUD, snapshot analitico e flag di

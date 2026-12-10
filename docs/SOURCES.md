@@ -1,5 +1,59 @@
 # Fonti e ricerca RIE
 
+## SDK 10 effettivo — verifica v7.2,10 dicembre 2026
+
+Launcher 1.10.135 e addon 0.1.0 osservati, core distribuito e installato con SHA
+uguale. Mapping pubblici letti read-only: Session.version10@40, size440,
+Car 208/Detail 160, seq coerenti e aggiornate. SDK 10 confrontato in C con7/9:
+157 campi e61 maschere comuni invariati, table funzioni append-only.
+Header/implementazioni tag1.10.135, sincronizzazione e vista legacy32
+documentati nel [report v7.2](RIE_V7_2_SDK_COMPATIBILITY_REPORT.md).
+SDK/addon installati non aggiornati; wide64 non utilizzato. Nessuna nuova
+lettura della memoria del gioco, injection o bypass dell'anticheat.
+
+## Verifica SDK per v7.1 — 10 dicembre 2026
+
+Launcher installato osservato: **1.10.132**. Il suo
+[header SDK pubblico taggato](https://raw.githubusercontent.com/Swofty-Developments/SwoftyLauncher/v1.10.132/packages/sdk/include/swofty_api.h)
+dichiara Live 9; una fixture C indipendente passa gli assert esistenti di
+dimensioni e offset. Il
+[publisher Session/Car/CarDetail](https://raw.githubusercontent.com/Swofty-Developments/SwoftyLauncher/v1.10.132/native/src/core/live/live_state.hpp)
+e il [publisher Turn](https://raw.githubusercontent.com/Swofty-Developments/SwoftyLauncher/v1.10.132/native/src/core/live/live_turns.hpp)
+usano tale versione nei corpi. Envelope locale v1 e versione interna SDK sono
+distinte. Il reader v6/v7 limitava i corpi a 7, pur con layout compatibile.
+
+La documentazione Live non taggata può anticipare versioni successive: questa
+Release verifica e ammette soltanto 1–9, senza aggiornare SDK/addon installati.
+Mapping pubblici `Local\SwoftyTelemetry` e `Local\F1HaloSwoftyLive`, dimensioni
+6920/17888 byte, header Live 40 byte; non esiste un magic separato da validare.
+Maschere HAVE sconosciute non autorizzano campi nuovi o dati inventati.
+Confronto v6/v7 e limiti delle prove: [report v7.1](RIE_V7_1_HOTFIX_REPORT.md).
+
+## Verifica v7 — 10 dicembre 2026
+
+Rilette le specifiche EA
+[2025](https://forums.ea.com/t5/s/tghpe58374/attachments/tghpe58374/f1-games-game-info-hub-en/61/5/F1%2025%20Telemetry%20Output%20Structures.txt)
+e [Season Pack 2026](https://forums.ea.com/t5/s/tghpe58374/attachments/tghpe58374/f1-games-game-info-hub-en/61/8/2026%20Season%20Pack%20Telemetry%20Output%20Structures%20%281%29.txt):
+`m_numActiveCars` delimita i partecipanti attivi e `m_playerCarIndex` indica il
+giocatore EA. Nomi uguali negli slot oltre il conteggio attivo non costituiscono
+un secondo partecipante. La cattura B contiene un attivo, player 0, e copie
+ghost inattive; non contiene un identificativo condiviso affidabile con Live.
+
+Ricontrollati [Swofty Live](https://launcher.swofty.net/reference/std/live.html)
+e [telemetry](https://launcher.swofty.net/reference/std/telemetry.html), contro
+reader e fixture SDK già presenti. Session/player e controller identificano il
+giocatore Live; l'indice veicolo non equivale allo slot Participants EA. Maschere
+Car e CarDetail distinguono progressione e tempi giro: i frame reali C2/C3
+documentano aggiornamenti in tick diversi, non un fattore di conversione errato.
+Le dimensioni pubbliche controllate sono Session 440, Car 208, CarDetail 160;
+il formato bridge v1 e la relativa tabella non sono il layout UDP EA.
+
+Le limitazioni riportate nella [matrice v7](DATA_CAPABILITIES.md) descrivono il
+reader normalizzato corrente. Nome pista, lap timer e countdown non sostituiscono
+key stabile, clock sessione, History o target FLBK mancanti. Nessuna lettura della
+memoria del gioco, injection, comando al gioco o acquisizione privata aggiunta.
+Evidenze diagnostiche locali e timestamp sono nel [report v7](RIE_V7_STABILIZATION_REPORT.md).
+
 ## Verifica stabilizzazione — 9 dicembre 2026
 
 Ricontrollati gli allegati ufficiali

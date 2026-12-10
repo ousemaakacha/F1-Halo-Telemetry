@@ -1,0 +1,293 @@
+{
+  "schema_version": 1,
+  "assessed_date": "2026-12-10",
+  "timezone": "Europe/Rome",
+  "application_version": "0.2.0",
+  "algorithm_version": "rie-deterministic-7.1",
+  "frame_schema_version": 2,
+  "parent_commit": "00f6a6f8079e357d7149c738ccefa0611e989631",
+  "branch": "feature/swofty-telemetry",
+  "dirty": true,
+  "build_id": "rie-00f6a6f8079e-0.2.0-9475d2f1fad6689d-release",
+  "source_content_map_sha256": "7b7dcd3084d032cd0c64c77d551ad614a1c6752b4b71664ac5bc7e510785743c",
+  "overall_gate": "CLOSED",
+  "phase_1_local_work": "COMPLETED",
+  "phase_1_new_real_session_validation": "NOT_TESTED",
+  "phase_2_authorized_to_start": false,
+  "phase_2_implemented": false,
+  "artifact_directory": ".cache/rie-v7-1-20261210-ccbe16e6",
+  "release_default_features": true,
+  "release_test_sources": false,
+  "release_binaries": {
+    "f1-halo-telemetry.exe": {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-1-20261210-ccbe16e6\\target\\release\\f1-halo-telemetry.exe",
+      "relative_path": ".cache\\rie-v7-1-20261210-ccbe16e6\\target\\release\\f1-halo-telemetry.exe",
+      "bytes": 3808256,
+      "sha256": "ddef83bbc7fadb79bdaf1197156ae6f9d9de391420f39332b7ffc032ba373e6e"
+    },
+    "race-intelligence.exe": {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-1-20261210-ccbe16e6\\target\\release\\race-intelligence.exe",
+      "relative_path": ".cache\\rie-v7-1-20261210-ccbe16e6\\target\\release\\race-intelligence.exe",
+      "bytes": 2829824,
+      "sha256": "d167f7ef829236115f584697c020cb48926fa0bb8c6fd7b68221185258b85eda"
+    },
+    "f1-telemetry-gateway.exe": {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-1-20261210-ccbe16e6\\target\\release\\f1-telemetry-gateway.exe",
+      "relative_path": ".cache\\rie-v7-1-20261210-ccbe16e6\\target\\release\\f1-telemetry-gateway.exe",
+      "bytes": 622080,
+      "sha256": "6b77249a247ad6221add24b214214b513f6562b78d99ef4bacd72947cdff1a66"
+    }
+  },
+  "running_app_identity": {
+    "algorithm_version": "rie-deterministic-7.1",
+    "application_version": "0.2.0",
+    "build_id": "rie-00f6a6f8079e-0.2.0-9475d2f1fad6689d-release",
+    "configuration": "release",
+    "dirty": true,
+    "executable_fnv1a64": "12d1844c2fc45239",
+    "executable_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-1-20261210-ccbe16e6\\target\\release\\f1-halo-telemetry.exe",
+    "fingerprint_error": null,
+    "git_revision": "00f6a6f8079e357d7149c738ccefa0611e989631",
+    "process_id": 4508,
+    "schema_version": 2,
+    "target": "x86_64-pc-windows-gnu",
+    "test_sources": false
+  },
+  "replay_cli_identity": {
+    "application_version": "0.2.0",
+    "algorithm_version": "rie-deterministic-7.1",
+    "build_id": "rie-00f6a6f8079e-0.2.0-9475d2f1fad6689d-release",
+    "git_revision": "00f6a6f8079e357d7149c738ccefa0611e989631",
+    "dirty": true,
+    "executable_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-1-20261210-ccbe16e6\\target\\release\\race-intelligence.exe",
+    "executable_fnv1a64": "cf08795567f9a565",
+    "fingerprint_error": null,
+    "process_id": 19524,
+    "configuration": "release",
+    "target": "x86_64-pc-windows-gnu",
+    "test_sources": false,
+    "schema_version": 2
+  },
+  "issues": [
+    {
+      "id": "BUG-011",
+      "implementation": "IMPLEMENTED",
+      "local": "VERIFIED_LOCAL",
+      "new_real": "NOT_TESTED",
+      "evidence": [
+        "A-v7-state-probe.log",
+        "final-replays/new-real-v7-A-reparse-udp.json",
+        "final-replays/reviewed-verdicts.json"
+      ],
+      "limit": "Solo target FLBK osservato fresco e compatibile autorizza il recupero; reset ambigui restano conservativi."
+    },
+    {
+      "id": "BUG-012",
+      "implementation": "IMPLEMENTED",
+      "local": "VERIFIED_LOCAL",
+      "new_real": "NOT_TESTED",
+      "evidence": [
+        "final-build-second.log",
+        "hotfix-focused-fifth.log"
+      ],
+      "limit": "Verificato localmente il lifecycle recorder A/B, inclusi errori; sequenza reale UI A/B ancora da fare."
+    },
+    {
+      "id": "BUG-013",
+      "implementation": "PARTIAL",
+      "local": "VERIFIED_LOCAL",
+      "new_real": "NOT_TESTED",
+      "evidence": [
+        "sdk-abi-evidence.json",
+        "sdk9-proof-before.log",
+        "native-smoke/full-analysis-parity.json"
+      ],
+      "limit": "Compatibilita SDK9 verificata localmente; header Live storici assenti, quindi causa esatta di ogni rifiuto storico e connettivita reale v7.1 non verificabili qui."
+    },
+    {
+      "id": "IMP-011",
+      "implementation": "IMPLEMENTED",
+      "local": "VERIFIED_LOCAL",
+      "new_real": "NOT_TESTED",
+      "evidence": [
+        "final-build-second.log",
+        "native-smoke/full-analysis-parity.json"
+      ],
+      "limit": "Titolo Win32 e diagnostica verificati; prova visiva nel gioco ancora da fare."
+    },
+    {
+      "id": "IMP-012",
+      "implementation": "IMPLEMENTED",
+      "local": "VERIFIED_LOCAL",
+      "new_real": "NOT_TESTED",
+      "evidence": [
+        "final-artifacts.json",
+        "native-smoke/full-analysis-parity.json"
+      ],
+      "limit": "Dati storici non registrati rimangono null; nessun timestamp build inventato."
+    },
+    {
+      "id": "IMP-013",
+      "implementation": "IMPLEMENTED",
+      "local": "VERIFIED_LOCAL",
+      "new_real": "NOT_TESTED",
+      "evidence": [
+        "final-build-second.log",
+        "native-smoke/full-analysis-parity.json"
+      ],
+      "limit": "Reason code legati ai controlli reali; ProviderRestarted e un contatore separato, non un rifiuto inventato."
+    }
+  ],
+  "quality_checks": {
+    "format": "PASS",
+    "cargo_check_all_targets": "PASS",
+    "tests": {
+      "passed": 391,
+      "failed": 0,
+      "ignored": 0
+    },
+    "clippy_all_targets_all_features_D_warnings": "PASS",
+    "release": "PASS",
+    "release_examples": "PASS",
+    "benchmark_suites_passed": 6,
+    "command": "scripts/Build.ps1 -Test -Examples -Bench",
+    "started": "2026-12-10T14:21:48.3431567+01:00",
+    "finished": "2026-12-10T14:27:39.6748674+01:00",
+    "source_frozen_count": 121,
+    "evidence": [
+      "source-freeze-second.json",
+      "final-build-second.log",
+      "final-build-second-result.json"
+    ]
+  },
+  "replays": {
+    "runs": 41,
+    "normalized": 25,
+    "raw_udp": 16,
+    "prior_suite": 33,
+    "new_v7": 6,
+    "legacy_v4_separate": 2,
+    "whole_analysis_equal_except_algorithm_version": 40,
+    "intentional_behavior_change": "new-real-v7 A raw UDP only: target FLBK retained, contexts2->1, eligible4->4, rejected2->1",
+    "unexplained_changes": 0,
+    "physical_integrity_preserved": true,
+    "real_game_validation": false,
+    "evidence": [
+      "final-replays/regression-results.json",
+      "final-replays/reviewed-verdicts.json",
+      "final-replays/*analysis-differences.json"
+    ]
+  },
+  "native_smoke": {
+    "cases_passed": 7,
+    "cases": [
+      "Waiting",
+      "Udp",
+      "Swofty",
+      "Mixed",
+      "Demo",
+      "Swofty9",
+      "Mixed9"
+    ],
+    "complete_captures": 6,
+    "whole_analysis_live_replay_parity": 6,
+    "synthetic": true,
+    "presentation_failures": 0,
+    "sdk9_swofty_and_mixed_passed": true,
+    "real_game_validation": false,
+    "evidence": [
+      "native-smoke/checked-summary.json",
+      "native-smoke/full-analysis-parity.json"
+    ]
+  },
+  "launcher": {
+    "file": "Avvia-RIE-v7.1.cmd",
+    "checks_passed": [
+      "correct_exe",
+      "missing_exe",
+      "wrong_sha256",
+      "existing_instance"
+    ],
+    "fallback_allowed": false,
+    "user_settings_modified": false,
+    "evidence": [
+      "launcher-checks.json"
+    ]
+  },
+  "preservation": {
+    "protected_count": 252,
+    "protected_originals": 249,
+    "additional_provider_files": 3,
+    "protected_failures": [],
+    "source_frozen_count": 121,
+    "source_failures": [],
+    "baseline_backup_count": 308,
+    "baseline_backup_failures": [],
+    "binary_failures": [],
+    "source_content_map_sha256": "7b7dcd3084d032cd0c64c77d551ad614a1c6752b4b71664ac5bc7e510785743c",
+    "source_content_map_method": "SHA256 of compact JSON sorted by normalized relative path, values=input SHA256, excluding timestamps",
+    "head": "00f6a6f8079e357d7149c738ccefa0611e989631",
+    "branch": "feature/swofty-telemetry",
+    "head_and_branch_unchanged": true,
+    "all_passed": true
+  },
+  "source_contract": {
+    "official_mapping": "Local\\SwoftyTelemetry",
+    "official_bytes": 6920,
+    "official_envelope_version": 2,
+    "live_mapping": "Local\\F1HaloSwoftyLive",
+    "live_bytes": 17888,
+    "live_header_bytes": 40,
+    "live_envelope_version": 1,
+    "verified_installed_launcher": "1.10.132",
+    "supported_live_struct_versions": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "sdk9_C_layout_asserts": "PASS",
+    "future_version10": "REJECTED",
+    "public_real_mapping_probe": "Both mappings absent, Windows error2, at2026-12-10T11:23:22Z",
+    "provider_updated_by_task": false,
+    "historical_live_snapshot_headers_recorded": false,
+    "v6_v7_reader_exact_equal": true
+  },
+  "new_real_requirements": [
+    "Test0 preflight, no complete laps; collect rejection diagnostics if Live invalid",
+    "Test1 two clean Mixed laps only after Live readiness and actual fusion",
+    "Test2 targeted UDP Canada FLBK sequence",
+    "Test3 short A/B save/export identity, no complete laps needed",
+    "Then resume only the outstanding prior plan"
+  ],
+  "inherited_v7_evidence": {
+    "A": "4 eligible laps,2 verified pauses; raw reparse now identifies one supported FLBK/counter reset",
+    "B": "4 eligible laps,2 verified pauses,3 supported FLBK;0 Live frames and0 fusion successes in original acquisition",
+    "B2_v7": "One good72069ms lap confirmed, partial attempt still excluded; no real Mixed proof"
+  },
+  "limitations": [
+    "No new game session, FPS/frametime measurement or optical validation",
+    "No recorded Live snapshot headers to prove the precise historical Invalid condition",
+    "No new SDK capabilities: stable track key, EA-comparable session clock, full History and FLBK target unavailable through existing Live envelope remain unavailable",
+    "Offline capture identity leaves unrecorded source-epoch/end-time metadata null; observed frame contexts retain provenance",
+    "No commit, push, external component update or installed EXE replacement"
+  ],
+  "performance": {
+    "synthetic_benchmark_suites": 6,
+    "native_cpu_memory_render_sampled": true,
+    "rie_queue_and_analysis_sampled": true,
+    "recorder_per_event_latency": "NOT_TESTED",
+    "stop_save_finalization_benchmarked": true,
+    "game_fps_frametime": "NOT_TESTED",
+    "optical_latency": "NOT_TESTED",
+    "evidence": [
+      "benchmark-comparison.json",
+      "native-stage-summary.json"
+    ]
+  }
+}

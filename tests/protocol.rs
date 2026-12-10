@@ -1744,6 +1744,53 @@ fn restart_after_silence_accepts_reset_counter() {
     state.apply(parse(&wire(6, 0, 600)).unwrap(), now);
     assert!(state.apply(parse(&wire(6, 0, 1)).unwrap(), now + Duration::from_secs(3)));
     assert_eq!(state.snapshot.counters.restarts, 1);
+    assert_eq!(state.snapshot.counters.unclassified_counter_resets, 1);
+}
+
+#[test]
+fn recent_flashback_target_prevents_a_false_restart_when_game_resets_both_counters() {
+    let now = Instant::now();
+    let mut state = TelemetryState::default();
+    state.apply(parse(&wire(6, 0, 600)).unwrap(), now);
+    let generation = state.snapshot.session_generation;
+    let mut event = wire(3, 0, 600);
+    event[29..33].copy_from_slice(b"FLBK");
+    event[33..37].copy_from_slice(&480u32.to_le_bytes());
+    event[37..41].copy_from_slice(&8f32.to_le_bytes());
+    assert!(state.apply(parse(&event).unwrap(), now + Duration::from_secs(1)));
+    let mut start = wire(3, 0, 0);
+    start[29..33].copy_from_slice(b"SSTA");
+    start[15..19].copy_from_slice(&10f32.to_le_bytes());
+    assert!(!state.apply(parse(&start).unwrap(), now + Duration::from_millis(2999)));
+    let mut resumed = wire(6, 0, 0);
+    resumed[15..19].copy_from_slice(&8.018f32.to_le_bytes());
+    assert!(state.apply(parse(&resumed).unwrap(), now + Duration::from_secs(3)));
+    assert_eq!(state.snapshot.session_generation, generation);
+    assert_eq!(state.snapshot.counters.flashbacks, 1);
+    assert_eq!(state.snapshot.counters.flashback_counter_resets, 1);
+    assert_eq!(state.snapshot.counters.restarts, 0);
+    assert_eq!(state.snapshot.flashback.unwrap().value.frame, 480);
+    assert!(!state.apply(parse(&event).unwrap(), now + Duration::from_secs(4)));
+    assert_eq!(state.snapshot.counters.flashbacks, 1);
+}
+
+#[test]
+fn an_expired_or_nonmatching_target_does_not_authorize_counter_reset_rollback() {
+    for (delay, clock) in [(7, 8.018f32), (4, 0.0), (4, 9.0)] {
+        let now = Instant::now();
+        let mut state = TelemetryState::default();
+        state.apply(parse(&wire(6, 0, 600)).unwrap(), now);
+        let mut event = wire(3, 0, 600);
+        event[29..33].copy_from_slice(b"FLBK");
+        event[33..37].copy_from_slice(&480u32.to_le_bytes());
+        event[37..41].copy_from_slice(&8f32.to_le_bytes());
+        state.apply(parse(&event).unwrap(), now + Duration::from_secs(1));
+        let mut resumed = wire(6, 0, 0);
+        resumed[15..19].copy_from_slice(&clock.to_le_bytes());
+        assert!(state.apply(parse(&resumed).unwrap(), now + Duration::from_secs(delay)));
+        assert_eq!(state.snapshot.counters.flashback_counter_resets, 0);
+        assert_eq!(state.snapshot.counters.unclassified_counter_resets, 1);
+    }
 }
 
 #[test]

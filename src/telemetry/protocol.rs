@@ -182,7 +182,7 @@ pub struct Header {
     pub player: u8,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize)]
 pub struct Flashback {
     pub frame: u32,
     pub session_time: f32,

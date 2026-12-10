@@ -1,5 +1,117 @@
 # Stato Race Performance Intelligence
 
+## Hotfix RIE v7.2 — 10 dicembre 2026
+
+`rie-deterministic-7.2`: compatibilità SDK10 verificata prima con header pubblici
+1.10.135 e ABI C 7/9/10, poi **sui mapping reali attivi in sola lettura**.
+Offset40 è Session.version; layout440/208/160/48 e envelope17888 invariati,
+prefisso API legacy32 compatibile. Addon 0.1.0 e componenti installati preservati.
+Retry ABI persistente10 s, temporaneo1 s; prossimo tentativo visibile.
+
+Release reale:349 frame accettati in 3 s,117.20 Hz,0 rifiuti/riconnessioni.
+Tre catture reali brevi complete e senza perdite, analysis identica al replay;
+SDK 10 Swofty effettivamente osservato nei campi. Mixed reale **non verificato**:
+1910 tentativi/0 successi nel campione Release, rifiuto MissingUdpParticipants;
+nel Debug diretto MissingLapProgress. Nessuna soglia allentata o dato inventato.
+
+**393 test,41 replay,7 scenari isolati e6 benchmark PASS**; fmt/check/Clippy
+`-D warnings`, Release ordinaria ed esempi PASS,123 input congelati invariati.
+Tutti41 analysis v7.1 uguali salvo versione;7 parità sintetiche e3 reali integrali.
+`scripts/Build.ps1 -Test -Examples -Bench`,20:44:33–20:49:22 Europe/Rome.
+**268 file protetti e315 copie precedenti integri**; nessun processo F1/Swofty
+riavviato, nessun commit/push/installazione. SHA app
+`4c2a08206029a53a59441577291b2ad6251b8d887e59d7ed48023b590fbfc3a4`.
+
+[Avvio v7.2](../Avvia-RIE-v7.2.cmd), [report e preflight senza giri](RIE_V7_2_SDK_COMPATIBILITY_REPORT.md),
+[gate](RIE_V7_2_VALIDATION_GATE.json). Gate Fase 1 **CHIUSO**, Fase 2 bloccata:
+connettività reale verificata non equivale a sessioni/giri o Mixed validati.
+
+## Esecuzione hotfix RIE v7.1 — 10 dicembre 2026
+
+Hotfix `rie-deterministic-7.1` applicato e verificato localmente. **Gate reale
+CHIUSO**, Fase1 non conclusa, Fase2/Driving Coach/Adaptive Learning bloccati.
+[Report](RIE_V7_1_HOTFIX_REPORT.md), [gate](RIE_V7_1_VALIDATION_GATE.json),
+[prove minime](RIE_V7_1_REAL_WORLD_TEST_PLAN.md).
+
+Corretto il limite SDK Live 7: layout 9 verificato contro l'header pubblico
+1.10.132 e fixture C indipendente. Reader v6/v7 identici; nessuna regressione
+v7 dimostrata. Header Live storici non registrati: il motivo esatto di tutti
+i precedenti Invalid resta non riproducibile. Preflight e rifiuti dettagliati
+nel pannello esistente, retry/backoff e diagnostica limitati. Nessun provider
+aggiornato, nessuna soglia Mixed allentata.
+
+Raw A riconosce FLBK con contatori azzerati:0 restart,1 rollback supportato,
+contesto unico,4 giri puliti invariati e giro FLBK ancora escluso. Export per
+Capture ID, attesa della finalizzazione e protezione dagli errori eliminano
+il fallback alla cattura precedente. Versione/build runtime visibili; build
+recorder/analisi/esportatore distinte fuori da analysis.
+
+Sulla revisione finale congelata: **391 test passati,0 falliti,0 ignorati**;
+fmt/check/Clippy `-D warnings`, Release ordinaria, esempi e **6 benchmark PASS**.
+`scripts/Build.ps1 -Test -Examples -Bench`, GNU/LLVM Rust 1.99.1,
+14:21:48–14:27:39 Europe/Rome; target isolato sotto
+`.cache/rie-v7-1-20261210-ccbe16e6/target`.
+**41 replay**:33 precedenti+6 nuovi v7+2 v4 separati;40 analysis identiche
+salvo versione, solo raw A cambia come previsto. Zero differenze inspiegate;
+integrità/marker/incompletezze storiche preservati. **7 smoke nativi sintetici**
+PASS, inclusi Swofty/Mixed SDK 9; **6/6 analysis live/replay integralmente uguali**.
+Nessuna nuova validazione in gioco o misura FPS attribuita a queste prove.
+
+Benchmark sintetici: Engine 1120.1 ns/frame, picco heap174939 B invariato e zero
+residui; Mixed HUD+analysis 1126.8 ns medi; Stop & Save23.623–25.865 ms.
+Alcuni percorsi snapshot crescono di frazioni di microsecondo; il confronto
+completo v7/v7.1 è nel report. Nessuna promessa di overhead nullo.
+
+**252 file protetti invariati**,121 input compilati invariati,308 copie del
+lavoro precedente integre; HEAD, branch, settings, addon e DLL preservati.
+SHA-256 app `ddef83bbc7fadb79bdaf1197156ae6f9d9de391420f39332b7ffc032ba373e6e`.
+Avvio isolato con [Avvia-RIE-v7.1.cmd](../Avvia-RIE-v7.1.cmd); Build ID
+`rie-00f6a6f8079e-0.2.0-9475d2f1fad6689d-release`. Nessun commit/push/installazione.
+
+## Esecuzione v7 — 10 dicembre 2026
+
+**Implementata e verificata localmente la stabilizzazione richiesta dal prompt
+v7. Gate complessivo Fase 1 CHIUSO.** Nuove prove in gioco sulla Release v7:
+NOT_TESTED. Fase 2, Driving Coach e Adaptive Learning non avviati e non
+autorizzati. Lo stato seguente v6 resta storico; la nuova valutazione è nel
+[report v7](RIE_V7_STABILIZATION_REPORT.md), [gate](RIE_V7_VALIDATION_GATE.json)
+e [piano reale](RIE_V7_REAL_WORLD_TEST_PLAN.md).
+
+Correzioni: nomi dei soli partecipanti attivi per Mixed, evidenza/contatori
+fusione, stati sorgente ed esplicito Reset acquisition; preparazione TT negativa
+separata dal primo giro, completamento conservato per una vera partenza persa;
+confini Swofty asincroni con un solo anchor e limiti esistenti 250 ms/25 m;
+riacquisizione metadati dopo rollback supportato senza riempire i frame assenti.
+Aggiunti valori/stamp dei cambi noti, History per update/tentativo/giro,
+episodi di interruzione, matrice 36 campi o gruppi atomici e classificazione
+Empty/RawOnly/AnalyticalFrames separata dall'integrità del recorder.
+
+Verifiche sulla revisione finale, GNU/LLVM, target isolato
+`.cache/rie-v7-20261210-1004dc83/target`: **381 test passati, 0 falliti, 0 ignorati**;
+fmt/check/Clippy `-D warnings`, Release senza `test-sources`, esempi e tutti i
+**6 benchmark** passati. **5 smoke nativi sintetici** passati; intero oggetto
+analysis identico fra live e replay nelle quattro catture complete UDP/Swofty/
+Mixed/Demo. Un simulatore incoerente (activeCars3, player23) è stato corretto
+senza allentare il filtro di produzione. Un test riproduce e protegge anche
+l'avvio parziale dopo preparazione negativa.
+
+**33 replay finali**: 16 storici normalizzati + 10 raw, cinque nuovi dataset
+normalizzati + raw A/B. Conservati integrità, conteggi originali, marker e
+condizioni di incompletezza storiche; tutte le differenze JSON archiviate e
+spiegate. Nei nuovi A/B: ammessi/rifiutati 2/6→3/5 e 2/3→3/2, conservati
+**6/6 riprese pausa e 8/8 rollback**, zero irrisolti. Cambi TC/differenziale
+reali ancora esclusi. B storico resta UDP nell'analisi: non prova la nuova
+fusione upstream. C resta Empty. C2/C3 finalizzano rispettivamente uno e tre
+completamenti osservati, separati dai prefissi parziali; nessun ID pista o
+Confirmed inventato. Il giro invalido C3 rimane Invalidated.
+
+Finale verificato contro 105 file sorgenti/fixture/script/esempi congelati e
+150 originali/binari protetti, invariati. Configurazioni preservate: app20778,
+gateway20777 verso20778/20779; porta nella schermata del gioco non osservata.
+Release, hash e misure effettive nel report; avvio con
+[Avvia-RIE-v7.cmd](../Avvia-RIE-v7.cmd), dopo uscita normale dall'istanza precedente.
+Nessun commit/push/installazione sopra v6 eseguito per questa richiesta.
+
 ## Esecuzione stabilizzazione v6 — 9 dicembre 2026
 
 **Eseguita la parte verificabile localmente della Fase 1**, su richiesta

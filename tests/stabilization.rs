@@ -203,6 +203,40 @@ fn explicit_ea_identity_boundary_releases_authority_for_swofty_only() {
 }
 
 #[test]
+fn explicit_acquisition_reset_releases_the_retained_ea_domain_without_joining_uids() {
+    let now = Instant::now();
+    let mut manager = SourceManager::new(now);
+    manager.accept(live(1, false), now);
+    let original = udp(now, 10.0, 100);
+    manager.snapshots(&original, now);
+    let later = now + Duration::from_secs(3);
+    manager.accept(live(2, false), later);
+    let (_, retained, analyze) = manager.snapshots(&original, later);
+    assert!(!analyze);
+    assert_eq!(
+        retained.sources.analysis_state,
+        telemetry::sources::AnalysisState::SourceTransitionPending
+    );
+    // Receiver::source creates a new manager and clears the UDP state on the new epoch.
+    manager = SourceManager::new(later);
+    manager.accept(live(3, false), later);
+    let (_, fresh, analyze) = manager.snapshots(
+        &Snapshot {
+            source_epoch: original.source_epoch + 1,
+            ..Default::default()
+        },
+        later,
+    );
+    assert!(analyze);
+    assert_eq!(fresh.sources.analysis_active, Some(ActiveSource::Swofty));
+    assert_ne!(
+        fresh.header.unwrap().session_uid,
+        original.header.unwrap().session_uid
+    );
+    assert_eq!(fresh.source_epoch, original.source_epoch + 1);
+}
+
+#[test]
 fn fusion_failures_expose_the_predicate_without_relaxing_it() {
     let now = Instant::now();
     let mut manager = SourceManager::new(now);

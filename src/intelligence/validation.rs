@@ -210,6 +210,9 @@ impl Calibration {
 
 #[derive(Serialize)]
 pub struct OfflineReport {
+    pub analysis_build: crate::runtime::BuildIdentity,
+    pub capture_identity: super::recording::CaptureIdentity,
+    pub capture_content: super::recording::CaptureContent,
     pub analysis: Report,
     pub capture_header: CaptureHeader,
     pub capture_complete: bool,
@@ -231,6 +234,12 @@ pub fn analyze(path: &Path, calibration: Calibration) -> io::Result<OfflineRepor
         engine.ingest(&frame).map_err(invalid)?;
     }
     Ok(OfflineReport {
+        analysis_build: crate::runtime::identity().clone(),
+        capture_identity: replay.capture_identity(),
+        capture_content: super::recording::CaptureContent::from_counts(
+            replay.recovery.frames,
+            replay.recovery.datagrams,
+        ),
         analysis: engine.report(),
         capture_header: replay.header.clone(),
         capture_complete: replay.complete(),

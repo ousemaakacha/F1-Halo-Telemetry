@@ -4,6 +4,7 @@ use std::time::Instant;
 
 #[derive(Clone, Debug, Serialize)]
 pub struct AcquisitionDiagnostics {
+    pub counter_reset: Option<CounterResetObservation>,
     pub scope: &'static str,
     pub source_epoch: u64,
     pub observed_us: u64,
@@ -13,9 +14,21 @@ pub struct AcquisitionDiagnostics {
     pub last_error_packet_id: Option<u8>,
 }
 
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct CounterResetObservation {
+    pub evidence: crate::telemetry::state::CounterResetEvidence,
+    pub observed_us: u64,
+    pub overall_frame: u32,
+}
+
 impl AcquisitionDiagnostics {
     pub fn observe(snapshot: &Snapshot, clock: Instant, now: Instant) -> Self {
         Self {
+            counter_reset: snapshot.counter_reset.map(|v| CounterResetObservation {
+                evidence: v.value,
+                observed_us: micros(clock, v.received),
+                overall_frame: v.overall_frame,
+            }),
             scope: "application_source_epoch",
             source_epoch: snapshot.source_epoch,
             observed_us: micros(clock, now),
@@ -42,6 +55,11 @@ pub struct SourceCounterDelta {
     pub switches: u64,
     pub analysis_switches: u64,
     pub fusion_rejected: u64,
+    pub fusion_attempts: u64,
+    pub fusion_succeeded: u64,
+    pub fusion_unique_decisions: u64,
+    pub fusion_repeated_decisions: u64,
+    pub analysis_state_changes: u64,
     #[serde(serialize_with = "crate::telemetry::sources::serialize_fusion_rejection_counts")]
     pub fusion_rejection_counts: [u64; 16],
 }
@@ -70,6 +88,12 @@ impl AcquisitionCounterDelta {
             sessions: b.sessions.checked_sub(a.sessions)?,
             flashbacks: b.flashbacks.checked_sub(a.flashbacks)?,
             restarts: b.restarts.checked_sub(a.restarts)?,
+            flashback_counter_resets: b
+                .flashback_counter_resets
+                .checked_sub(a.flashback_counter_resets)?,
+            unclassified_counter_resets: b
+                .unclassified_counter_resets
+                .checked_sub(a.unclassified_counter_resets)?,
             per_packet,
         };
         let a = start.sources;
@@ -89,6 +113,17 @@ impl AcquisitionCounterDelta {
                 switches: b.switches.checked_sub(a.switches)?,
                 analysis_switches: b.analysis_switches.checked_sub(a.analysis_switches)?,
                 fusion_rejected: b.fusion_rejected.checked_sub(a.fusion_rejected)?,
+                fusion_attempts: b.fusion_attempts.checked_sub(a.fusion_attempts)?,
+                fusion_succeeded: b.fusion_succeeded.checked_sub(a.fusion_succeeded)?,
+                fusion_unique_decisions: b
+                    .fusion_unique_decisions
+                    .checked_sub(a.fusion_unique_decisions)?,
+                fusion_repeated_decisions: b
+                    .fusion_repeated_decisions
+                    .checked_sub(a.fusion_repeated_decisions)?,
+                analysis_state_changes: b
+                    .analysis_state_changes
+                    .checked_sub(a.analysis_state_changes)?,
                 fusion_rejection_counts: reasons,
             },
         })

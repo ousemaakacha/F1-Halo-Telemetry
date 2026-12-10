@@ -1,12 +1,66 @@
 //! Explicit byte reads of the public SDK ABI and this project's Live envelope.
 //! Offsets are independently asserted against the pinned C SDK by bridge.h.
 use super::LiveContext;
+use super::reader_diagnostics::{ReadFailure, ReadRejection};
 use crate::telemetry::{
     CapacitySource, CarStatus, CarTelemetry, Connection, Damage, ErsCapacity, GapReading, GapTrend,
     Header, Participants, RaceControl, SessionData, Snapshot, TimeTrialReading, Timed,
     protocol::CAR_COUNT,
 };
 use std::time::Instant;
+
+// SDK v1.10.135 (Live table 10): C-verified legacy ABI; the 64-car wide API is not used.
+pub const SUPPORTED_LIVE_VERSION_MAX: u32 = 10;
+
+#[cfg(test)]
+mod validation_tests {
+    use super::*;
+    #[test]
+    fn refusals_identify_actual_envelope_layout_and_index_conditions() {
+        let fixture = include_bytes!("../../../tests/fixtures/swofty-live-v1-sdk9.bin");
+        for (offset, value, reason) in [
+            (0, 2, ReadFailure::UnsupportedEnvelopeVersion),
+            (4, 123, ReadFailure::InvalidMappingSize),
+            (40, 11, ReadFailure::UnsupportedStructVersion),
+            (44, 448, ReadFailure::IncompatibleStructSize),
+            (60, 33, ReadFailure::InvalidSessionCounts),
+            (68, 32, ReadFailure::InvalidPlayer),
+            (72, 32, ReadFailure::InvalidWatched),
+            (480 + 544 + 16, 31, ReadFailure::InvalidVehicle),
+        ] {
+            let mut bytes = fixture.to_vec();
+            bytes[offset..offset + 4].copy_from_slice(&u32::to_le_bytes(value));
+            let failure = explain(&bytes, BRIDGE_SIZE, 1).unwrap_err();
+            assert_eq!(failure.reason, reason);
+            assert_eq!(failure.offset, Some(offset));
+            assert_eq!(failure.observed, Some(u64::from(value)));
+        }
+        assert_eq!(
+            explain(&[0; BRIDGE_SIZE], BRIDGE_SIZE, 1)
+                .unwrap_err()
+                .reason,
+            ReadFailure::HeaderNotInitialized
+        );
+        let mut bytes = fixture.to_vec();
+        bytes[8] = 3;
+        assert_eq!(
+            explain(&bytes, BRIDGE_SIZE, 1).unwrap_err().reason,
+            ReadFailure::SnapshotBusy
+        );
+        for (offset, value, reason) in [
+            (24, 3, ReadFailure::InvalidOfficialSession),
+            (48, 25, ReadFailure::InvalidSessionCounts),
+            (52, 24, ReadFailure::InvalidPlayer),
+        ] {
+            let mut bytes = *include_bytes!("../../../tests/fixtures/swofty-v2.bin");
+            bytes[offset..offset + 4].copy_from_slice(&u32::to_le_bytes(value));
+            let failure = explain(&bytes, OFFICIAL_SIZE, 2).unwrap_err();
+            assert_eq!(failure.reason, reason);
+            assert_eq!(failure.offset, Some(offset));
+            assert_eq!(failure.observed, Some(u64::from(value)));
+        }
+    }
+}
 
 #[cfg(not(any(test, feature = "test-sources")))]
 pub const OFFICIAL_NAME: &str = "Local\\SwoftyTelemetry";
@@ -66,6 +120,144 @@ fn envelope(b: &[u8], size: usize, version: u32) -> Result<(), FeedError> {
     Ok(())
 }
 
+pub(super) fn explain(b: &[u8], size: usize, version: u32) -> Result<(), ReadRejection> {
+    if b.len() < 16 {
+        return Err(ReadRejection::field(
+            ReadFailure::InvalidMappingSize,
+            4,
+            b.len() as u64,
+            size as u64,
+        ));
+    }
+    if u32_at(b, 0) == 0 && u32_at(b, 4) == 0 {
+        return Err(ReadRejection::condition(ReadFailure::HeaderNotInitialized));
+    }
+    if b.len() != size || u32_at(b, 4) as usize != size {
+        return Err(ReadRejection::field(
+            ReadFailure::InvalidMappingSize,
+            4,
+            u64::from(u32_at(b, 4)),
+            size as u64,
+        ));
+    }
+    if u32_at(b, 0) != version {
+        return Err(ReadRejection::field(
+            ReadFailure::UnsupportedEnvelopeVersion,
+            0,
+            u64::from(u32_at(b, 0)),
+            u64::from(version),
+        ));
+    }
+    if u64_at(b, 8) & 1 != 0 {
+        return Err(ReadRejection::condition(ReadFailure::SnapshotBusy));
+    }
+    if version == 2 {
+        for (offset, expected, invalid, reason) in [
+            (
+                24,
+                2,
+                u32_at(b, 24) != 2,
+                ReadFailure::InvalidOfficialSession,
+            ),
+            (
+                48,
+                24,
+                u32_at(b, 48) > 24,
+                ReadFailure::InvalidSessionCounts,
+            ),
+            (52, 23, u32_at(b, 52) >= 24, ReadFailure::InvalidPlayer),
+        ] {
+            if invalid {
+                return Err(ReadRejection::field(
+                    reason,
+                    offset,
+                    u64::from(u32_at(b, offset)),
+                    expected,
+                ));
+            }
+        }
+        for i in 0..u32_at(b, 48) as usize {
+            for offset in [104 + i * 192, 4712 + i * 92] {
+                if u32_at(b, offset) != 2 {
+                    return Err(ReadRejection::field(
+                        ReadFailure::UnsupportedStructVersion,
+                        offset,
+                        u64::from(u32_at(b, offset)),
+                        2,
+                    ));
+                }
+            }
+        }
+        return Ok(());
+    }
+    fn layout(b: &[u8], offset: usize, size: u32) -> Result<(), ReadRejection> {
+        let version = u32_at(b, offset);
+        if version == 0 {
+            return Ok(());
+        }
+        if version > SUPPORTED_LIVE_VERSION_MAX {
+            return Err(ReadRejection::field(
+                ReadFailure::UnsupportedStructVersion,
+                offset,
+                u64::from(version),
+                u64::from(SUPPORTED_LIVE_VERSION_MAX),
+            ));
+        }
+        if u32_at(b, offset + 4) != size {
+            return Err(ReadRejection::field(
+                ReadFailure::IncompatibleStructSize,
+                offset + 4,
+                u64::from(u32_at(b, offset + 4)),
+                u64::from(size),
+            ));
+        }
+        Ok(())
+    }
+    layout(b, 40, 440)?;
+    if u32_at(b, 40) != 0 {
+        for offset in [60, 64] {
+            if u32_at(b, offset) > LIVE_CARS as u32 {
+                return Err(ReadRejection::field(
+                    ReadFailure::InvalidSessionCounts,
+                    offset,
+                    u64::from(u32_at(b, offset)),
+                    LIVE_CARS as u64,
+                ));
+            }
+        }
+        for (offset, reason) in [
+            (68, ReadFailure::InvalidPlayer),
+            (72, ReadFailure::InvalidWatched),
+        ] {
+            if !(-1..LIVE_CARS as i32).contains(&i32_at(b, offset)) {
+                return Err(ReadRejection::field(
+                    reason,
+                    offset,
+                    u64::from(u32_at(b, offset)),
+                    LIVE_CARS as u64,
+                ));
+            }
+        }
+    }
+    for i in 0..LIVE_CARS {
+        let offset = CAR_OFFSET + i * CAR_STRIDE;
+        layout(b, offset, 208)?;
+        layout(b, offset + 208, 160)?;
+        layout(b, offset + 368, 48)?;
+        for at in [offset, offset + 208] {
+            if u32_at(b, at) != 0 && u32_at(b, at + 16) != i as u32 {
+                return Err(ReadRejection::field(
+                    ReadFailure::InvalidVehicle,
+                    at + 16,
+                    u64::from(u32_at(b, at + 16)),
+                    i as u64,
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OfficialFrame {
     pub frame: u64,
@@ -102,44 +294,17 @@ pub struct LiveFrame {
 
 pub fn parse_live(b: &[u8]) -> Result<LiveFrame, FeedError> {
     envelope(b, BRIDGE_SIZE, 1)?;
-    let session = &b[40..480];
     // A zero session is an explicit unavailable publication from the addon.
-    if u32_at(session, 0) != 0
-        && (!(1..=7).contains(&u32_at(session, 0))
-            || u32_at(session, 4) != 440
-            || u32_at(session, 20) > LIVE_CARS as u32
-            || u32_at(session, 24) > LIVE_CARS as u32
-            || !(-1..LIVE_CARS as i32).contains(&i32_at(session, 28))
-            || !(-1..LIVE_CARS as i32).contains(&i32_at(session, 32)))
-    {
-        return Err(FeedError::Invalid);
-    }
-    for i in 0..LIVE_CARS {
-        let car = &b[CAR_OFFSET + i * CAR_STRIDE..CAR_OFFSET + (i + 1) * CAR_STRIDE];
-        if u32_at(car, 0) != 0
-            && (!(1..=7).contains(&u32_at(car, 0))
-                || u32_at(car, 4) != 208
-                || u32_at(car, 16) != i as u32)
-        {
-            return Err(FeedError::Invalid);
-        }
-        for (offset, size) in [(208, 160), (368, 48)] {
-            if u32_at(car, offset) != 0
-                && (!(1..=7).contains(&u32_at(car, offset)) || u32_at(car, offset + 4) != size)
-            {
-                return Err(FeedError::Invalid);
-            }
-        }
-        if u32_at(car, 208) != 0 && u32_at(car, 224) != i as u32 {
-            return Err(FeedError::Invalid);
-        }
-    }
+    explain(b, BRIDGE_SIZE, 1).map_err(|_| FeedError::Invalid)?;
     Ok(LiveFrame {
         bytes: b.try_into().unwrap(),
     })
 }
 
 impl LiveFrame {
+    pub fn publisher_ready(&self) -> bool {
+        u32_at(&self.bytes, 40) != 0
+    }
     pub fn frame(&self) -> u64 {
         u64_at(&self.bytes, 16)
     }

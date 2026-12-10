@@ -19,6 +19,7 @@ pub mod input;
 pub mod intelligence;
 #[cfg(windows)]
 pub mod overlay;
+pub mod runtime;
 pub mod settings;
 pub mod telemetry;
 pub mod udp;

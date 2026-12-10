@@ -1,5 +1,36 @@
 # Dataset necessari e protocollo di raccolta
 
+## Identità catture e prove minime v7.1
+
+Gli export nuovi dichiarano Capture ID, percorso/manifest, timestamp disponibili
+e build recorder, analisi ed esportatore. I report storici restano leggibili:
+metadati non registrati rimangono sconosciuti. Versione e fingerprint storici
+del manifest vengono conservati separatamente dalla build che rianalizza.
+
+I nuovi Test A/B/B2 v7 sono distinti dai precedenti A/B v6. Il primo export B
+è identico ad A; B2 registrato con algoritmo v4 resta un dataset separato.
+Non rinominare i file per correggere queste associazioni. Il replay normalizzato
+non può recuperare header Live mai registrati o il target FLBK cancellato dal
+vecchio parser; il reparse UDP è una verifica distinta. Prima prova reale nuova:
+[preflight senza giri](RIE_V7_1_REAL_WORLD_TEST_PLAN.md).
+
+## Validazione corrente v7 — 10 dicembre 2026
+
+Usare [Avvia-RIE-v7.cmd](../Avvia-RIE-v7.cmd), dopo l'uscita normale dall'istanza
+precedente. Il [piano v7](RIE_V7_REAL_WORLD_TEST_PLAN.md) sostituisce le istruzioni
+di raccolta v6 per le nuove prove; non modifica gli artefatti storici.
+Annotare hash della Release, sorgente analitica/HUD, epoca, circuito e condizioni.
+Porta app osservata nelle preferenze: 20778; gateway 20777 verso 20778/20779.
+La porta nella schermata del gioco va ancora verificata dal giocatore.
+
+Per il passaggio EA → Swofty ambiguo: Stop & Save, attendere il salvataggio,
+**Reset acquisition**, quindi avviare una nuova cattura. Il semplice silenzio UDP
+non è una prova di fine sessione e non autorizza a unire UID indipendenti.
+Conservare manifest, tutti i segmenti, `.run.json`, `.diagnostics.json`, report,
+annotazioni e video. `complete=true` certifica solo l'integrità fisica: verificare
+anche `capture_content` e frame registrati. Empty e RawOnly non sono dataset
+normalizzati riusciti. Per ogni prova reale usare nuovi file e nomi espliciti.
+
 ## Prima validazione reale della stabilizzazione v6 — 9 dicembre 2026
 
 Usare l'EXE isolato indicato nel [report v6](RIE_STABILIZATION_REPORT.md), dopo

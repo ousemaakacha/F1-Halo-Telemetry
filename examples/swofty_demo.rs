@@ -25,7 +25,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if !seconds.is_finite() || !(0.1..=3600.0).contains(&seconds) {
         return Err("Duration: 0.1..3600 seconds".into());
     }
-    let destination = std::env::args().nth(2);
+    let destination = std::env::args().nth(2).filter(|v| v != "-");
+    let fixture = match std::env::args().nth(3).as_deref().unwrap_or("7") {
+        "7" => include_bytes!("../tests/fixtures/swofty-live-v1.bin"),
+        "9" => include_bytes!("../tests/fixtures/swofty-live-v1-sdk9.bin"),
+        "10" => include_bytes!("../tests/fixtures/swofty-live-v1-sdk10.bin"),
+        _ => return Err("Synthetic SDK fixture: 7, 9 or 10".into()),
+    };
     let socket = UdpSocket::bind("127.0.0.1:0")?;
     let wide: Vec<_> = BRIDGE_NAME.encode_utf16().chain(Some(0)).collect();
     // SAFETY: this test producer owns the entire mapping and refuses an existing game feed.
@@ -56,7 +62,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             println!(
                 "EXPLICIT SYNTHETIC SWOFTY FEED; {seconds} s; UDP complement: {destination:?}"
             );
-            let mut bytes = *include_bytes!("../tests/fixtures/swofty-live-v1.bin");
+            let mut bytes = *fixture;
             bytes[24..32].copy_from_slice(&u64::from(std::process::id()).to_le_bytes());
             for frame in 1u32.. {
                 if start.elapsed().as_secs_f64() >= seconds {
@@ -66,6 +72,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 // In mixed mode match only verified local identity/progress; vehicle and UDP slots differ.
                 if let Some(address) = &destination {
                     for packet in packets {
+                        // The UDP demo exercises slot 23; its Mixed fixture must include that active slot.
+                        let packet = match packet {
+                            f1_halo_telemetry::telemetry::Packet::Participants(h, mut names) => {
+                                names.active_cars = names.active_cars.max(h.player + 1);
+                                f1_halo_telemetry::telemetry::Packet::Participants(h, names)
+                            }
+                            other => other,
+                        };
                         if let f1_halo_telemetry::telemetry::Packet::Telemetry(_, t) = packet {
                             let at = 480 + 544;
                             bytes[at + 28..at + 32]

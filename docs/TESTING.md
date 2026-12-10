@@ -1,5 +1,67 @@
 # Verifica RIE
 
+## Compatibilità v7.2 — 10 dicembre 2026
+
+Baseline 391 test/41 replay v7.1 preservata. Risultato finale:393 test passati,
+0 falliti/ignorati, fmt/check/Clippy `-D warnings`, Release/esempi e6 benchmark.
+Fixture SDK 10 indipendente generata con il C pubblico; SDK 7/9 conservati.
+Negative future11/layout/wide incompatibili e recovery temporizzato10 s.
+Tutti41 analysis confrontati integralmente, solo versione diversa.
+
+Sette test sorgente headless su mapping privati test-sources: UDP e Swofty/Mixed
+7/9/10.7 parità live/replay; build Debug di test separata dalla Release utente
+senza test-sources. Tre catture reali read-only con altre3 parità integrali.
+Nessun overlay sintetico sopra il gioco, nessuna interruzione di F1/Swofty.
+Mixed reale non certificato: precondizioni EA mancanti restano rifiuti.
+[Risultati, hash e limiti](RIE_V7_2_SDK_COMPATIBILITY_REPORT.md).
+
+## Verifiche hotfix RIE v7.1 — 10 dicembre 2026
+
+Eseguito `scripts/Build.ps1 -Test -Examples -Bench` con
+`CARGO_TARGET_DIR=.cache/rie-v7-1-20261210-ccbe16e6/target` e toolchain GNU/LLVM
+documentata: fmt/check/391 test seriali/Clippy `-D warnings`/Release/esempi e
+6 benchmark PASS. La Release è senza test-sources; test su mapping isolati
+mediante la feature documentata.121 input sorgenti/fixture/script/asset congelati.
+
+Nuove regressioni per SDK 9 e rifiuto10/layout errato, reason code esatti,
+mapping zero/Busy/incoerente/stale/riconnessione, FLBK con contatori azzerati,
+target scaduto/incompatibile, duplicati, export A/B durante finalizzazione e
+fallimenti di avvio/salvataggio. Il test corruzione localizza il frame dopo
+l'header variabile, mantenendo la verifica d'integrità.
+
+41 replay finali (25 normalizzati,16 raw; B2 v4 separato),40 interi analysis
+uguali salvo versione; solo raw A cambia con il fix FLBK. Ogni differenza è
+salvata e revisionata. Sette smoke nativi sintetici e sei catture complete con
+parità dell'intero analysis. Due smoke aggiunti usano la fixture C SDK 9 tramite
+il terzo argomento dell'esempio `swofty_demo`; `-` come destinazione disabilita
+UDP. Il simulatore rifiuta mapping reali già esistenti.
+
+Evidenze, hash, risultati e limiti: [report v7.1](RIE_V7_1_HOTFIX_REPORT.md).
+Test reali minimi: [preflight e sequenze mirate](RIE_V7_1_REAL_WORLD_TEST_PLAN.md).
+Nessuna prova sintetica/replay equivale a VERIFIED_REAL o impatto FPS nel gioco.
+
+## Revisione v7 — 10 dicembre 2026
+
+Target isolato: `.cache/rie-v7-20261210-1004dc83/target`. Esecuzione richiesta:
+`$env:CARGO_TARGET_DIR = Join-Path $PWD '.cache/rie-v7-20261210-1004dc83/target'`,
+poi `./scripts/Build.ps1 -Test -Examples -Bench`. Mantiene GNU/LLVM documentati,
+formatting, check, suite seriale `test-sources`, Clippy `-D warnings`, Release
+senza simulatori abilitati ed esempi/benchmark separati.
+
+`tests/v7.rs` copre preparazione negativa e primo giro parziale reale, ordine dei
+gruppi al traguardo e scadenza, perdita/clock assente/numero incoerente,
+invalidità/box durante l'attesa, History tardiva/duplicata/invalidante,
+episodi ripetuti, campi opzionali e metadati con valori/stamp. Le suite esistenti
+mantengono pause, rewind, cambio epoca, parser, recorder Manual/Automatic,
+rotazione, budget, shutdown e parità. I test Mixed distinguono duplicati ghost
+inattivi da nomi realmente duplicati fra partecipanti attivi.
+
+Replay storico, riparsing UDP, prova routing/fusione e smoke nativo sono livelli
+distinti. Gli input Live originari non sono presenti in B normalizzato: quel
+replay non dimostra la correzione upstream. Controlli finali, hash, differenze
+complete e benchmark v6/v7 sono descritti nel [report v7](RIE_V7_STABILIZATION_REPORT.md).
+Le prove in gioco restano separate nel [piano reale](RIE_V7_REAL_WORLD_TEST_PLAN.md).
+
 ## Isolamento dei test dal gioco
 
 La suite completa usa `cargo test --locked --features test-sources -- --test-threads=1`.

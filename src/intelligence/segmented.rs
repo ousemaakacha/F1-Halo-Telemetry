@@ -60,6 +60,12 @@ pub struct Segment {
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct SessionManifest {
+    #[serde(default)]
+    pub recorder_build: Option<crate::runtime::BuildIdentity>,
+    #[serde(default)]
+    pub finalized_unix_ms: Option<u64>,
+    #[serde(default)]
+    pub capture_content: Option<super::recording::CaptureContent>,
     pub schema_version: u32,
     pub recording_id: String,
     pub application_version: String,
@@ -186,11 +192,22 @@ impl SessionRecorder {
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default();
         let id = format!("{:x}-{:x}", created.as_nanos(), std::process::id());
-        let executable_fnv1a64 = file_fingerprint(&std::env::current_exe()?)?.1;
+        let runtime = crate::runtime::identity();
+        let executable_fnv1a64 = runtime.executable_fnv1a64.clone().ok_or_else(|| {
+            io::Error::other(
+                runtime
+                    .fingerprint_error
+                    .clone()
+                    .unwrap_or_else(|| "Executable fingerprint unavailable".into()),
+            )
+        })?;
         let mut recorder = Self {
             root: path.into(),
             manifest_path,
             manifest: SessionManifest {
+                recorder_build: Some(runtime.clone()),
+                finalized_unix_ms: None,
+                capture_content: None,
                 schema_version: 2,
                 recording_id: id,
                 application_version: env!("CARGO_PKG_VERSION").into(),
@@ -357,11 +374,16 @@ impl SessionRecorder {
         result
     }
 
-    pub fn finish(
+    pub fn finish(self, dropped_inputs: u64, error: Option<String>) -> io::Result<CaptureStats> {
+        self.finish_with_manifest(dropped_inputs, error)
+            .map(|v| v.0)
+    }
+
+    pub fn finish_with_manifest(
         mut self,
         dropped_inputs: u64,
         error: Option<String>,
-    ) -> io::Result<CaptureStats> {
+    ) -> io::Result<(CaptureStats, SessionManifest)> {
         let error = error.or_else(|| self.stats.error.clone());
         self.stats.dropped_inputs = dropped_inputs;
         self.stats.complete = error.is_none() && dropped_inputs == 0;
@@ -372,9 +394,11 @@ impl SessionRecorder {
             self.stats.error = Some(error.to_string());
         }
         self.manifest.stats = self.stats.clone();
+        self.manifest.finalized_unix_ms = crate::runtime::unix_ms();
+        self.manifest.capture_content = Some(self.stats.content());
         write_manifest(&self.manifest_path, &self.manifest)?;
         closed?;
-        Ok(self.stats)
+        Ok((self.stats, self.manifest))
     }
 }
 
@@ -398,9 +422,18 @@ pub fn read_manifest(path: &Path) -> io::Result<SessionManifest> {
         .validate()
         .map_err(io::Error::other)?;
     if manifest.schema_version != 2
+        || manifest.recorder_build.as_ref().is_some_and(|b| {
+            b.application_version != manifest.application_version
+                || b.algorithm_version != manifest.algorithm_version
+                || b.schema_version != manifest.schema_version
+                || b.executable_fnv1a64.as_deref() != Some(manifest.executable_fnv1a64.as_str())
+        })
         || manifest.recording_id.is_empty()
         || manifest.segments.is_empty()
         || manifest.segments.len() > 4096
+        || manifest
+            .capture_content
+            .is_some_and(|content| content != manifest.stats.content())
         || (manifest.stats.complete
             && (manifest.stats.dropped_inputs != 0 || manifest.stats.error.is_some()))
     {

@@ -1,5 +1,14 @@
 # Race Intelligence — progetto tecnico
 
+## Hotfix v7.1 — 10 dicembre 2026
+
+`rie-deterministic-7.1` corregge acquisizione Live compatibile, distinzione del
+reset con target FLBK e associazione degli export. Non cambia soglie Mixed,
+ammissione dei giri, input allineati o politica dei riferimenti v7. I reset
+privi di target compatibile restano conservativi; `restarts` non certifica
+l'azione dell'utente. Metadati della build e della cattura sono esterni
+all'oggetto deterministico `analysis`. [Report e limiti](RIE_V7_1_HOTFIX_REPORT.md).
+
 ## Stabilizzazione v6 — 9 dicembre 2026
 
 `rie-deterministic-6` separa sorgente HUD e dominio analitico EA, conserva la

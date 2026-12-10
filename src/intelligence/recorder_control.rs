@@ -3,10 +3,11 @@ use super::{
     AcquisitionDiagnostics, AcquisitionWindow, RunReport,
     analysis::{Config, Engine},
     model::{Frame, Source},
-    recording::{CaptureStats, Replay},
+    recording::{CaptureIdentity, CaptureStats, Replay},
     save_report,
     segmented::{RecordingOptions, SessionRecorder, free_bytes},
 };
+use crate::telemetry::sources::AnalysisState;
 use crate::telemetry::{Connection, Snapshot, sources::ActiveSource, state::DAMAGE_TTL};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -31,8 +32,58 @@ pub enum Mode {
     Automatic,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub enum RecordingProgress {
+    #[default]
+    WaitingForTelemetry,
+    Recording,
+    AnalysisLimited,
+    SourceTransitionPending,
+    NoAnalyticalFrames,
+}
+impl RecordingProgress {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::WaitingForTelemetry => "Waiting for telemetry",
+            Self::Recording => "Recording",
+            Self::AnalysisLimited => "Analysis limited",
+            Self::SourceTransitionPending => "Source transition pending",
+            Self::NoAnalyticalFrames => "No analytical frames",
+        }
+    }
+    fn observe(frames: u64, duration_us: u64, state: AnalysisState, receiving: bool) -> Self {
+        if frames > 0 {
+            return if state == AnalysisState::SwoftyLimited {
+                Self::AnalysisLimited
+            } else {
+                Self::Recording
+            };
+        }
+        if duration_us < 5_000_000
+            || !receiving
+            || matches!(
+                state,
+                AnalysisState::Waiting | AnalysisState::EaPaused | AnalysisState::SessionEnded
+            )
+        {
+            Self::WaitingForTelemetry
+        } else if state == AnalysisState::SourceTransitionPending {
+            Self::SourceTransitionPending
+        } else {
+            Self::NoAnalyticalFrames
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct RecorderStatus {
+    pub capture_id: Option<String>,
+    pub finalizing: bool,
+    pub export_pending: bool,
+    pub export_error: Option<String>,
+    pub exported_capture_id: Option<String>,
+    pub progress: RecordingProgress,
+    pub capture_content: Option<super::recording::CaptureContent>,
     pub mode: Mode,
     pub recording: bool,
     pub state: String,
@@ -58,6 +109,13 @@ pub struct RecorderStatus {
 impl Default for RecorderStatus {
     fn default() -> Self {
         Self {
+            capture_id: None,
+            finalizing: false,
+            export_pending: false,
+            export_error: None,
+            exported_capture_id: None,
+            progress: RecordingProgress::default(),
+            capture_content: None,
             mode: Mode::Manual,
             recording: false,
             state: "Idle".into(),
@@ -240,6 +298,7 @@ impl RecorderService {
             last_valid_session: None,
             analysis_losses,
             saves: Vec::new(),
+            pending_export: None,
         };
         let thread = thread::Builder::new()
             .name("f1-telemetry-recorder".into())
@@ -328,6 +387,7 @@ impl Drop for RecorderService {
 }
 
 struct Capture {
+    identity: CaptureIdentity,
     writer: SessionRecorder,
     engine: Engine,
     key: Option<SessionKey>,
@@ -335,6 +395,11 @@ struct Capture {
     loss_baseline: u64,
     seen_losses: u64,
     acquisition_baseline: Option<AcquisitionDiagnostics>,
+}
+struct SaveJob {
+    path: PathBuf,
+    capture_id: String,
+    thread: JoinHandle<()>,
 }
 struct Disk {
     preferences: Preferences,
@@ -350,7 +415,8 @@ struct Disk {
     blocked_key: Option<SessionKey>,
     last_valid_session: Option<Instant>,
     analysis_losses: Arc<AtomicU64>,
-    saves: Vec<JoinHandle<()>>,
+    saves: Vec<SaveJob>,
+    pending_export: Option<(PathBuf, String)>,
 }
 fn unique_path(directory: &Path, extension: &str) -> PathBuf {
     static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -382,6 +448,14 @@ impl Disk {
         if self.current.is_some() || self.preferences.mode == Mode::Disabled {
             return;
         }
+        // A failed new capture must never leave the preceding capture implicitly selected.
+        {
+            let mut status = self.status.write().unwrap_or_else(|e| e.into_inner());
+            status.path = None;
+            status.capture_id = None;
+            status.exported_report = None;
+            status.exported_capture_id = None;
+        }
         let path = explicit.unwrap_or_else(|| unique_path(&self.preferences.directory, "f1rie"));
         let result = (|| {
             if !self.preferences.options.raw_udp && !self.preferences.options.normalized_frames {
@@ -397,6 +471,7 @@ impl Disk {
                 self.metadata.clone(),
             )?;
             Ok(Capture {
+                identity: CaptureIdentity::from_manifest(&path, &writer.manifest),
                 writer,
                 engine: Engine::new(self.config.clone()).map_err(io::Error::other)?,
                 key,
@@ -415,6 +490,7 @@ impl Disk {
             Ok(capture) => {
                 let mut status = self.status.write().unwrap_or_else(|e| e.into_inner());
                 *status = RecorderStatus {
+                    capture_id: capture.identity.capture_id.clone(),
                     mode: self.preferences.mode,
                     recording: true,
                     state: "REC".into(),
@@ -517,8 +593,12 @@ impl Disk {
                 .load(SeqCst)
                 .saturating_sub(capture.loss_baseline);
         let mut stats = capture.writer.stats.clone();
-        match capture.writer.finish(losses, error.clone()) {
-            Ok(final_stats) => stats = final_stats,
+        let mut identity = capture.identity;
+        match capture.writer.finish_with_manifest(losses, error.clone()) {
+            Ok((final_stats, manifest)) => {
+                stats = final_stats;
+                identity = CaptureIdentity::from_manifest(&path, &manifest);
+            }
             Err(e) => {
                 error = Some(e.to_string());
                 stats.complete = false;
@@ -538,7 +618,16 @@ impl Disk {
             super::acquisition::micros(self.clock, capture.start),
             super::acquisition::micros(self.clock, Instant::now()),
         );
+        identity.source_epoch_start = acquisition_window.baseline.as_ref().map(|v| v.source_epoch);
+        identity.source_epoch_end = acquisition.as_ref().map(|v| v.source_epoch);
+        let capture_id = identity
+            .capture_id
+            .clone()
+            .expect("session recorders assign an ID");
         let report = RunReport {
+            analysis_build: crate::runtime::identity().clone(),
+            capture_identity: Some(identity),
+            capture_content: Some(stats.content()),
             analysis: capture.engine.report(),
             capture: Some(stats),
             dropped_inputs: losses,
@@ -551,6 +640,7 @@ impl Disk {
         {
             let mut status = self.status.write().unwrap_or_else(|e| e.into_inner());
             status.recording = false;
+            status.finalizing = true;
             status.state = "Saving · verifying files".into();
             status.duration_us = capture
                 .start
@@ -562,18 +652,27 @@ impl Disk {
         // Bound verification jobs if the user starts/stops repeatedly during a long scan.
         if self.saves.len() >= 2 {
             let previous = self.saves.remove(0);
-            if previous.join().is_err() {
-                self.error("Save verification worker panicked");
-            }
+            self.complete_save(previous);
         }
         let shared = self.status.clone();
         let started = capture.start;
+        let saved_path = path.clone();
         let job = thread::Builder::new()
             .name("f1-recorder-save".into())
             .spawn(move || finish_save(path, report, shared, started));
         match job {
-            Ok(job) => self.saves.push(job),
-            Err(e) => self.error(e),
+            Ok(job) => self.saves.push(SaveJob {
+                path: saved_path,
+                capture_id,
+                thread: job,
+            }),
+            Err(e) => {
+                self.status
+                    .write()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .finalizing = false;
+                self.error(e);
+            }
         }
     }
     fn lifecycle(&mut self, now: Instant) {
@@ -608,6 +707,25 @@ impl Disk {
     }
     fn update(&self) {
         if let Some(capture) = &self.current {
+            let acquisition = self
+                .feed
+                .acquisition
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone();
+            let state = acquisition
+                .as_ref()
+                .map_or(AnalysisState::Waiting, |v| v.sources.analysis_state);
+            let receiving = acquisition.as_ref().is_some_and(|v| {
+                capture.acquisition_baseline.as_ref().map_or(
+                    v.sources.live_frames > 0 || v.network.received > 0,
+                    |start| {
+                        start.source_epoch == v.source_epoch
+                            && (v.sources.live_frames > start.sources.live_frames
+                                || v.network.received > start.network.received)
+                    },
+                )
+            });
             let path = self
                 .status
                 .read()
@@ -634,41 +752,112 @@ impl Disk {
                 .as_micros()
                 .min(u128::from(u64::MAX)) as u64;
             let budget = capture.writer.manifest.options.session_bytes;
+            status.progress =
+                RecordingProgress::observe(status.frames, status.duration_us, state, receiving);
             status.warning = if low_space {
                 Some("Disk space is running low".into())
             } else if status.bytes >= budget - budget / 10 {
                 Some("Session budget is above 90%".into())
+            } else if status.progress == RecordingProgress::SourceTransitionPending {
+                Some("Live data received; EA context retained. Stop & Save, then Reset acquisition to start a new source epoch.".into())
+            } else if status.progress == RecordingProgress::NoAnalyticalFrames {
+                Some("Telemetry received, but no analytical frames recorded. Check session and source diagnostics.".into())
             } else {
                 None
             };
         }
     }
-    fn export(&self) -> io::Result<()> {
+    fn write_export(
+        &self,
+        mut report: serde_json::Value,
+        capture_id: &str,
+        finalized: bool,
+    ) -> io::Result<()> {
+        let output = unique_path(&self.preferences.directory, "report.json");
+        fs::create_dir_all(&self.preferences.directory)?;
+        report["export"] = serde_json::json!({"capture_id":capture_id,"exported_unix_ms":crate::runtime::unix_ms(),"exporting_build":crate::runtime::identity(),"finalized":finalized});
+        save_report(&output, &report)?;
+        let mut status = self.status.write().unwrap_or_else(|e| e.into_inner());
+        status.exported_report = Some(output);
+        status.exported_capture_id = Some(capture_id.into());
+        status.export_pending = false;
+        status.export_error = None;
+        Ok(())
+    }
+
+    fn export_saved(&self, path: &Path, capture_id: &str) -> io::Result<()> {
+        let report: serde_json::Value =
+            serde_json::from_slice(&fs::read(sidecar(path, ".run.json"))?)?;
+        if report
+            .pointer("/capture_identity/capture_id")
+            .and_then(|v| v.as_str())
+            != Some(capture_id)
+        {
+            return Err(io::Error::other(
+                "Report capture ID does not match the selected recording",
+            ));
+        }
+        self.write_export(report, capture_id, true)
+    }
+
+    fn export(&mut self) -> io::Result<()> {
         let status = self
             .status
             .read()
             .unwrap_or_else(|e| e.into_inner())
             .clone();
-        let output = unique_path(&self.preferences.directory, "report.json");
-        fs::create_dir_all(&self.preferences.directory)?;
+        // A newer explicit request supersedes a pending one; never silently select last_saved.
+        self.pending_export = None;
         if let Some(capture) = &self.current {
-            save_report(
-                &output,
-                &serde_json::json!({"analysis":capture.engine.report(),"capture":capture.writer.stats,"finalized":false}),
-            )?;
+            self.write_export(serde_json::json!({"analysis":capture.engine.report(),"analysis_build":crate::runtime::identity(),"capture":capture.writer.stats,"capture_identity":capture.identity,"capture_content":capture.writer.stats.content(),"finalized":false}),capture.identity.capture_id.as_deref().unwrap(),false)
         } else {
-            let path = status
-                .last_saved
-                .ok_or_else(|| io::Error::other("No saved recording; use Stop & Save first"))?;
-            let report: serde_json::Value =
-                serde_json::from_slice(&fs::read(sidecar(&path, ".run.json"))?)?;
-            save_report(&output, &report)?;
+            let path = status.path.ok_or_else(|| {
+                io::Error::other("No recording selected; record and use Stop & Save first")
+            })?;
+            let id = status
+                .capture_id
+                .ok_or_else(|| io::Error::other("Selected recording has no capture ID"))?;
+            if self
+                .saves
+                .iter()
+                .any(|job| job.path == path && job.capture_id == id)
+                || status.finalizing
+            {
+                self.pending_export = Some((path, id));
+                let mut status = self.status.write().unwrap_or_else(|e| e.into_inner());
+                status.export_pending = true;
+                status.export_error = None;
+                status.exported_report = None;
+                status.exported_capture_id = None;
+                Ok(())
+            } else {
+                self.export_saved(&path, &id)
+            }
         }
-        self.status
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .exported_report = Some(output);
-        Ok(())
+    }
+
+    fn complete_save(&mut self, job: SaveJob) {
+        let saved = job.thread.join().is_ok();
+        if !saved {
+            self.error("Save verification worker panicked");
+        }
+        if self
+            .pending_export
+            .as_ref()
+            .is_some_and(|(p, id)| *p == job.path && *id == job.capture_id)
+        {
+            self.pending_export = None;
+            let result = if saved {
+                self.export_saved(&job.path, &job.capture_id)
+            } else {
+                Err(io::Error::other("Selected capture save worker failed"))
+            };
+            if let Err(error) = result {
+                let mut status = self.status.write().unwrap_or_else(|e| e.into_inner());
+                status.export_pending = false;
+                status.export_error = Some(error.to_string());
+            }
+        }
     }
     fn run(&mut self) -> io::Result<Option<CaptureStats>> {
         let mut last_update = Instant::now();
@@ -699,7 +888,10 @@ impl Disk {
                     Command::Stop if self.preferences.mode == Mode::Manual => self.close(None),
                     Command::Export => {
                         if let Err(e) = self.export() {
-                            self.error(e);
+                            self.status
+                                .write()
+                                .unwrap_or_else(|e| e.into_inner())
+                                .export_error = Some(e.to_string());
                         }
                     }
                     Command::OpenFolder => {
@@ -734,19 +926,16 @@ impl Disk {
             }
             let mut index = 0;
             while index < self.saves.len() {
-                if self.saves[index].is_finished() {
+                if self.saves[index].thread.is_finished() {
                     let job = self.saves.swap_remove(index);
-                    if job.join().is_err() {
-                        self.error("Save verification worker panicked");
-                    }
+                    self.complete_save(job);
                 } else {
                     index += 1;
                 }
             }
         }
-        for job in self.saves.drain(..) {
-            job.join()
-                .map_err(|_| io::Error::other("save verification worker panicked"))?;
+        for job in std::mem::take(&mut self.saves) {
+            self.complete_save(job);
         }
         Ok(self
             .status
@@ -786,7 +975,7 @@ fn finish_save(
             capture.error = Some(error.to_string());
         }
     }
-    let diagnostic = serde_json::json!({"integrity_verified":verified,"capture":report.capture,
+    let diagnostic = serde_json::json!({"integrity_verified":verified,"capture":report.capture,"capture_content":report.capture_content,"capture_identity":report.capture_identity,"analysis_build":report.analysis_build,
         "acquisition":report.acquisition,"acquisition_window":report.acquisition_window,
         "recording_error":report.recording_error});
     let export = save_report(&sidecar(&path, ".diagnostics.json"), &diagnostic)
@@ -821,11 +1010,13 @@ fn finish_save(
         status.last_save_error = report.recording_error.clone();
     }
     if status.path.as_ref() == Some(&path) && !status.recording {
+        status.finalizing = false;
         status.verified = verified;
         if let Some(bytes) = bytes {
             status.bytes = bytes;
         }
         status.capture = report.capture;
+        status.capture_content = report.capture_content;
         status.error = report.recording_error;
         status.state = if status.error.is_some() {
             "Save error"
@@ -841,6 +1032,13 @@ fn finish_save(
             .is_some_and(|s| s.dropped_inputs > 0)
         {
             status.warning = Some("Recording contains queue losses".into());
+        } else if matches!(
+            status.capture_content,
+            Some(
+                super::recording::CaptureContent::Empty | super::recording::CaptureContent::RawOnly
+            )
+        ) {
+            status.warning = Some("No analytical frames saved; file integrity does not establish an analytical dataset.".into());
         }
     }
 }
@@ -1187,13 +1385,156 @@ mod tests {
             last_valid_session: None,
             analysis_losses: Arc::new(AtomicU64::new(0)),
             saves: Vec::new(),
+            pending_export: None,
         }
     }
     fn finish_disk(disk: &mut Disk) {
         disk.close(None);
-        for save in disk.saves.drain(..) {
-            save.join().unwrap();
+        for save in std::mem::take(&mut disk.saves) {
+            disk.complete_save(save);
         }
+    }
+
+    #[test]
+    fn export_waits_for_selected_capture_instead_of_using_previous_saved_report() {
+        let directory = Directory::new();
+        let mut disk = disk(&directory);
+        disk.begin(None, None);
+        disk.data(Data::Frame(synthetic::session()[0].clone(), 0))
+            .unwrap();
+        let id_a = disk
+            .current
+            .as_ref()
+            .unwrap()
+            .identity
+            .capture_id
+            .clone()
+            .unwrap();
+        finish_disk(&mut disk);
+        disk.export().unwrap();
+        let exported_a = disk.status.read().unwrap().exported_report.clone().unwrap();
+        let a: serde_json::Value = serde_json::from_slice(&fs::read(exported_a).unwrap()).unwrap();
+        assert_eq!(a["capture_identity"]["capture_id"], id_a);
+        disk.begin(None, None);
+        let id_b = disk
+            .current
+            .as_ref()
+            .unwrap()
+            .identity
+            .capture_id
+            .clone()
+            .unwrap();
+        assert_ne!(id_a, id_b);
+        disk.export().unwrap();
+        let live = disk.status.read().unwrap().exported_report.clone().unwrap();
+        let live: serde_json::Value = serde_json::from_slice(&fs::read(live).unwrap()).unwrap();
+        assert_eq!(live["export"]["capture_id"], id_b);
+        assert_eq!(live["export"]["finalized"], false);
+        disk.data(Data::Frame(synthetic::session()[1].clone(), 0))
+            .unwrap();
+        disk.close(None);
+        // Completion has not been consumed by the disk loop, even if its worker has already finished.
+        disk.export().unwrap();
+        assert!(disk.status.read().unwrap().export_pending);
+        assert!(disk.status.read().unwrap().exported_report.is_none());
+        finish_disk(&mut disk);
+        let exported_b = disk.status.read().unwrap().exported_report.clone().unwrap();
+        let b: serde_json::Value = serde_json::from_slice(&fs::read(&exported_b).unwrap()).unwrap();
+        assert_eq!(b["capture_identity"]["capture_id"], id_b);
+        assert_eq!(b["export"]["capture_id"], id_b);
+        assert_eq!(b["export"]["finalized"], true);
+        assert_eq!(b["capture"]["frames"], 1);
+        assert_eq!(
+            b["capture_identity"]["recorder_build"]["build_id"],
+            crate::runtime::identity().build_id
+        );
+        assert_eq!(
+            b["analysis_build"]["algorithm_version"],
+            crate::intelligence::analysis::ALGORITHM_VERSION
+        );
+        disk.export().unwrap();
+        let repeated = disk.status.read().unwrap().exported_report.clone().unwrap();
+        assert_ne!(repeated, exported_b);
+        let repeated: serde_json::Value =
+            serde_json::from_slice(&fs::read(repeated).unwrap()).unwrap();
+        assert_eq!(repeated["capture_identity"], b["capture_identity"]);
+        assert_eq!(repeated["analysis"], b["analysis"]);
+        let mut restarted = super::tests::disk(&directory);
+        assert!(restarted.export().is_err());
+        assert!(restarted.status.read().unwrap().exported_report.is_none());
+    }
+
+    #[test]
+    fn failed_start_or_finalization_never_exports_the_previous_capture() {
+        let directory = Directory::new();
+        let mut disk = disk(&directory);
+        disk.begin(None, None);
+        finish_disk(&mut disk);
+        disk.export().unwrap();
+        let previous = disk.status.read().unwrap().path.clone().unwrap();
+        disk.begin(Some(previous), None);
+        assert!(disk.current.is_none());
+        assert!(disk.status.read().unwrap().capture_id.is_none());
+        assert!(disk.export().is_err());
+        disk.begin(None, None);
+        let selected = disk.status.read().unwrap().path.clone().unwrap();
+        // An owned directory blocks the sidecar write without changing any source capture.
+        fs::create_dir(sidecar(&selected, ".diagnostics.json")).unwrap();
+        disk.close(None);
+        disk.export().unwrap();
+        assert!(disk.status.read().unwrap().export_pending);
+        finish_disk(&mut disk);
+        let status = disk.status.read().unwrap();
+        assert_eq!(status.state, "Save error");
+        assert!(status.export_error.is_some());
+        assert!(status.exported_report.is_none());
+        assert!(!status.finalizing);
+        assert!(!status.export_pending);
+    }
+
+    #[test]
+    fn empty_incomplete_and_mismatched_capture_exports_remain_explicit() {
+        let directory = Directory::new();
+        let mut disk = disk(&directory);
+        disk.begin(None, None);
+        finish_disk(&mut disk);
+        disk.export().unwrap();
+        let empty = disk.status.read().unwrap().exported_report.clone().unwrap();
+        let empty: serde_json::Value = serde_json::from_slice(&fs::read(empty).unwrap()).unwrap();
+        assert_eq!(empty["capture_content"], "Empty");
+        assert_eq!(empty["capture"]["complete"], true);
+        disk.begin(None, None);
+        let selected = disk
+            .current
+            .as_ref()
+            .unwrap()
+            .identity
+            .capture_id
+            .clone()
+            .unwrap();
+        disk.close(Some("Explicit synthetic input interruption".into()));
+        finish_disk(&mut disk);
+        disk.export().unwrap();
+        let incomplete = disk.status.read().unwrap().exported_report.clone().unwrap();
+        let incomplete: serde_json::Value =
+            serde_json::from_slice(&fs::read(incomplete).unwrap()).unwrap();
+        assert_eq!(incomplete["capture_identity"]["capture_id"], selected);
+        assert_eq!(incomplete["capture"]["complete"], false);
+        let path = disk.status.read().unwrap().path.clone().unwrap();
+        let mut mismatched = incomplete;
+        mismatched["capture_identity"]["capture_id"] = serde_json::json!("other-capture");
+        // Corrupt only this owned temporary test report; export must fail before creating an output.
+        fs::write(
+            sidecar(&path, ".run.json"),
+            serde_json::to_vec(&mismatched).unwrap(),
+        )
+        .unwrap();
+        assert!(
+            disk.export()
+                .unwrap_err()
+                .to_string()
+                .contains("capture ID")
+        );
     }
 
     #[test]
@@ -1362,11 +1703,88 @@ mod tests {
             assert!(stats.complete);
             assert_eq!(stats.frames, u64::from(frames_enabled));
             assert_eq!(stats.datagrams, u64::from(!frames_enabled));
+            let content = stats.content();
+            assert_eq!(
+                content,
+                if frames_enabled {
+                    super::super::recording::CaptureContent::AnalyticalFrames
+                } else {
+                    super::super::recording::CaptureContent::RawOnly
+                }
+            );
+            let manifest = super::super::segmented::read_manifest(
+                &super::super::segmented::manifest_path(&path),
+            )
+            .unwrap();
+            assert_eq!(manifest.capture_content, Some(content));
             assert!(
                 validation::analyze(&path, Default::default())
                     .unwrap()
                     .capture_complete
             );
         }
+    }
+
+    #[test]
+    fn empty_capture_is_physically_complete_and_explicitly_without_analytical_frames() {
+        let directory = Directory::new();
+        let mut service = directory.service(Mode::Manual);
+        service.start_manual().unwrap();
+        let path = wait(&service, |s| s.recording).path.unwrap();
+        service.finish().unwrap();
+        let report = validation::analyze(&path, Default::default()).unwrap();
+        assert!(report.capture_complete);
+        assert_eq!(
+            report.capture_content,
+            super::super::recording::CaptureContent::Empty
+        );
+        assert_eq!(
+            report.session_manifest.unwrap().capture_content,
+            Some(report.capture_content)
+        );
+        assert!(
+            service
+                .status()
+                .warning
+                .unwrap()
+                .contains("No analytical frames")
+        );
+    }
+
+    #[test]
+    fn recorder_progress_distinguishes_waiting_silent_pause_and_live_source_transition() {
+        assert_eq!(
+            RecordingProgress::observe(0, 4_999_999, AnalysisState::SourceTransitionPending, true),
+            RecordingProgress::WaitingForTelemetry
+        );
+        assert_eq!(
+            RecordingProgress::observe(0, 6_000_000, AnalysisState::EaPaused, true),
+            RecordingProgress::WaitingForTelemetry
+        );
+        assert_eq!(
+            RecordingProgress::observe(
+                0,
+                6_000_000,
+                AnalysisState::EaTemporarilyUnavailable,
+                false
+            ),
+            RecordingProgress::WaitingForTelemetry
+        );
+        assert_eq!(
+            RecordingProgress::observe(0, 6_000_000, AnalysisState::SourceTransitionPending, true),
+            RecordingProgress::SourceTransitionPending
+        );
+        assert_eq!(
+            RecordingProgress::observe(0, 6_000_000, AnalysisState::SwoftyLimited, true),
+            RecordingProgress::NoAnalyticalFrames
+        );
+        assert_eq!(
+            RecordingProgress::observe(1, 6_000_000, AnalysisState::SwoftyLimited, true),
+            RecordingProgress::AnalysisLimited
+        );
+        assert_eq!(
+            RecordingProgress::observe(1, 6_000_000, AnalysisState::MixedCompatible, true),
+            RecordingProgress::Recording
+        );
     }
 }

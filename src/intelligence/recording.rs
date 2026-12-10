@@ -30,6 +30,8 @@ fn checksum(kind: u8, at_us: u64, payload: &[u8]) -> u32 {
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct CaptureHeader {
+    #[serde(default)]
+    pub recorder_build: Option<crate::runtime::BuildIdentity>,
     pub schema_version: u32,
     pub application_version: String,
     pub created_unix_ms: u64,
@@ -46,6 +48,32 @@ pub struct CaptureStats {
     pub dropped_inputs: u64,
     pub complete: bool,
     pub error: Option<String>,
+}
+
+/// Content and physical integrity are separate: an empty file can be complete.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum CaptureContent {
+    Empty,
+    RawOnly,
+    AnalyticalFrames,
+}
+
+impl CaptureContent {
+    pub fn from_counts(frames: u64, datagrams: u64) -> Self {
+        if frames > 0 {
+            Self::AnalyticalFrames
+        } else if datagrams > 0 {
+            Self::RawOnly
+        } else {
+            Self::Empty
+        }
+    }
+}
+
+impl CaptureStats {
+    pub fn content(&self) -> CaptureContent {
+        CaptureContent::from_counts(self.frames, self.datagrams)
+    }
 }
 
 pub struct Recorder {
@@ -85,6 +113,7 @@ impl Recorder {
             stats: CaptureStats::default(),
         };
         let header = CaptureHeader {
+            recorder_build: Some(crate::runtime::identity().clone()),
             schema_version: SCHEMA_VERSION,
             application_version: env!("CARGO_PKG_VERSION").into(),
             created_unix_ms: SystemTime::now()
@@ -179,6 +208,39 @@ impl Recorder {
         self.writer.flush()?;
         self.writer.get_ref().sync_all()?;
         Ok((self.stats, self.bytes, format!("{:016x}", self.hash64)))
+    }
+}
+
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+pub struct CaptureIdentity {
+    pub recorder_application_version: Option<String>,
+    pub recorder_algorithm_version: Option<String>,
+    pub recorder_executable_fnv1a64: Option<String>,
+    pub capture_id: Option<String>,
+    pub recording_path: PathBuf,
+    pub manifest_path: Option<PathBuf>,
+    pub started_unix_ms: Option<u64>,
+    pub finalized_unix_ms: Option<u64>,
+    pub source_epoch_start: Option<u64>,
+    pub source_epoch_end: Option<u64>,
+    pub recorder_build: Option<crate::runtime::BuildIdentity>,
+}
+impl CaptureIdentity {
+    pub fn from_manifest(path: &Path, manifest: &SessionManifest) -> Self {
+        let path = std::env::current_dir().unwrap_or_default().join(path);
+        Self {
+            recorder_application_version: Some(manifest.application_version.clone()),
+            recorder_algorithm_version: Some(manifest.algorithm_version.clone()),
+            recorder_executable_fnv1a64: Some(manifest.executable_fnv1a64.clone())
+                .filter(|v| !v.is_empty()),
+            capture_id: Some(manifest.recording_id.clone()),
+            manifest_path: Some(manifest_path(&path)),
+            recording_path: path,
+            started_unix_ms: Some(manifest.created_unix_ms),
+            finalized_unix_ms: manifest.finalized_unix_ms,
+            recorder_build: manifest.recorder_build.clone(),
+            ..Default::default()
+        }
     }
 }
 
@@ -354,6 +416,7 @@ impl Replay {
             if self.current_header.recording_id.as_ref() != Some(&manifest.recording_id)
                 || self.current_header.segment_index != Some(segment.index)
                 || self.current_header.application_version != manifest.application_version
+                || self.current_header.recorder_build != manifest.recorder_build
             {
                 return Err(invalid("session segment identity mismatch"));
             }
@@ -538,5 +601,36 @@ impl Replay {
 
     pub fn session_manifest(&self) -> Option<&SessionManifest> {
         self.manifest.as_ref()
+    }
+
+    pub fn capture_identity(&self) -> CaptureIdentity {
+        if let Some(manifest) = &self.manifest {
+            return CaptureIdentity::from_manifest(
+                &self.path.with_file_name(&manifest.segments[0].file),
+                manifest,
+            );
+        }
+        CaptureIdentity {
+            recorder_application_version: self
+                .header
+                .recorder_build
+                .as_ref()
+                .map(|b| b.application_version.clone()),
+            recorder_algorithm_version: self
+                .header
+                .recorder_build
+                .as_ref()
+                .map(|b| b.algorithm_version.clone()),
+            recorder_executable_fnv1a64: self
+                .header
+                .recorder_build
+                .as_ref()
+                .and_then(|b| b.executable_fnv1a64.clone()),
+            capture_id: self.header.recording_id.clone(),
+            recording_path: std::env::current_dir().unwrap_or_default().join(&self.path),
+            started_unix_ms: Some(self.header.created_unix_ms),
+            recorder_build: self.header.recorder_build.clone(),
+            ..Default::default()
+        }
     }
 }

@@ -640,7 +640,11 @@ fn segment_integrity_and_manifest_paths_are_verified() {
     let mut manifest = read_manifest(&path).unwrap();
     let segment = directory.0.join(&manifest.segments[1].file);
     let mut bytes = fs::read(&segment).unwrap();
-    bytes[200] ^= 1;
+    // Locate the first frame after the variable-length capture/build header.
+    let header_bytes = u32::from_le_bytes(bytes[9..13].try_into().unwrap()) as usize;
+    let first_frame = 8 + 17 + header_bytes;
+    assert_eq!(bytes[first_frame], 1);
+    bytes[first_frame + 17] ^= 1;
     fs::write(&segment, bytes).unwrap();
     let mut replay = Replay::open(&directory.capture()).unwrap();
     let mut error = None;

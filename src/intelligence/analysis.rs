@@ -6,13 +6,21 @@ use super::{
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+mod boundary;
+mod capabilities;
+pub use capabilities::FieldCapability;
+mod metadata;
+mod observations;
+pub use metadata::{MetadataChange, MetadataStamp};
+pub use observations::InterruptionEpisode;
 mod lifecycle;
+pub use boundary::{LapBoundaryEvent, LapStartState};
 pub use lifecycle::{
     DescriptiveSegment, FlashbackEvent, PauseEvent, PauseEvidence, TelemetryIntegrity,
 };
 use lifecycle::{PendingRewind, Suspension};
 
-pub const ALGORITHM_VERSION: &str = "rie-deterministic-6";
+pub const ALGORITHM_VERSION: &str = "rie-deterministic-7.2";
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -207,8 +215,13 @@ pub(crate) struct Lap {
     events: Vec<RejectionEvent>,
     confirmation: LapConfirmation,
     history_number: Option<u8>,
+    history_attempts: u64,
+    history_unmatched_observations: u64,
+    history_matched_observations: u64,
+    history_first_match_us: Option<u64>,
     pub conditions: ComparisonConditions,
-    condition_history: Vec<(u64, ComparisonConditions)>,
+    condition_history: Vec<(u64, ComparisonConditions, [Option<MetadataStamp>; 5])>,
+    condition_stamps: [Option<MetadataStamp>; 5],
     pauses: Vec<PauseEvent>,
     flashbacks: u32,
     span: u32,
@@ -221,6 +234,7 @@ pub struct RejectionEvent {
     pub distance_m: Option<f64>,
     pub requirement: &'static str,
     pub evidence: Option<RejectionEvidence>,
+    pub metadata_changes: Vec<MetadataChange>,
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
@@ -238,6 +252,8 @@ pub struct RejectionEvidence {
     pub caution: Option<bool>,
     pub history_available: bool,
     pub routing: Option<super::model::AnalysisRoute>,
+    pub previous_lap: Option<LapProgress>,
+    pub previous_lap_received_us: Option<u64>,
 }
 
 impl RejectionEvidence {
@@ -257,6 +273,8 @@ impl RejectionEvidence {
             caution: frame.caution,
             history_available: frame.extra.history.is_some(),
             routing: frame.extra.routing,
+            previous_lap: None,
+            previous_lap_received_us: None,
         }
     }
 }
@@ -320,6 +338,7 @@ impl RejectionEvent {
             distance_m,
             requirement,
             evidence,
+            metadata_changes: Vec::new(),
         }
     }
 }
@@ -465,6 +484,11 @@ fn compare(lap: &Lap, reference: &Lap, length: f64, config: &Config) -> Comparis
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct LapResult {
+    pub completion: &'static str,
+    pub history_match_attempts: u64,
+    pub history_unmatched_observations: u64,
+    pub history_matched_record_observations: u64,
+    pub history_first_match_us: Option<u64>,
     pub sequence: u32,
     pub observed_number: u8,
     pub total_ms: Option<u32>,
@@ -495,6 +519,11 @@ pub struct LapResult {
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct SessionReport {
+    pub field_capabilities: Vec<FieldCapability>,
+    pub interruption_episodes: Vec<InterruptionEpisode>,
+    pub omitted_interruption_episodes: u64,
+    pub official_records_without_retained_analytical_match: Vec<super::model::HistoryLap>,
+    pub unfinished_current_lap: Option<UnfinishedLap>,
     pub context: Context,
     pub omitted_laps: u64,
     pub laps: Vec<LapResult>,
@@ -506,10 +535,33 @@ pub struct SessionReport {
     pub quality: QualityReport,
     pub observed_end_us: u64,
     pub flashbacks: Vec<FlashbackEvent>,
+    pub lap_start_state: LapStartState,
+    pub lap_boundary_events: Vec<LapBoundaryEvent>,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq)]
+pub struct UnfinishedLap {
+    pub sequence: u32,
+    pub observed_number: u8,
+    pub started: bool,
+    pub spatial_samples: usize,
+    pub observed_start_m: Option<f64>,
+    pub observed_end_m: Option<f64>,
+    pub rejection_reasons: Vec<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, PartialEq, Eq)]
 pub struct Diagnostics {
+    pub interruption_episodes: u64,
+    pub inactive_observations: u64,
+    pub gap_observations: u64,
+    pub progress_reversal_observations: u64,
+    pub history_unique_updates: u64,
+    pub history_duplicate_observations: u64,
+    pub history_match_attempts: u64,
+    pub history_matched_record_observations: u64,
+    pub history_unique_unmatched_analytical_laps: u64,
+    pub history_late_first_matches: u64,
     pub frames: u64,
     pub invalid_frames: u64,
     pub missing_lap_clock_frames: u64,
@@ -537,6 +589,11 @@ pub struct Diagnostics {
     pub flashback_events: u64,
     pub supported_rollbacks: u64,
     pub unresolved_rollbacks: u64,
+    pub prestart_observations: u64,
+    pub boundaries_pending: u64,
+    pub boundaries_reconciled: u64,
+    pub boundaries_unresolved: u64,
+    pub boundary_wait_max_us: u64,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -572,6 +629,10 @@ impl SourceReadiness {
 }
 
 struct Session {
+    field_tracker: capabilities::FieldTracker,
+    interruptions: Vec<InterruptionEpisode>,
+    omitted_interruptions: u64,
+    history_latest: Vec<super::model::HistoryLap>,
     context: Context,
     laps: Vec<Lap>,
     omitted: u64,
@@ -581,6 +642,8 @@ struct Session {
     flashbacks: Vec<FlashbackEvent>,
     history_after_us: u64,
     source_readiness: SourceReadiness,
+    lap_start_state: LapStartState,
+    boundaries: Vec<LapBoundaryEvent>,
 }
 
 pub struct Engine {
@@ -600,6 +663,11 @@ pub struct Engine {
     previous_game_time_s: Option<f64>,
     rewind_started_us: Option<u64>,
     resume_context_pending_since_us: Option<u64>,
+    pending_boundary: Option<boundary::PendingBoundary>,
+    awaiting_timed_start: bool,
+    recovery_after_flashback: bool,
+    interruption_open: bool,
+    interruption_index: Option<usize>,
 }
 
 impl Default for Engine {
@@ -628,6 +696,11 @@ impl Engine {
             previous_game_time_s: None,
             rewind_started_us: None,
             resume_context_pending_since_us: None,
+            pending_boundary: None,
+            awaiting_timed_start: false,
+            recovery_after_flashback: false,
+            interruption_open: false,
+            interruption_index: None,
         })
     }
 
@@ -636,6 +709,10 @@ impl Engine {
     }
 
     pub fn interrupt(&mut self, reason: &'static str) {
+        self.end_pending_boundary(
+            self.last_capture_us.unwrap_or(0),
+            "interrupted_before_reconciliation",
+        );
         let active = self.current.is_some() || self.previous.is_some();
         if let Some(lap) = &mut self.current {
             lap.reject(reason);
@@ -645,6 +722,7 @@ impl Engine {
         self.previous_game_time_s = None;
         if active {
             self.diagnostics.discontinuities += 1;
+            self.note_interruption(reason);
         }
     }
 
@@ -727,6 +805,10 @@ impl Engine {
             lap.observation_us = frame.captured_us;
             lap.observation_distance_m = None;
             lap.observation = Some(RejectionEvidence::observe(frame));
+            if let Some(evidence) = &mut lap.observation {
+                evidence.previous_lap = self.previous.map(|v| v.0);
+                evidence.previous_lap_received_us = self.previous.map(|v| v.1);
+            }
         }
         if self
             .sessions
@@ -740,12 +822,18 @@ impl Engine {
             let previous_timeline = self.timeline;
             let context_interrupted_rewind = same_game_session && self.has_pending_rewind();
             self.end_pending_lifecycle(frame.captured_us);
+            self.end_pending_boundary(frame.captured_us, "context_changed");
+            self.close_interruption(frame.captured_us);
             self.finish(None, frame.captured_us);
             if self.sessions.len() == self.config.max_sessions {
                 self.sessions.remove(0);
                 self.diagnostics.omitted_sessions += 1;
             }
             self.sessions.push(Session {
+                field_tracker: capabilities::FieldTracker::default(),
+                interruptions: Vec::new(),
+                omitted_interruptions: 0,
+                history_latest: Vec::new(),
                 context: frame.context.clone(),
                 laps: Vec::new(),
                 omitted: 0,
@@ -755,6 +843,8 @@ impl Engine {
                 flashbacks: Vec::new(),
                 history_after_us: 0,
                 source_readiness: SourceReadiness::default(),
+                lap_start_state: LapStartState::default(),
+                boundaries: Vec::new(),
             });
             self.quality.reset_stamps();
             self.previous = None;
@@ -771,6 +861,8 @@ impl Engine {
             self.previous_game_time_s = None;
             self.rewind_started_us = None;
             self.resume_context_pending_since_us = None;
+            self.awaiting_timed_start = false;
+            self.recovery_after_flashback = false;
             self.diagnostics.context_changes += 1;
             if context_interrupted_rewind {
                 self.discard_other_context_branches(frame);
@@ -787,6 +879,11 @@ impl Engine {
             .unwrap()
             .source_readiness
             .observe(frame);
+        self.sessions.last_mut().unwrap().field_tracker.observe(
+            frame,
+            self.config.max_alignment_us,
+            self.config.max_gap_us,
+        );
         self.quality.observe(frame, &self.config);
         let inputs = self.quality.input_counts();
         self.diagnostics.unique_input_samples = inputs.unique_source_samples;
@@ -841,6 +938,7 @@ impl Engine {
         self.last_game_time_s = frame.game_time_s;
         let reacquiring = self.reacquiring_driving(frame);
         if !frame.driving && !reacquiring {
+            self.diagnostics.inactive_observations += 1;
             self.interrupt("not_driving");
             return Ok(());
         }
@@ -864,6 +962,18 @@ impl Engine {
         };
         let progress = channel.value;
         let received_us = frame.captured_us - channel.age_us;
+        if progress.distance_m < 0.0 && self.current.is_none() {
+            self.diagnostics.prestart_observations += 1;
+            self.awaiting_timed_start = true;
+            self.sessions.last_mut().unwrap().lap_start_state =
+                LapStartState::AwaitingTimedLapStart;
+            self.previous = Some((progress, received_us));
+            self.previous_game_time_s = lifecycle::lap_game_time(frame);
+            return Ok(());
+        }
+        if self.wait_for_boundary(frame, channel, length) {
+            return Ok(());
+        }
         let crossed = self.previous.is_some_and(|(old, received)| {
             old.distance_m >= length - self.config.boundary_m
                 && progress.distance_m <= self.config.boundary_m
@@ -875,8 +985,16 @@ impl Engine {
                 && (lifecycle.resumed || received_us - received <= self.config.max_gap_us)
         });
         let started = self.previous.is_some_and(|(old, _)| {
-            old.distance_m < 0.0 && (0.0..=self.config.boundary_m).contains(&progress.distance_m)
+            old.distance_m < 0.0
+                && (0.0..=self.config.boundary_m).contains(&progress.distance_m)
+                && u64::from(progress.elapsed_ms) * 1000 <= self.config.max_gap_us
         });
+        if self.awaiting_timed_start
+            && (started || (progress.distance_m == 0.0 && progress.elapsed_ms == 0))
+        {
+            self.previous = None;
+            self.awaiting_timed_start = false;
+        }
         if crossed {
             let confirmed = self
                 .previous
@@ -891,6 +1009,8 @@ impl Engine {
             self.reconcile_history(frame);
         }
         if self.current.is_none() {
+            self.sessions.last_mut().unwrap().lap_start_state = LapStartState::ObservingLap;
+            self.awaiting_timed_start = false;
             self.current = Some(Lap {
                 sequence: self.next_sequence,
                 number: progress.number,
@@ -907,8 +1027,17 @@ impl Engine {
                 events: Vec::new(),
                 confirmation: LapConfirmation::Provisional,
                 history_number: (frame.context.session_type != Some(18)).then_some(progress.number),
+                history_attempts: 0,
+                history_unmatched_observations: 0,
+                history_matched_observations: 0,
+                history_first_match_us: None,
                 conditions: ComparisonConditions::observed(frame),
-                condition_history: vec![(frame.captured_us, ComparisonConditions::observed(frame))],
+                condition_history: vec![(
+                    frame.captured_us,
+                    ComparisonConditions::observed(frame),
+                    metadata::stamps(frame),
+                )],
+                condition_stamps: metadata::stamps(frame),
                 pauses: Vec::new(),
                 flashbacks: 0,
                 span: 0,
@@ -926,15 +1055,19 @@ impl Engine {
         let old_conditions = lap.conditions;
         if progress.distance_m < 0.0 || started || !lap.started {
             lap.conditions = ComparisonConditions::observed(frame);
-        } else if lap.conditions.update(frame) {
-            lap.reject("comparison_conditions_changed");
+            lap.condition_stamps = metadata::stamps(frame);
+        } else {
+            lap.observe_comparison(frame);
         }
         if lap.conditions != old_conditions {
             if lap.condition_history.len() == self.config.max_samples {
                 lap.reject("sample_limit");
             } else {
-                lap.condition_history
-                    .push((frame.captured_us, lap.conditions));
+                lap.condition_history.push((
+                    frame.captured_us,
+                    lap.conditions,
+                    lap.condition_stamps,
+                ));
             }
         }
         if started {
@@ -969,7 +1102,34 @@ impl Engine {
             && ((descriptor.team_id.is_some() && frame.context.team_id.is_none())
                 || (descriptor.compound.is_some() && frame.context.compound.is_none()))
         {
+            let first = !lap.reasons.contains(&"missing_comparison_metadata");
             lap.reject("missing_comparison_metadata");
+            if first {
+                let event = lap.events.last_mut().unwrap();
+                for (field, before, after) in [
+                    (
+                        "context.team_id",
+                        descriptor.team_id.map(u64::from),
+                        frame.context.team_id.map(u64::from),
+                    ),
+                    (
+                        "context.compound",
+                        descriptor.compound.map(u64::from),
+                        frame.context.compound.map(u64::from),
+                    ),
+                ] {
+                    if before.is_some() && after.is_none() {
+                        event.metadata_changes.push(MetadataChange {
+                            field: field.into(),
+                            previous_value: serde_json::json!(before),
+                            current_value: serde_json::Value::Null,
+                            previous_observation: None,
+                            current_observation: None,
+                            compared_us: frame.captured_us,
+                        });
+                    }
+                }
+            }
         }
         if self.previous.is_some_and(|(old, _)| {
             old.distance_m >= length - self.config.boundary_m
@@ -988,10 +1148,12 @@ impl Engine {
                     > self.config.max_gap_us
             {
                 lap.reject("sample_gap");
+                self.diagnostics.gap_observations += 1;
                 lap.span = lap.span.saturating_add(1);
             }
             if progress.distance_m < old.distance_m || progress.elapsed_ms < old.elapsed_ms {
                 lap.reject("progress_reversed");
+                self.diagnostics.progress_reversal_observations += 1;
                 lap.span = lap.span.saturating_add(1);
             }
             let boundary_counter = progress.number == old.number.saturating_add(1)
@@ -1001,6 +1163,15 @@ impl Engine {
                         && progress.distance_m <= self.config.boundary_m));
             if progress.number != old.number && !boundary_counter {
                 lap.reject("lap_counter_jump");
+            }
+            if channel.source == super::model::Source::Swofty
+                && boundary_counter
+                && old.distance_m <= self.config.boundary_m
+                && progress.distance_m <= self.config.boundary_m
+            {
+                lap.number = progress.number;
+                lap.history_number =
+                    (frame.context.session_type != Some(18)).then_some(progress.number);
             }
         }
         if progress.distance_m >= 0.0 {
@@ -1056,6 +1227,7 @@ impl Engine {
         }
         self.previous = Some((progress, received_us));
         self.previous_game_time_s = lifecycle::lap_game_time(frame);
+        self.close_interruption(frame.captured_us);
         Ok(())
     }
 
@@ -1116,6 +1288,7 @@ impl Engine {
         }
         let key = (stamp, session.laps.len());
         if session.history_stamp == Some(key) {
+            self.diagnostics.history_duplicate_observations += 1;
             return;
         }
         if session
@@ -1123,6 +1296,10 @@ impl Engine {
             .is_some_and(|(old, _)| old.received_us > stamp.received_us)
         {
             return;
+        }
+        if session.history_stamp.is_none_or(|(old, _)| old != stamp) {
+            self.diagnostics.history_unique_updates += 1;
+            session.history_latest.clone_from(&history.value);
         }
         session.history_stamp = Some(key);
         self.diagnostics.history_updates += 1;
@@ -1133,6 +1310,8 @@ impl Engine {
             .filter_map(|v| v.history_number)
             .collect();
         for lap in &mut session.laps {
+            lap.history_attempts += 1;
+            self.diagnostics.history_match_attempts += 1;
             if lap.history_number.is_none() && stamp.received_us >= lap.observation_us {
                 let candidates: Vec<_> = history
                     .value
@@ -1153,11 +1332,22 @@ impl Engine {
                 .and_then(|n| history.value.iter().find(|v| v.number == n))
             else {
                 self.diagnostics.history_unmatched_laps += 1;
+                if lap.history_unmatched_observations == 0 {
+                    self.diagnostics.history_unique_unmatched_analytical_laps += 1;
+                }
+                lap.history_unmatched_observations += 1;
                 continue;
             };
             let was_eligible = lap.eligible();
             if record.total_ms == 0 {
                 continue;
+            }
+            lap.history_matched_observations += 1;
+            self.diagnostics.history_matched_record_observations += 1;
+            if lap.history_first_match_us.is_none() {
+                lap.history_first_match_us = Some(stamp.received_us);
+                self.diagnostics.history_late_first_matches +=
+                    u64::from(stamp.received_us > lap.observation_us);
             }
             let finish_supported = lap.samples.last().is_some_and(|v| {
                 v.elapsed_ms <= f64::from(record.total_ms)
@@ -1217,7 +1407,8 @@ impl Engine {
         let sessions = self
             .sessions
             .iter()
-            .map(|session| {
+            .enumerate()
+            .map(|(index, session)| {
                 let reference = session
                     .laps
                     .iter()
@@ -1231,6 +1422,40 @@ impl Engine {
                     .collect();
                 let length = session.context.track_length_m.unwrap_or(0.0);
                 SessionReport {
+                    field_capabilities: session.field_tracker.report(
+                        &session.source_readiness,
+                        session.observed_end_us,
+                        self.config.max_gap_us,
+                    ),
+                    interruption_episodes: session.interruptions.clone(),
+                    omitted_interruption_episodes: session.omitted_interruptions,
+                    official_records_without_retained_analytical_match: session
+                        .history_latest
+                        .iter()
+                        .filter(|record| {
+                            !session
+                                .laps
+                                .iter()
+                                .any(|lap| lap.history_number == Some(record.number))
+                        })
+                        .copied()
+                        .collect(),
+                    unfinished_current_lap: (index + 1 == self.sessions.len())
+                        .then_some(self.current.as_ref())
+                        .flatten()
+                        .map(|lap| UnfinishedLap {
+                            sequence: lap.sequence,
+                            observed_number: lap.number,
+                            started: lap.started,
+                            spatial_samples: lap.samples.len(),
+                            observed_start_m: lap.samples.first().map(|v| v.distance_m),
+                            observed_end_m: lap.samples.last().map(|v| v.distance_m),
+                            rejection_reasons: lap
+                                .reasons
+                                .iter()
+                                .map(|v| (*v).to_owned())
+                                .collect(),
+                        }),
                     context: session.context.clone(),
                     omitted_laps: session.omitted,
                     reference_sequence: reference.map(|lap| lap.sequence),
@@ -1243,11 +1468,22 @@ impl Engine {
                         .min_by_key(|lap| lap.total_ms)
                         .map(|lap| lap.sequence),
                     source_readiness: session.source_readiness.clone(),
+                    lap_start_state: session.lap_start_state,
+                    lap_boundary_events: session.boundaries.clone(),
                     pace: robust_stats(&values),
                     laps: session
                         .laps
                         .iter()
                         .map(|lap| LapResult {
+                            completion: if lap.total_ms.is_some() {
+                                "observed_completion"
+                            } else {
+                                "incomplete_or_unconfirmed"
+                            },
+                            history_match_attempts: lap.history_attempts,
+                            history_unmatched_observations: lap.history_unmatched_observations,
+                            history_matched_record_observations: lap.history_matched_observations,
+                            history_first_match_us: lap.history_first_match_us,
                             sequence: lap.sequence,
                             observed_number: lap.number,
                             total_ms: lap.total_ms,
@@ -1329,6 +1565,9 @@ impl Engine {
                 "diagnostics.discontinuities counts Engine::interrupt calls, including repeated inactive observations. sample_gap/progress_reversed can reject a lap without that call; retained_laps_by_rejection_reason counts retained laps once per reason and excludes omitted contexts.",
                 "Source readiness records observed channel availability and optional adapter capability declarations, not confirmation of lap validity or independence from UDP. Missing declarations in historical frames remain unknown.",
                 "reference_sequence/performance_reference_eligible preserve exploratory provisional references. confirmed_reference_sequence/confirmed_reference_eligible additionally require Confirmed, but do not by themselves establish coaching conditions, traffic or accuracy.",
+                "v7 history counters separate fresh channel updates, repeated cached observations and per-lap match attempts. Unmatched counts include abandoned branches; official records without a match are scoped to retained laps in the latest observed History, not proof of missing game laps.",
+                "v7 interruption episodes group consecutive Engine::interrupt calls until a usable driving observation. Gap and reversal observations, context changes, pauses and flashbacks retain separate counters; old discontinuities semantics are unchanged.",
+                "Field capabilities describe current normalized adapters, conditional masks and observed fields. Group availability never establishes all optional fields. Source observation counts include cached observations; aligned counts and quality associations must be checked before interpreting analytical contribution.",
             ].iter().map(|v| (*v).to_owned()).collect(),
         }
     }

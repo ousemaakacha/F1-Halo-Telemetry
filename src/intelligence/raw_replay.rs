@@ -16,6 +16,11 @@ use std::{
 
 #[derive(Serialize)]
 pub struct RawReport {
+    pub analysis_build: crate::runtime::BuildIdentity,
+    pub capture_identity: super::recording::CaptureIdentity,
+    pub parser_network_counters: crate::telemetry::state::NetworkCounters,
+    pub last_counter_reset: Option<crate::telemetry::state::CounterResetEvidence>,
+    pub capture_content: super::recording::CaptureContent,
     pub mode: &'static str,
     pub analysis: Report,
     pub capture_complete: bool,
@@ -169,6 +174,14 @@ pub fn analyze(path: &Path, recover_inputs: bool) -> io::Result<RawReport> {
         ));
     }
     Ok(RawReport {
+        analysis_build: crate::runtime::identity().clone(),
+        capture_identity: replay.capture_identity(),
+        parser_network_counters: state.snapshot.counters,
+        last_counter_reset: state.snapshot.counter_reset.map(|v| v.value),
+        capture_content: super::recording::CaptureContent::from_counts(
+            replay.recovery.frames,
+            replay.recovery.datagrams,
+        ),
         mode: if recover_inputs {
             "historical_observations_with_exact_raw_udp_inputs"
         } else {

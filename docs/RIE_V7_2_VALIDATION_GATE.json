@@ -1,0 +1,291 @@
+{
+  "schema_version": 1,
+  "assessed_date": "2026-12-10",
+  "timezone": "Europe/Rome",
+  "algorithm_version": "rie-deterministic-7.2",
+  "application_version": "0.2.0",
+  "frame_schema_version": 2,
+  "parent_commit": "00f6a6f8079e357d7149c738ccefa0611e989631",
+  "branch": "feature/swofty-telemetry",
+  "dirty": true,
+  "build_id": "rie-00f6a6f8079e-0.2.0-6fde12e158bcf2d1-release",
+  "source_content_map_sha256": "99d3d5de871627159b1ca86452dfb8ff20c3c3b8f926d0cb1726d85a2377f1c1",
+  "artifact_directory": ".cache/rie-v7-2-sdk10-20261210",
+  "release_binaries": {
+    "f1-halo-telemetry.exe": {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-2-sdk10-20261210\\target\\release\\f1-halo-telemetry.exe",
+      "relative_path": ".cache\\rie-v7-2-sdk10-20261210\\target\\release\\f1-halo-telemetry.exe",
+      "bytes": 3804672,
+      "sha256": "4c2a08206029a53a59441577291b2ad6251b8d887e59d7ed48023b590fbfc3a4"
+    },
+    "race-intelligence.exe": {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-2-sdk10-20261210\\target\\release\\race-intelligence.exe",
+      "relative_path": ".cache\\rie-v7-2-sdk10-20261210\\target\\release\\race-intelligence.exe",
+      "bytes": 2830336,
+      "sha256": "9a8433739efb5385ec593c78bc3738e8a44b767413ab6cd502477961801a36b3"
+    },
+    "f1-telemetry-gateway.exe": {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-2-sdk10-20261210\\target\\release\\f1-telemetry-gateway.exe",
+      "relative_path": ".cache\\rie-v7-2-sdk10-20261210\\target\\release\\f1-telemetry-gateway.exe",
+      "bytes": 622080,
+      "sha256": "0a6d1c83e958961d944c0a1246c8fca1318bf1fac927e349629216a338d2cc6d"
+    }
+  },
+  "runtime_cli": {
+    "application_version": "0.2.0",
+    "algorithm_version": "rie-deterministic-7.2",
+    "build_id": "rie-00f6a6f8079e-0.2.0-6fde12e158bcf2d1-release",
+    "git_revision": "00f6a6f8079e357d7149c738ccefa0611e989631",
+    "dirty": true,
+    "executable_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-2-sdk10-20261210\\target\\release\\race-intelligence.exe",
+    "executable_fnv1a64": "82fc7aa8c56966a4",
+    "fingerprint_error": null,
+    "process_id": 9556,
+    "configuration": "release",
+    "target": "x86_64-pc-windows-gnu",
+    "test_sources": false,
+    "schema_version": 2
+  },
+  "release_test_sources": false,
+  "hotfix_local_work": "COMPLETED",
+  "phase_2_authorized_to_start": false,
+  "phase_2_implemented": false,
+  "sdk_contract": {
+    "local": "VERIFIED_LOCAL",
+    "on_wire_layout": "VERIFIED_REAL",
+    "installed_launcher": "1.10.135",
+    "installed_addon": "0.1.0",
+    "observed_live_struct_version": 10,
+    "supported_range": {
+      "minimum": 1,
+      "maximum": 10
+    },
+    "public_header_tag": "v1.10.135",
+    "public_commit": "95ef67458d3b69e535377f8b52cde324af28c7da",
+    "header_sha256": "f68b31b28f56772155f627aef7dfc5b826025696e406868eddd3d648c8397576",
+    "envelope_version": 1,
+    "envelope_bytes": 17888,
+    "session_offset": 40,
+    "session_bytes": 440,
+    "car_bytes": 208,
+    "detail_bytes": 160,
+    "turn_bytes": 48,
+    "legacy_capacity": 32,
+    "wide64_api_implemented": false,
+    "common_fields_compared": 157,
+    "common_have_masks_compared": 61,
+    "common_changes": 0,
+    "addon_replacement_required": false,
+    "installed_components_modified": false,
+    "evidence": [
+      "public-mapping-evidence.json",
+      "sdk-contract-evidence.json",
+      "installed-before.json",
+      "snapshot-before.log"
+    ]
+  },
+  "persistent_abi_recovery": {
+    "local": "VERIFIED_LOCAL",
+    "abi_retry_seconds": 10,
+    "transient_retry_seconds": 1,
+    "seqlock_attempts_max": 4,
+    "old_real_probe": {
+      "seconds": 3,
+      "opens": 3,
+      "reconnections": 2,
+      "accepted": 0,
+      "reason": "UnsupportedStructVersion",
+      "offset": 40,
+      "observed": 10,
+      "expected": 9
+    },
+    "new_release_real_probe": {
+      "seconds": 3,
+      "opens": 1,
+      "reconnections": 0,
+      "accepted": 349,
+      "observed_hz": 117.2,
+      "read_refusals": 0
+    },
+    "evidence": [
+      "live-poll-before.log",
+      "live-poll-release.log",
+      "final-build.log"
+    ]
+  },
+  "real_validation": {
+    "reader_connectivity": "VERIFIED_REAL",
+    "method": "Default-feature Release SourceManager polls authorized public read-only mappings; short passive official UDP captures; no game actions or complete laps",
+    "release_capture_frames": 1465,
+    "release_raw_datagrams": 1621,
+    "release_capture_complete": true,
+    "source_only_debug_capture_frames": 453,
+    "whole_analysis_live_replay_parity": 3,
+    "real_mixed_successes": 0,
+    "real_mixed_attempts": 1910,
+    "real_mixed_last_rejection": "MissingUdpParticipants",
+    "real_mixed_validation": "NOT_VERIFIED",
+    "debug_direct_udp_last_rejection": "MissingLapProgress",
+    "full_lap_session_validation": "NOT_TESTED",
+    "fps_frametime": "NOT_TESTED",
+    "evidence": [
+      "real-source-results.json",
+      "real-preflight-release.f1rie.run.json",
+      "real-preflight-release-replay.json"
+    ]
+  },
+  "quality_checks": {
+    "format": "PASS",
+    "cargo_check_all_targets": "PASS",
+    "clippy_all_targets_all_features_D_warnings": "PASS",
+    "tests": {
+      "passed": 393,
+      "failed": 0,
+      "ignored": 0
+    },
+    "release": "PASS",
+    "examples": "PASS",
+    "benchmark_suites_passed": 6,
+    "started": "2026-12-10T20:44:33.0113619+01:00",
+    "finished": "2026-12-10T20:49:22.8560340+01:00",
+    "source_frozen_count": 123,
+    "evidence": [
+      "final-build.log",
+      "final-build-result.json",
+      "source-freeze.json"
+    ]
+  },
+  "regression": {
+    "v7_1_baseline_tests": 391,
+    "current_tests": 393,
+    "v7_1_baseline_replay_runs": 41,
+    "replay_runs": 41,
+    "whole_analysis_version_only": 41,
+    "unexplained_changes": 0,
+    "parser_and_physical_integrity_unchanged": true,
+    "legacy_v4_separate": true,
+    "protected_behavior": [
+      "Flashback/restart",
+      "pause",
+      "first flying lap admission",
+      "report export/capture ID",
+      "runtime identity",
+      "recorder lifecycle",
+      "reset acquisition",
+      "lap boundary reconciliation"
+    ],
+    "evidence": [
+      "final-replays/results.json"
+    ]
+  },
+  "synthetic_sources": {
+    "cases": [
+      {
+        "case": "UDP",
+        "frames": 1904,
+        "raw_packets": 1904,
+        "whole_analysis_equal": true
+      },
+      {
+        "case": "Swofty7",
+        "frames": 237,
+        "raw_packets": 0,
+        "whole_analysis_equal": true
+      },
+      {
+        "case": "Mixed7",
+        "frames": 2099,
+        "raw_packets": 2097,
+        "whole_analysis_equal": true
+      },
+      {
+        "case": "Swofty9",
+        "frames": 239,
+        "raw_packets": 0,
+        "whole_analysis_equal": true
+      },
+      {
+        "case": "Mixed9",
+        "frames": 2091,
+        "raw_packets": 2088,
+        "whole_analysis_equal": true
+      },
+      {
+        "case": "Swofty10",
+        "frames": 240,
+        "raw_packets": 0,
+        "whole_analysis_equal": true
+      },
+      {
+        "case": "Mixed10",
+        "frames": 2109,
+        "raw_packets": 2106,
+        "whole_analysis_equal": true
+      }
+    ],
+    "mapping_namespace": "Private test-sources; public game feed untouched",
+    "gui_overlays_started": false,
+    "validation_build_test_sources": true,
+    "validation_build_configuration": "debug",
+    "real_validation": false,
+    "evidence": [
+      "isolated-source-tests/results.json"
+    ]
+  },
+  "diagnostics": {
+    "supported_and_observed_sdk": true,
+    "status_and_reason": true,
+    "live_accepted_frames_and_frequency": true,
+    "fusion_attempts_and_successes": true,
+    "reopen_retry_in_us": true,
+    "actual_field_contributions": "Existing analysis.sessions[].field_capabilities[].observations_by_source and quality source provenance; observed in short real Swofty-only capture",
+    "field_source_order": [
+      "Udp",
+      "Swofty",
+      "Mixed",
+      "Demo",
+      "Synthetic"
+    ],
+    "evidence": [
+      "real-source-results.json"
+    ]
+  },
+  "launcher": {
+    "file": "Avvia-RIE-v7.2.cmd",
+    "guard_checks_passed": 4,
+    "fallback_allowed": false,
+    "settings_changed": false,
+    "evidence": [
+      "launcher-checks.json"
+    ]
+  },
+  "preservation": {
+    "protected_count": 268,
+    "protected_failures": [],
+    "source_frozen_count": 123,
+    "source_failures": [],
+    "baseline_backup_count": 315,
+    "baseline_backup_failures": [],
+    "binary_failures": [],
+    "source_content_map_sha256": "99d3d5de871627159b1ca86452dfb8ff20c3c3b8f926d0cb1726d85a2377f1c1",
+    "head": "00f6a6f8079e357d7149c738ccefa0611e989631",
+    "branch": "feature/swofty-telemetry",
+    "head_and_branch_unchanged": true,
+    "new_real_files_fingerprinted": 13,
+    "all_passed": true
+  },
+  "remaining_real_checks": [
+    "Confirm user HUD title RIEv7.2 and live SDK10 Ready on normal launcher",
+    "Observe actual Mixed field contributions only when fresh EA session/participants/progress are available; no full lap required for connectivity",
+    "Full session/mode/FPS validation remains outside this compatibility hotfix; Phase2 stays blocked"
+  ],
+  "not_performed": [
+    "No process termination/restart",
+    "No commit/push",
+    "No installed addon/core/launcher replacement",
+    "No new game-process memory access/injection/anticheat bypass",
+    "No wide64 adapter or unrelated features",
+    "No complete laps or real-game FPS measurement"
+  ],
+  "overall_gate": "CLOSED"
+}

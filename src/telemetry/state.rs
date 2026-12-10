@@ -70,7 +70,27 @@ pub struct NetworkCounters {
     pub sessions: u64,
     pub flashbacks: u64,
     pub restarts: u64,
+    pub flashback_counter_resets: u64,
+    pub unclassified_counter_resets: u64,
     pub per_packet: [u64; PACKET_SLOTS],
+}
+
+#[derive(Clone, Copy, Debug, serde::Serialize)]
+pub enum CounterResetKind {
+    FlashbackTargetMatched,
+    UnclassifiedCounterReset,
+}
+
+#[derive(Clone, Copy, Debug, serde::Serialize)]
+pub struct CounterResetEvidence {
+    pub kind: CounterResetKind,
+    pub previous_game_time_s: f32,
+    pub observed_game_time_s: f32,
+    pub previous_game_frame: u32,
+    pub previous_overall_frame: u32,
+    pub observed_game_frame: u32,
+    pub observed_overall_frame: u32,
+    pub target: Option<super::protocol::Flashback>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -89,6 +109,7 @@ pub struct LapClock {
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Snapshot {
+    pub counter_reset: Option<Timed<CounterResetEvidence>>,
     pub sources: super::sources::SourceDiagnostics,
     pub live_context: Option<Timed<super::sources::LiveContext>>,
     /// UDP temperatures retain their own age when Live replaces the basic inputs.
@@ -606,6 +627,7 @@ impl TelemetryState {
         self.snapshot.packet_game_time_s = [None; PACKET_SLOTS];
         self.snapshot.packet_game_frames = [None; PACKET_SLOTS];
         self.snapshot.flashback = None;
+        self.snapshot.counter_reset = None;
     }
 
     pub fn apply(&mut self, packet: Packet, now: Instant) -> bool {
@@ -651,19 +673,82 @@ impl TelemetryState {
             self.ended = false;
             self.snapshot.counters.sessions += 1;
         } else if let Some(old) = old {
+            // A duplicate FLBK must not renew its age or become another rollback after counters reset.
+            if let Packet::Flashback(_, target) = packet {
+                if self
+                    .snapshot
+                    .flashback
+                    .is_some_and(|v| v.overall_frame == h.overall_frame && v.value == target)
+                {
+                    self.snapshot.counters.duplicates += 1;
+                    return false;
+                }
+            }
+            let reset_target = self.snapshot.flashback.filter(|target| {
+                target.fresh(now, HISTORY_TTL)
+                    && target.value.frame <= old.frame
+                    && target.value.session_time + 0.001 < old.session_time
+                    && h.session_time >= target.value.session_time
+                    && h.session_time - target.value.session_time <= FAST_TTL.as_secs_f32()
+                    && h.frame < old.frame
+                    && h.overall_frame < old.overall_frame
+            });
             let restarted = self
                 .snapshot
                 .last_packet
                 .is_some_and(|t| now.saturating_duration_since(t) > DAMAGE_TTL)
                 && h.overall_frame < old.overall_frame
                 && h.session_time < old.session_time;
-            if restarted {
+            if let Some(target) = reset_target {
+                let tracker = std::mem::take(&mut self.time_trial_tracker);
+                let track = self.snapshot.swofty_track;
+                self.clear_values();
+                self.time_trial_tracker = tracker;
+                self.snapshot.swofty_track = track;
+                self.snapshot.flashback = Some(target);
+                self.invalidate_time_trial();
+                self.high = None;
+                self.boundary = Some(h.overall_frame);
+                self.ended = false;
+                self.snapshot.counters.flashbacks += 1;
+                self.snapshot.counters.flashback_counter_resets += 1;
+                self.snapshot.counter_reset = Some(Timed {
+                    value: CounterResetEvidence {
+                        kind: CounterResetKind::FlashbackTargetMatched,
+                        previous_game_time_s: old.session_time,
+                        observed_game_time_s: h.session_time,
+                        previous_game_frame: old.frame,
+                        previous_overall_frame: old.overall_frame,
+                        observed_game_frame: h.frame,
+                        observed_overall_frame: h.overall_frame,
+                        target: Some(target.value),
+                    },
+                    received: now,
+                    overall_frame: h.overall_frame,
+                });
+            } else if restarted {
                 self.clear_values();
                 self.snapshot.session_generation = self.snapshot.session_generation.wrapping_add(1);
                 self.high = None;
                 self.boundary = None;
                 self.ended = false;
                 self.snapshot.counters.restarts += 1;
+                self.snapshot.counters.unclassified_counter_resets += 1;
+                // Legacy restarts is a silence/counter heuristic, not evidence of the user's action.
+                self.snapshot.counter_reset = Some(Timed {
+                    value: CounterResetEvidence {
+                        kind: CounterResetKind::UnclassifiedCounterReset,
+                        previous_game_time_s: old.session_time,
+                        observed_game_time_s: h.session_time,
+                        previous_game_frame: old.frame,
+                        previous_overall_frame: old.overall_frame,
+                        observed_game_frame: h.frame,
+                        observed_overall_frame: h.overall_frame,
+                        target: None,
+                    },
+                    received: now,
+                    overall_frame: h.overall_frame,
+                });
             } else if serial_newer(h.overall_frame, old.overall_frame)
                 && h.session_time + 0.001 < old.session_time
                 && h.frame < old.frame

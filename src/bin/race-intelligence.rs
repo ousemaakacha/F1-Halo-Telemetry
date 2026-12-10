@@ -15,6 +15,7 @@ use std::{
 };
 
 fn main() {
+    let _ = f1_halo_telemetry::runtime::identity();
     if let Err(error) = run() {
         eprintln!("{error}");
         std::process::exit(1);
@@ -24,6 +25,9 @@ fn main() {
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let arguments: Vec<_> = std::env::args().skip(1).collect();
     match arguments.first().map(String::as_str) {
+        Some("build-info") if arguments.len()==1 => {
+            println!("{}",serde_json::to_string_pretty(f1_halo_telemetry::runtime::identity())?);
+        }
         Some("demo") if arguments.len() == 3 => {
             let mut recorder = Recorder::create(Path::new(&arguments[1]), DEFAULT_CAPTURE_LIMIT)?;
             let mut engine = Engine::default();

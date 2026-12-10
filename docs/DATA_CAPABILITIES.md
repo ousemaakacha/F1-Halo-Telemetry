@@ -1,5 +1,42 @@
 # Matrice delle capacità RIE
 
+## Limite confermato v7.1 — 10 dicembre 2026
+
+Compatibilità Live estesa al layout pubblico verificato SDK 9, senza aggiungere
+capacità fisiche al bridge. Key stabile pista, clock confrontabile EA, History
+completa e target FLBK Swofty non diventano disponibili per effetto della nuova
+versione ammessa. HAVE e provenienza restano necessari. Una connessione
+validata non certifica fusione, giro completo o coaching. Le nuove catture v7
+con Live Invalid non provano Mixed reale; il preflight e due giri mirati restano
+necessari sulla nuova Release. [Gate v7.1](RIE_V7_1_VALIDATION_GATE.json).
+
+## Contratto v7 — 10 dicembre 2026
+
+Ogni `SessionReport.field_capabilities` espone 36 righe: supporto dei due adapter,
+dichiarazione disponibile o sconosciuta, osservazione effettiva, disponibilità
+attuale, età, ultimo stamp sorgente/frame/timeline, conteggi per sorgente e
+allineamenti diretti dove richiesti. Gli ordini dei cinque contatori coincidono
+con `quality.source_observation_order`. Sono osservazioni, incluse copie cached;
+per associazioni tardive usare anche `quality` e i campioni conservati nel giro.
+Lo stamp del gruppo non viene fabbricato per campi di contesto privi di stamp
+indipendente. Un valore zero osservato resta disponibile; `None` resta assente.
+
+Nel percorso **Live v1 attuale**, input, sterzo, posizione, velocità world,
+progressione/tempi giro, compound, età/usura gomme, ERS, pausa/visibilità e
+contesto di sessione dipendono dalle relative maschere. Un gruppo Resources
+presente non dimostra fuel, capacità fuel o TC/ABS: il bridge corrente non li
+normalizza. Lo stesso vale per weather e temperature ambiente/pista. Restano
+assenti clock di sessione confrontabile, key pista stabile, History completa,
+target FLBK, setup, dinamica ruote, temperature/pressioni gomme e orientamento.
+Il supporto della tabella riguarda questo adapter, non tutte le possibilità
+future dell'SDK. Dichiarazioni mancanti nei frame storici restano unknown.
+
+Mixed non rende intercambiabili i frame: il cronometro EA usa input EA con
+provenienza e allineamento verificati. La presenza HUD Live non certifica un
+contributo Live all'analisi. Un completamento Swofty coerente può essere
+Provisional, ma identità e conferma mancanti non diventano disponibili.
+Evidenze e maschere: [fonti](SOURCES.md), [report v7](RIE_V7_STABILIZATION_REPORT.md).
+
 ## Stato v6 — 9 dicembre 2026
 
 | Prerequisito | UDP / Mixed nel dominio EA | Swofty-only nel bridge v1 |

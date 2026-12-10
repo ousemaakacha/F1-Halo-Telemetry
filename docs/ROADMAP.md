@@ -1,5 +1,30 @@
 # Roadmap Race Performance Intelligence
 
+## Gate dopo hotfix v7.1 — 10 dicembre 2026
+
+Fase 1 ancora aperta alla validazione reale della nuova Release; Fase 2 bloccata.
+Priorità: preflight Live senza giri, Mixed breve soltanto con Live utilizzabile,
+FLBK Canada mirato ed export A/B breve. Riprendere poi soltanto le prove ancora
+necessarie del piano precedente. [Piano v7.1](RIE_V7_1_REAL_WORLD_TEST_PLAN.md).
+
+L'eventuale sufficienza di UDP per un futuro esperimento deterministico di
+coaching può essere valutata dopo il gate e la decisione dell'utente. Non è
+stata implementata: nessun Driving Coach, Adaptive Learning, cloud o AI generativa.
+
+## Priorità corrente — 10 dicembre 2026
+
+La stabilizzazione v7 precede ogni incremento coach. La revisione implementa
+identità attive per Mixed, reset dell'acquisizione, confini Swofty asincroni,
+prima partenza TT, riacquisizione metadati e diagnostica recorder/capacità.
+L'esecuzione locale e le prove storiche non aprono il gate reale:
+[stato v7](RIE_V7_VALIDATION_GATE.json), [protocollo](RIE_V7_REAL_WORLD_TEST_PLAN.md).
+
+Ordine vincolante: nuove catture della Release v7 per A/B/C/C2/C3, parità completa
+live/replay, pause/Flashback, interruzioni e prova prolungata; poi valutazione
+esplicita della Fase 1. Driving Coach, Adaptive Learning, cloud e AI restano
+bloccati. Anche dopo la validazione serve autorizzazione esplicita per la Fase 2.
+Il seguito storico descrive proposte e dipendenze, non un'autorizzazione attuale.
+
 Aggiornamento 7 dicembre 2026: fondazione v4 con input UDP conservati nel misto,
 diagnostica per campioni unici, History tardiva, canali opzionali v2, recorder
 segmentato/manifest, replay/raw reprocessing e bundle. Lo stato tecnico e le
