@@ -1,0 +1,1453 @@
+{
+  "schema_version": 1,
+  "captures": [
+    {
+      "capture_id": "18ef8adbde641c78-4f8c",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796807453276-20364-0.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18ef8eeea51bc3b4-5bc4",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796811931964-23492-1.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18ef8f6b52752aec-5bc4",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796812467451-23492-2.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18ef9094baa2cb7c-5bc4",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796813744803-23492-3.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18ef9104e03241e0-5bc4",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796814226470-23492-6.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18ef3cbd49d69390-1904",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18ef3f431fa62eb8-1904",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18ef173d93949f40-16c8",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18efb530947482a4-50dc",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796853996595-20700-0.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18efb6454fee223c-50dc",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855185153-20700-3.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18efb6f865a05b8c-50dc",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855954316-20700-6.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18efb7a3eab15ce4-5708",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856690987-22280-0.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18efb7dfd443e8f0-5708",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856948310-22280-2.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18efdd3122d1df60-3a68",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796897979449-14952-0.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18efde25f8e5ec64-3a68",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899031013-14952-2.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18efdf92e0fe6ff4-5120",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900598276-20768-0.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18efdfd75b376674-4f04",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900892384-20228-0.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18f001577b7c53bc-20c0",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796937726564-8384-0.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18f001b8bf4e3ce8-20c0",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938144315-8384-2.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18f001c72f2f74b0-20c0",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938206322-8384-3.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18f0023d8a427aac-20c0",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938714656-8384-5.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18f002448bc3ed00-20c0",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938744746-8384-7.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18f00255e0fcc560-20c0",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938819190-8384-9.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    },
+    {
+      "capture_id": "18f0028e4261cd54-20c0",
+      "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796939061342-8384-11.f1rie.manifest.json",
+      "reason": "Existing regression or real-session evidence; v7.3 preservation baseline",
+      "locked": true
+    }
+  ],
+  "files": [
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796807453276-20364-0.f1rie",
+      "sha256": "5687d0806f908b702ba794f4be7f5570fd0511647f00080046231e0eedc790c9",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796807453276-20364-0.f1rie.diagnostics.json",
+      "sha256": "548e951e7dd666338c80c98aa3a7013666220e359a33903e8fa2963d120d8133",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796807453276-20364-0.f1rie.manifest.json",
+      "sha256": "05e2df7565fef326a2629142be56eb8e3fef7be7e4a944286b4169f4fd7963ea",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796807453276-20364-0.f1rie.part000001.f1rie",
+      "sha256": "75376333226616ab68c1f032a7c6c8bbfe4324526658ad615936ca67fb63f3ca",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796807453276-20364-0.f1rie.part000002.f1rie",
+      "sha256": "de9173704d25cf79d18dc1c7472114aa78a8e686410d22b89083fee61a3ff746",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796807453276-20364-0.f1rie.part000003.f1rie",
+      "sha256": "2921aa3dcd287820ed29a1c74311fb29180e45eb162ce0115496f6c42f925daa",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796807453276-20364-0.f1rie.part000004.f1rie",
+      "sha256": "438e4daf86447d214814ee552d5efce8c430634ba6bcf469e8fab8d2b8114ebf",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796807453276-20364-0.f1rie.part000005.f1rie",
+      "sha256": "b0dd47385e09c5fb0b16a95697f21a02189fb85620f57828d330a07c381e33ff",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796807453276-20364-0.f1rie.run.json",
+      "sha256": "d58f02cb6d920c19109373297ac60754c7b529ce4c86dd4e15dd9aa71fdf0a50",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796811931964-23492-1.f1rie",
+      "sha256": "d7e9f85a1ab9a554aba5135d4df5d86f73d48aa77589a6e1c71c9b6dc1b91c5f",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796811931964-23492-1.f1rie.diagnostics.json",
+      "sha256": "c61af8365cf9f1a9658ae1fff2d84e6c74526e867ae600d0fec88be45a2e3073",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796811931964-23492-1.f1rie.manifest.json",
+      "sha256": "25d61081829d1ce6abdc98f06f5f58d461b43f982a1b70a8f5a4839fe26bab48",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796811931964-23492-1.f1rie.run.json",
+      "sha256": "f5034ae81a788c3091ff2df10ad0f4b28b855fb30e69a6b5f9cb3a23c069ef1a",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796812467451-23492-2.f1rie",
+      "sha256": "a10a6d194216ab6b4ff6c9727eef125c95a41be3e8cb771ba73f55ee6dc7b466",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796812467451-23492-2.f1rie.diagnostics.json",
+      "sha256": "2626b94127f3ee5e9a26301f890dd8857ef714a89142122140ed0ae331cd8ccc",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796812467451-23492-2.f1rie.manifest.json",
+      "sha256": "6ff57a005e9c7dc7c8da1972c49e5462dbc1a6a633c508ea843bae2654ef3d24",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796812467451-23492-2.f1rie.part000001.f1rie",
+      "sha256": "3bab846e26b78c5fc90fe849a943d4a38f85b0d81d3a2d896ac99018ccef749e",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796812467451-23492-2.f1rie.part000002.f1rie",
+      "sha256": "fac2e465069cfd9e1959fc1ee05f13b6e995ab6f599907c1209b8134b9ae27fc",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796812467451-23492-2.f1rie.part000003.f1rie",
+      "sha256": "dc5633e58b26a890f28b6b3084da79b2bc0d94dca4e30ee285d96c3c9067691b",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796812467451-23492-2.f1rie.part000004.f1rie",
+      "sha256": "50e0e59e7859effb10967a5a40e012d8b997501ed50429c15484e9d74a67e5a6",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796812467451-23492-2.f1rie.run.json",
+      "sha256": "d9405756bf063cf7eeb289aeb5c7eaa700c1c9dde60b0fe0316023db67d34398",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796813744803-23492-3.f1rie",
+      "sha256": "605e552e50d19ce7579344a0dd858fb18e97e3d24d3f535b00d849f17070df2a",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796813744803-23492-3.f1rie.diagnostics.json",
+      "sha256": "b62069bb3c10cdf32e0675ba4f483583aa0370af1aa12c3da34b10390cc9e6c7",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796813744803-23492-3.f1rie.manifest.json",
+      "sha256": "305f883b6cb73604b4fdad98de6567d5551c37999d19bc8e9900040edd1f94ea",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796813744803-23492-3.f1rie.run.json",
+      "sha256": "ad52c5a1117d11cfd0b7f078dde05615543db8d1b8a3e568d621a3ff771fadc2",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796814079597-23492-5.report.json",
+      "sha256": "160fb90a84577a51e54504d9c8a763ccad515623477910d8430e320cb732e636",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796814226470-23492-6.f1rie",
+      "sha256": "3ca526524ebcbc4e4a4518e565ff105b420a9e87504004ebf872fac3762ed7ac",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796814226470-23492-6.f1rie.diagnostics.json",
+      "sha256": "babe111f8d5106fd428c4127dfd0273d64f083cbef87ff447781a5626a1eaae0",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796814226470-23492-6.f1rie.manifest.json",
+      "sha256": "a560b22d5d1f492e8a1f54b46e1d484f7b1baea702ade790a171fbd05c1cf440",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796814226470-23492-6.f1rie.run.json",
+      "sha256": "0193b33a592b1442eb9d10f3d29bda02ff3ff3e189d019d13d3b1a02696b1420",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\build\\release\\exports\\sessione-1796814561592-23492-7.report.json",
+      "sha256": "2401a218d362cd1e2f44b8d3a0bf9f522867ce7efe0d9f85950ddfc149b74738",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796721560028-6404-0.f1rie",
+      "sha256": "f532c523682049ac879972aa5cad2edb0a879a99b692474457c4e20cf12cb064",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796721560028-6404-0.f1rie.diagnostics.json",
+      "sha256": "258e77174eed5bb5f43e103f8809c676b0c096d2436c5144a23944b6b3b62c54",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796721560028-6404-0.f1rie.manifest.json",
+      "sha256": "4b3a0f13da6a234678eca8d2cab9d772fc22a9e8a7ac9ae481ad48e1ea3ab657",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796721560028-6404-0.f1rie.part000001.f1rie",
+      "sha256": "c8222cc1902ee1bc6208c92d040233ba89b3880b206fba4c21126a8e92f1057c",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796721560028-6404-0.f1rie.part000002.f1rie",
+      "sha256": "edcbffeb43fd6e8ceccace07f9854ca8ea52a6e90ab668c85bfc8b15c2f38d2c",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796721560028-6404-0.f1rie.part000003.f1rie",
+      "sha256": "02343ca416e38268195a3b3c120dfbb9ac43b5482f40085ab02d37563fab10b6",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796721560028-6404-0.f1rie.part000004.f1rie",
+      "sha256": "22852c9782910890da15fb86033a115ca80c3dd4bd6af813120c9790150134c6",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796721560028-6404-0.f1rie.part000005.f1rie",
+      "sha256": "7d62b7ce0a818c763803d528a972956fc96a4575d2de2a524af20e1d3ed85086",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796721560028-6404-0.f1rie.part000006.f1rie",
+      "sha256": "029c6a52fbc9d0d506acf9453cd6c256e5a7dee66b1a3b13c190fcbdd11182ed",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796721560028-6404-0.f1rie.part000007.f1rie",
+      "sha256": "264767a669b7799aab8312bf338102b74adc34d6f1a35651bfa6a1f534121014",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796721560028-6404-0.f1rie.part000008.f1rie",
+      "sha256": "86cac8a83c035d2e616b753e77b570821ac39376e55f474169fbcf0eee997c80",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796721560028-6404-0.f1rie.run.json",
+      "sha256": "9ea1ebb77ec5e195f1ae7b09c589320d94cdf5e9acc06775e7312d4395d63101",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796724333869-6404-1.f1rie",
+      "sha256": "7dfa4722ba3acc2f4ce2ee4a2d4940ec10191b16820bd6daac9fcc662b0d2457",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796724333869-6404-1.f1rie.diagnostics.json",
+      "sha256": "08dacabb5a6674776b9929ea1a0583d5d853e133baa406802fa12c8fff5439b6",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796724333869-6404-1.f1rie.manifest.json",
+      "sha256": "c6a1d563e6a8df8787b92d58d6d0b1a0aff52d03349c9a9f08ea58886c820dad",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796724333869-6404-1.f1rie.part000001.f1rie",
+      "sha256": "4a4cfa1fc4ddabb402dc31116c1df269d3e744fc0d84f5630ec2a70dd3379081",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796724333869-6404-1.f1rie.part000002.f1rie",
+      "sha256": "958e2e127a7b2e828ada4989a312852087e944927f2d89548cbbc2bd696642e0",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796724333869-6404-1.f1rie.part000003.f1rie",
+      "sha256": "bd6148921a5e0aa4ae836f0a03bcafc4c6ed4a128937c93236958a6c15886d96",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796724333869-6404-1.f1rie.part000004.f1rie",
+      "sha256": "cccfccf9deaa838b853cf2d8c1b7c9c471bbb6ae049e5b52f90ab48be9e1b34b",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796724333869-6404-1.f1rie.part000005.f1rie",
+      "sha256": "e85d1244cfe2b1cb108fe2f803be04017f343f9adcd05ddcd7f18db486afc7cd",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796724333869-6404-1.f1rie.part000006.f1rie",
+      "sha256": "3823c2f1e1a56c428cdb8ba73cb115c2aef20eb3db3ca139cb5f09d8d2a72d62",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796724333869-6404-1.f1rie.part000007.f1rie",
+      "sha256": "d474347a375d52432329eae0b4dd1af0ddf5be39f0a15463e8cc70ae6f5fa18a",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796724333869-6404-1.f1rie.part000008.f1rie",
+      "sha256": "68ce383d1fb4dc7eaf51eddd0644336907f101b8a1a90e5a8a03e629c080bbc7",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796724333869-6404-1.f1rie.part000009.f1rie",
+      "sha256": "debc3b02f39d7bf5f9ae98071832ffc60e454d77f92171431d064b6aa894cd58",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-1796724333869-6404-1.f1rie.run.json",
+      "sha256": "1ba72586820cad2042b9adbf9ac725efee55469f66b02654f2abddfb502ec2a5",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261206-182923-392.f1rie",
+      "sha256": "1f8622490a08a46ca7a5e977c635031c24a6cff054e1dcb07c6a10136db6e7b4",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261206-183001-859.f1rie",
+      "sha256": "c3c7b99593da172edbb23385cb51bf9b6c1283753f229bc442bfccd592353417",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261206-185737-570.f1rie",
+      "sha256": "eec4e4c5e02ffabd5a8e2705b348536f2af95b48a521579aad34b48ad1bfc98e",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261206-194452-698.f1rie",
+      "sha256": "8db9dc3abd33261ccf93e8cf9de2c565fe17c454ed6bc3b40ad1a0654052cdd7",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261206-221600-056.f1rie",
+      "sha256": "5b977535b48a7295c3f7d2133e1e5f8e808eedd6e768e29aa8b6a6e183eb5dd8",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261206-221724-164.f1rie",
+      "sha256": "447ceafc069495ef6bb62024e256277a1bdd93840cd37a9d2a852b117e0d8eeb",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261206-223928-550.f1rie",
+      "sha256": "1aa1ee9c7bbfb90738ae3586ce86b34088f8f914c873361569bbf0685f68548a",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261206-230605-591.f1rie",
+      "sha256": "f75631ce12722db92462ff7b1dfc848b090cd16487722f3c2f238fc3832e3cb6",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261207-104549-890.f1rie",
+      "sha256": "2c92a8a2cab095aac5c10bc0d7130ed85b882c7e91627c14b5777a98eb2fed4f",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261207-225209-255.f1rie",
+      "sha256": "82f51ae7db6beba32ac0c2e7e15bcb5f41c46295d405075625bbbaab5476d3f4",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261207-225209-255.f1rie.manifest.json",
+      "sha256": "4382e2870c88e22f5821f8bb6a834e98ad3543714ea5032bb0a8108cdaf7557b",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261207-225209-255.f1rie.part000001.f1rie",
+      "sha256": "abd4e85aa4ed7bc872c534571a97c54a1f0048443f6328aedb6d8c8c3863e549",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261207-225209-255.f1rie.part000002.f1rie",
+      "sha256": "8b2baabcbc6a5dfaf7e7ee89b99c3295ba02767a363ad4d08175ed35bcd35b96",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261207-225209-255.f1rie.part000003.f1rie",
+      "sha256": "12907f15dba76298c10e2655d237a07def5373b67f7564dec745a3a00cbf9377",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261207-225209-255.f1rie.part000004.f1rie",
+      "sha256": "ff1587cfce671b2f50587c1e06a631818511cdddfb27056adbce371c1a69256a",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261207-225209-255.f1rie.part000005.f1rie",
+      "sha256": "2f2d8ad1fcc7e1761c5957b5c4a7ad757a71c5198a97aaa671ae63857cfbdd02",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261207-225209-255.f1rie.part000006.f1rie",
+      "sha256": "0bbad8b985c56d4b689b1fded638ccbc009e54940b12fb75d05925b484782c4a",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261207-225209-255.f1rie.part000007.f1rie",
+      "sha256": "902607a2299b74e3195d27b29f032985e8fb4d735a38060bd929c6281f318bfa",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261207-225209-255.f1rie.part000008.f1rie",
+      "sha256": "7612c886da71da81c55b14929190cfc20fc02c4ad564f086b0632559a5497850",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-pause-flashback-20261208\\preserved\\exports\\sessione-20261207-225209-255.f1rie.run.json",
+      "sha256": "32d991116ca2c943d2c0f9716ef87241d6b6b43e14705767f9c4b52d9d4b081c",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie",
+      "sha256": "f532c523682049ac879972aa5cad2edb0a879a99b692474457c4e20cf12cb064",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.diagnostics.json",
+      "sha256": "258e77174eed5bb5f43e103f8809c676b0c096d2436c5144a23944b6b3b62c54",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.manifest.json",
+      "sha256": "4b3a0f13da6a234678eca8d2cab9d772fc22a9e8a7ac9ae481ad48e1ea3ab657",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.part000001.f1rie",
+      "sha256": "c8222cc1902ee1bc6208c92d040233ba89b3880b206fba4c21126a8e92f1057c",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.part000002.f1rie",
+      "sha256": "edcbffeb43fd6e8ceccace07f9854ca8ea52a6e90ab668c85bfc8b15c2f38d2c",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.part000003.f1rie",
+      "sha256": "02343ca416e38268195a3b3c120dfbb9ac43b5482f40085ab02d37563fab10b6",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.part000004.f1rie",
+      "sha256": "22852c9782910890da15fb86033a115ca80c3dd4bd6af813120c9790150134c6",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.part000005.f1rie",
+      "sha256": "7d62b7ce0a818c763803d528a972956fc96a4575d2de2a524af20e1d3ed85086",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.part000006.f1rie",
+      "sha256": "029c6a52fbc9d0d506acf9453cd6c256e5a7dee66b1a3b13c190fcbdd11182ed",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.part000007.f1rie",
+      "sha256": "264767a669b7799aab8312bf338102b74adc34d6f1a35651bfa6a1f534121014",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.part000008.f1rie",
+      "sha256": "86cac8a83c035d2e616b753e77b570821ac39376e55f474169fbcf0eee997c80",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.run.json",
+      "sha256": "9ea1ebb77ec5e195f1ae7b09c589320d94cdf5e9acc06775e7312d4395d63101",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie",
+      "sha256": "7dfa4722ba3acc2f4ce2ee4a2d4940ec10191b16820bd6daac9fcc662b0d2457",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.diagnostics.json",
+      "sha256": "08dacabb5a6674776b9929ea1a0583d5d853e133baa406802fa12c8fff5439b6",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.manifest.json",
+      "sha256": "c6a1d563e6a8df8787b92d58d6d0b1a0aff52d03349c9a9f08ea58886c820dad",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.part000001.f1rie",
+      "sha256": "4a4cfa1fc4ddabb402dc31116c1df269d3e744fc0d84f5630ec2a70dd3379081",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.part000002.f1rie",
+      "sha256": "958e2e127a7b2e828ada4989a312852087e944927f2d89548cbbc2bd696642e0",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.part000003.f1rie",
+      "sha256": "bd6148921a5e0aa4ae836f0a03bcafc4c6ed4a128937c93236958a6c15886d96",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.part000004.f1rie",
+      "sha256": "cccfccf9deaa838b853cf2d8c1b7c9c471bbb6ae049e5b52f90ab48be9e1b34b",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.part000005.f1rie",
+      "sha256": "e85d1244cfe2b1cb108fe2f803be04017f343f9adcd05ddcd7f18db486afc7cd",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.part000006.f1rie",
+      "sha256": "3823c2f1e1a56c428cdb8ba73cb115c2aef20eb3db3ca139cb5f09d8d2a72d62",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.part000007.f1rie",
+      "sha256": "d474347a375d52432329eae0b4dd1af0ddf5be39f0a15463e8cc70ae6f5fa18a",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.part000008.f1rie",
+      "sha256": "68ce383d1fb4dc7eaf51eddd0644336907f101b8a1a90e5a8a03e629c080bbc7",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.part000009.f1rie",
+      "sha256": "debc3b02f39d7bf5f9ae98071832ffc60e454d77f92171431d064b6aa894cd58",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.run.json",
+      "sha256": "1ba72586820cad2042b9adbf9ac725efee55469f66b02654f2abddfb502ec2a5",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796853996595-20700-0.f1rie",
+      "sha256": "e285eb82a9f51e19c0c3d2d0b8de6a2bb96dcd47778c163e92a0944190c91cb0",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796853996595-20700-0.f1rie.diagnostics.json",
+      "sha256": "1276c1b89bc74907b0fea029465d0b28be8952df20acc63301ec36c67b727b5d",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796853996595-20700-0.f1rie.manifest.json",
+      "sha256": "d8f28c772b6aee488c393e5ef504b06481beaf162271a27e57ee290bb4bd2e84",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796853996595-20700-0.f1rie.part000001.f1rie",
+      "sha256": "f59e4629e2f819de5bfe8f520da878bb68ec66df464659539b5bb4615299b587",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796853996595-20700-0.f1rie.part000002.f1rie",
+      "sha256": "5229e5b6fee6bbb7a02a7d20718319b02234deab0b9d4da917f5c454f5843ecc",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796853996595-20700-0.f1rie.part000003.f1rie",
+      "sha256": "829682042cdc8329b8e45b7036cd0a9fc03dce35eb86b1f262f3ec25f15dba52",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796853996595-20700-0.f1rie.part000004.f1rie",
+      "sha256": "199554d7da80501f1cba226bdfe540f0ae874f95b0b1d2c702a67ab9f6f8deb1",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796853996595-20700-0.f1rie.run.json",
+      "sha256": "90ff12a531a229ddfa0c5f399793545c317d21d696ee26da9150ca9512859229",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796854808877-20700-2.report.json",
+      "sha256": "e00e28c57ba1fbc41d4b0b1a3d1b954de8602c43159a6aecac2e8506c62e1e3c",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855185153-20700-3.f1rie",
+      "sha256": "04219f06473b5455e4fd123ad7dedfcb7a033705f7e8ef03a3df507114162ee5",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855185153-20700-3.f1rie.diagnostics.json",
+      "sha256": "b7c52b3f5692ef3b353d41c958c9208f9c443fd48d3b92d91e9efa90555f6cbc",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855185153-20700-3.f1rie.manifest.json",
+      "sha256": "e32f13d40dc87cfc3ebbde0c94d0f1e940083b6c0eb1077981c4876f6ab843bd",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855185153-20700-3.f1rie.part000001.f1rie",
+      "sha256": "e84d518c5d7dbc970f2ef43d75974e3ef67f0b8b59c4c3f7cd810a73065a00bb",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855185153-20700-3.f1rie.part000002.f1rie",
+      "sha256": "a133739cab1a027ce93c1996d85a035188fbd97b18a9e540371ae19847881cd0",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855185153-20700-3.f1rie.part000003.f1rie",
+      "sha256": "7055af2fd3857b867444cd0e47c99023808316eb08c5e3e26a633177804674fc",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855185153-20700-3.f1rie.run.json",
+      "sha256": "fb0544690ef2bb8a25e0cb7e1eebf61aad8fff9deb5f5a76e3339c819d97ac40",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855716232-20700-4.report.json",
+      "sha256": "e00e28c57ba1fbc41d4b0b1a3d1b954de8602c43159a6aecac2e8506c62e1e3c",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855729447-20700-5.report.json",
+      "sha256": "6547353b65f709f2b9786e55d6e38270122a5e0627c77a26ffe6bb0edd454775",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855954316-20700-6.f1rie",
+      "sha256": "de11df9851b10c00d75c8cad84e4b9df0d6cf544da267122d2a6a9bc654ee216",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855954316-20700-6.f1rie.diagnostics.json",
+      "sha256": "0fc603e602b3a11194e9a263ff3ce6dd123e3f38946d3899d7004e672758af2e",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855954316-20700-6.f1rie.manifest.json",
+      "sha256": "c9c49a513119b3302a602de3ae95498bd8505af1ae559dcfb6de19c31eedcc51",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855954316-20700-6.f1rie.run.json",
+      "sha256": "08b73a1e0b1dc7d8fbb49c10c6efb89c4d9e843c4f18fd4991d98e5859fa328b",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856328583-20700-7.report.json",
+      "sha256": "616e83bfe27774477ccb21176acc3d96bbc2a48b116bbd7eec2ef7f01e131844",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856690987-22280-0.f1rie",
+      "sha256": "2c8e9bd1ce622a7840d7a935744bd8507362fa4a70cdf7e88e9e9495d6f38801",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856690987-22280-0.f1rie.diagnostics.json",
+      "sha256": "88e95bfe52ecf7812d782b6de5fdbddfeb8dd63c2015e1c101890ff3e62a15d8",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856690987-22280-0.f1rie.manifest.json",
+      "sha256": "acdaa18ae64f59442784be1c92245914f4e23961506488defda115c6e6e7068b",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856690987-22280-0.f1rie.run.json",
+      "sha256": "a8834c7488ca0849832ae4d2ddc8c85854a24d7e045c5c792c537b83f9788753",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856839053-22280-1.report.json",
+      "sha256": "1fce6f15b9f381aceadf28f299eed381e225f58ebfcb3b85b2ff52a039d6e6c1",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856948310-22280-2.f1rie",
+      "sha256": "e178911fdfa164306f5ca407fc43990929bb05639f716cab5b9f94ccd3d01e90",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856948310-22280-2.f1rie.diagnostics.json",
+      "sha256": "1659fa6007cd0a9c871d9133f3d39090da335edde07463ddc2ebccba9ae13087",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856948310-22280-2.f1rie.manifest.json",
+      "sha256": "749d6c9180c69fac5f4f34374ccfb601baa4ec4177442fa177858db0b9bd2dbe",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856948310-22280-2.f1rie.run.json",
+      "sha256": "0dfb9550fa0fd94674fbd5e60ade1c7d73a3efbd8ac7ba82b5ad0e82c77aa841",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796857215780-22280-3.report.json",
+      "sha256": "88972c5ea7522ff1e7a8d1106fa2aae1112d75ffe91988adf088b1bc26e0841e",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796897979449-14952-0.f1rie",
+      "sha256": "c0d71b52d7ccf287918e3e8e05dfd22cba79ffd3cba9aee2b6392df7ba5143a8",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796897979449-14952-0.f1rie.diagnostics.json",
+      "sha256": "0953b9b8946916ab7117ac5d069527a54aa52cecd0e49093a59792b0412475ed",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796897979449-14952-0.f1rie.manifest.json",
+      "sha256": "c812c1a032705520072f2c77ba2911060d65dd6b5c576794f66c487afe9c8d4e",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796897979449-14952-0.f1rie.part000001.f1rie",
+      "sha256": "e947dbbf9f37a4bbe04e95ab7d7d71e13aeebf30ccc3ddbb2ee418b423844057",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796897979449-14952-0.f1rie.part000002.f1rie",
+      "sha256": "35ddc260ed6af9423a77cf47704eada9f3c90e4d2e2e7f6013266daa1ee9c572",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796897979449-14952-0.f1rie.run.json",
+      "sha256": "c7f54bedf338fb80a7c9248368600c931f136310606b27ca08af73d724fa5043",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796898518148-14952-1.report.json",
+      "sha256": "0d13542f2278670afa4f9757abe021e576e9871215fa4c56e4d40390b4986f4b",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899031013-14952-2.f1rie",
+      "sha256": "73b84e4c9a3581711f6a82732b15e5ae52ab9ec58728e6ef474ca322a45c25e6",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899031013-14952-2.f1rie.diagnostics.json",
+      "sha256": "aaddb93118ccfc9825b9e227a3906ac28d9a4af7d4ddd0f8b573fa1733edf0cd",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899031013-14952-2.f1rie.manifest.json",
+      "sha256": "45b15df0e97caf258e3a9a7387ce82590b6aa8273cfd2b038e5b68fee62e6a68",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899031013-14952-2.f1rie.part000001.f1rie",
+      "sha256": "d7d6e829c0646a6dc5f3cb020ae8c08e2b92b2e350e6af27327b4b8036bfbb76",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899031013-14952-2.f1rie.part000002.f1rie",
+      "sha256": "6bdc20391570afefa021b6495a3312cdb205f0b8a7f3841ade05f4545195ba91",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899031013-14952-2.f1rie.part000003.f1rie",
+      "sha256": "901e54d8d6d3684d15ddb3e3d32aec231cd61fb2c4df36e2f283bf76dfd762b6",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899031013-14952-2.f1rie.run.json",
+      "sha256": "afda15752488c9ed2eed71a22c098b7fadb744ccaf133ad30d7658b104768023",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899635086-14952-3.report.json",
+      "sha256": "0d13542f2278670afa4f9757abe021e576e9871215fa4c56e4d40390b4986f4b",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899710865-14952-4.report.json",
+      "sha256": "1930b3ff51764320b4bddfc025f62af25ca075a2e7bd409644af0ed943c911cf",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900598276-20768-0.f1rie",
+      "sha256": "f33d66436cc2b32912603760be7807e6260e9779f2e000fd7f911d06f93b1005",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900598276-20768-0.f1rie.diagnostics.json",
+      "sha256": "f89a7a1f19df6320abafe2ff52c3a86d8d83922b4523484ca2abb92fb9bcd840",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900598276-20768-0.f1rie.manifest.json",
+      "sha256": "a6c7bddcbc0de59162be99ee3edd779d8f8438cdec0d019b4b8ff5bdb34e3216",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900598276-20768-0.f1rie.part000001.f1rie",
+      "sha256": "35c1b6652cb8c46546721392f3a1407c8651083c50f943e10d6cbe4b59497e6d",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900598276-20768-0.f1rie.run.json",
+      "sha256": "c3f39cfac86c8db7d041055bca6b97b3f41306378e0cbb5da32f9a21b8048939",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900821522-20768-1.report.json",
+      "sha256": "7532f5f8299e9c6a3292a67e53bcc7f501538707424712820892263d3f808b8a",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900892384-20228-0.f1rie",
+      "sha256": "53541dc4fdf2dd70ffca233e183148fce33b5c2a3b56786cb48a7eb7a6bae68d",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900892384-20228-0.f1rie.diagnostics.json",
+      "sha256": "abd55fa3ee11bee0eb492bf06f9e056f5064fde715f932520900054d5e3b6a10",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900892384-20228-0.f1rie.manifest.json",
+      "sha256": "10ab5b3466dafc3320f564cc513cd48b45fc12370910b9c1ecfdebb2530b431a",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900892384-20228-0.f1rie.run.json",
+      "sha256": "4c20aeb7bac4ff4ace08b6e03c57ddeed23cc0a2a3caa1852b57c551b31cf060",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796901003451-20228-1.report.json",
+      "sha256": "8ecdfa7cdfc8cc39dfc779298116f2620ebd85418dcef5be8223f843e5e2776e",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796937726564-8384-0.f1rie",
+      "sha256": "3552fbd8cec4b5a4aeabe5191d1de356dd6aa497a92a344ffcf261d316b70793",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796937726564-8384-0.f1rie.diagnostics.json",
+      "sha256": "ae80ca19602152d0483743c05e4510cdf04b27e5b0a97a42ecd58af8dcb9e722",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796937726564-8384-0.f1rie.manifest.json",
+      "sha256": "7ff497f89cab401c59c97be77c398bb41e0c8a6a38351aa18f2aa0a64ce9daf5",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796937726564-8384-0.f1rie.part000001.f1rie",
+      "sha256": "7300268ad7fe285e74ae3c215d3a632f3a093be3c18b57bd15bb764c0ae60764",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796937726564-8384-0.f1rie.run.json",
+      "sha256": "922d5c8a8fbcab70516b3bf71dc03edd23bc3fa035500a2e45627daac09439d6",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796937924053-8384-1.report.json",
+      "sha256": "012270c90b7d1fdfdf7ddb951a24150bd4586e444c76be2eb091a57037f3e39d",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938144315-8384-2.f1rie",
+      "sha256": "f392d9e33e8ea1f4f65eb8d40dce53fe470fd3fb4e24d2b4cc37719e1329fb53",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938144315-8384-2.f1rie.diagnostics.json",
+      "sha256": "0d3961a4ee3c0b50b64862a8882630b43de4c6e0a4b58752d5b4f541dec13576",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938144315-8384-2.f1rie.manifest.json",
+      "sha256": "8cad765b193e60da8cd36f1fc0cef163373fe289d54d3af9097254f7a73b14ab",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938144315-8384-2.f1rie.run.json",
+      "sha256": "11d2822d6333c23ad19ae8242108495715ceab5b3f547f854336553163a50d55",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938206322-8384-3.f1rie",
+      "sha256": "20db19f3002d1483d584af91c8a18d1c8eabd3f4bd9a1bde6d54692d5398ff32",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938206322-8384-3.f1rie.diagnostics.json",
+      "sha256": "1a54f9b879bf3017548cc5bfd22f4d6aa7c94cbff01e7c94bfcb211fc8b350e2",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938206322-8384-3.f1rie.manifest.json",
+      "sha256": "7a99c17a3b08a0ab6bf059aa0a796f95018a8d38bf1f73e3bb2550c2a37415ab",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938206322-8384-3.f1rie.part000001.f1rie",
+      "sha256": "21a0ac764763f14e85500fcc39f34d5409476de06899fb05848b2c13610ba7a7",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938206322-8384-3.f1rie.part000002.f1rie",
+      "sha256": "7fab30588ce38d1758c1795e91ba6dd9b8c57a9a64ea6e0256f312751aa45089",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938206322-8384-3.f1rie.run.json",
+      "sha256": "df741e02bec9a22f6b840b55d921b697721da7e2de0bf48563b80e96b05bf268",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938591790-8384-4.report.json",
+      "sha256": "99009ea777d6013361ab23aca0725b3c7ce2a44dd3a4a5c03396899757a7b349",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938714656-8384-5.f1rie",
+      "sha256": "c433903ab58ba5c624127a19d7a6573299a369947822ee78bc02475659dbb3bb",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938714656-8384-5.f1rie.diagnostics.json",
+      "sha256": "17b334937bdd2394f41de568cfbbe9b16a258b69672f8c03aac0b2e9664fc2c1",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938714656-8384-5.f1rie.manifest.json",
+      "sha256": "8949597812551ebd17a0d555f71a9a13d5c97ac5e5f40c673f2f4c6c612b1c8c",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938714656-8384-5.f1rie.run.json",
+      "sha256": "10f3f7459d1af2a38abef1dd4b42f1b25f7a6ef9c6cd7cf03893d29c6ba2bab3",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938740001-8384-6.report.json",
+      "sha256": "fab45401a1d6d5aba35e44407740f8a12379a62f3380e1067fe2841ff8d38e6e",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938744746-8384-7.f1rie",
+      "sha256": "5eea5b2b8f85cb52c05c30416b9b4b1e4dc28222f5b2f7a755e0f6c2f8a10b77",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938744746-8384-7.f1rie.diagnostics.json",
+      "sha256": "dc917aab5e27317fac7fe394212e91f349bdec3cf22e89ea2e6b1f7d1c083636",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938744746-8384-7.f1rie.manifest.json",
+      "sha256": "c5b68cc1cb539f4bdfbb1adf09c678cf71bc495e0ce7896480ddcbc77da07c9e",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938744746-8384-7.f1rie.run.json",
+      "sha256": "cdbdf26433941fd49584ff9197f060c3658b700e3de5d565780ba95d95368eb1",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938769473-8384-8.report.json",
+      "sha256": "47b8c0ed2641138073eab95f5a62021c4e50eb46d0ffca405849a03058d1fd05",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938819190-8384-9.f1rie",
+      "sha256": "db145bbc87b5f1e86e7bec1b6167842a400cedb68872965dec99a46c23f1e081",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938819190-8384-9.f1rie.diagnostics.json",
+      "sha256": "a3fe5e8fede0236b6153db99b4cfb308e9f7e8e09604bb918b947dc6d0280a98",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938819190-8384-9.f1rie.manifest.json",
+      "sha256": "3fb08724f7ed4d5566a3f9e32a10ba2819aef4bb814a09dda299aaaf3b07465b",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938819190-8384-9.f1rie.run.json",
+      "sha256": "3a0493ad3bf116632a9074dacdb22f11204d620190b5dbcfb44e1e01d50cba40",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938846825-8384-10.report.json",
+      "sha256": "92c40d08bbc53e7de843fc212c2f702163f2c43e1d29ca88fccf1bbbb4453f57",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796939061342-8384-11.f1rie",
+      "sha256": "c9691adf90668ac75a3c46e5e1c2f25cb9c44609488801f70c6493b4fe3f5528",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796939061342-8384-11.f1rie.diagnostics.json",
+      "sha256": "4f888e6bf0f0e45c99e0a2c62edd132a2267cfc7731c6a90cb0f8349742a019c",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796939061342-8384-11.f1rie.manifest.json",
+      "sha256": "5aa482688b215b6844fa4ee813af7cb5a9a7e32d129d52ce6bae57eefb8717c0",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796939061342-8384-11.f1rie.run.json",
+      "sha256": "ed4f979fc818cb4aa68f7d4346401a1ea749e27ebb40eca3db2a8291a591ab2f",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-182923-392.f1rie",
+      "sha256": "1f8622490a08a46ca7a5e977c635031c24a6cff054e1dcb07c6a10136db6e7b4",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-183001-859.f1rie",
+      "sha256": "c3c7b99593da172edbb23385cb51bf9b6c1283753f229bc442bfccd592353417",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-185737-570.f1rie",
+      "sha256": "eec4e4c5e02ffabd5a8e2705b348536f2af95b48a521579aad34b48ad1bfc98e",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-194452-698.f1rie",
+      "sha256": "8db9dc3abd33261ccf93e8cf9de2c565fe17c454ed6bc3b40ad1a0654052cdd7",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-221600-056.f1rie",
+      "sha256": "5b977535b48a7295c3f7d2133e1e5f8e808eedd6e768e29aa8b6a6e183eb5dd8",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-221724-164.f1rie",
+      "sha256": "447ceafc069495ef6bb62024e256277a1bdd93840cd37a9d2a852b117e0d8eeb",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-223928-550.f1rie",
+      "sha256": "1aa1ee9c7bbfb90738ae3586ce86b34088f8f914c873361569bbf0685f68548a",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-230605-591.f1rie",
+      "sha256": "f75631ce12722db92462ff7b1dfc848b090cd16487722f3c2f238fc3832e3cb6",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-104549-890.f1rie",
+      "sha256": "2c92a8a2cab095aac5c10bc0d7130ed85b882c7e91627c14b5777a98eb2fed4f",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie",
+      "sha256": "82f51ae7db6beba32ac0c2e7e15bcb5f41c46295d405075625bbbaab5476d3f4",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.manifest.json",
+      "sha256": "4382e2870c88e22f5821f8bb6a834e98ad3543714ea5032bb0a8108cdaf7557b",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.part000001.f1rie",
+      "sha256": "abd4e85aa4ed7bc872c534571a97c54a1f0048443f6328aedb6d8c8c3863e549",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.part000002.f1rie",
+      "sha256": "8b2baabcbc6a5dfaf7e7ee89b99c3295ba02767a363ad4d08175ed35bcd35b96",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.part000003.f1rie",
+      "sha256": "12907f15dba76298c10e2655d237a07def5373b67f7564dec745a3a00cbf9377",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.part000004.f1rie",
+      "sha256": "ff1587cfce671b2f50587c1e06a631818511cdddfb27056adbce371c1a69256a",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.part000005.f1rie",
+      "sha256": "2f2d8ad1fcc7e1761c5957b5c4a7ad757a71c5198a97aaa671ae63857cfbdd02",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.part000006.f1rie",
+      "sha256": "0bbad8b985c56d4b689b1fded638ccbc009e54940b12fb75d05925b484782c4a",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.part000007.f1rie",
+      "sha256": "902607a2299b74e3195d27b29f032985e8fb4d735a38060bd929c6281f318bfa",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.part000008.f1rie",
+      "sha256": "7612c886da71da81c55b14929190cfc20fc02c4ad564f086b0632559a5497850",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.run.json",
+      "sha256": "32d991116ca2c943d2c0f9716ef87241d6b6b43e14705767f9c4b52d9d4b081c",
+      "reason": "Frozen real-session or regression evidence",
+      "locked": true
+    }
+  ]
+}

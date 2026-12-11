@@ -1,0 +1,5309 @@
+{
+  "schema_version": 1,
+  "assessed_at": "2026-12-11T10:17:04.428496+01:00",
+  "configured_archive_roots": [
+    "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports"
+  ],
+  "settings_read_only": "C:\\Users\\akach\\AppData\\Local\\F1HaloTelemetry\\settings.json",
+  "native_inventory": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\release-qa\\storage-inventory.json",
+  "catalog": {
+    "revision": 1,
+    "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports",
+    "measured_unix_ms": 1796980624270,
+    "scan_us": 144072,
+    "used_bytes": 13858596331,
+    "free_bytes": 1063937626112,
+    "protected_bytes": 13831373273,
+    "unprotected_bytes": 0,
+    "incomplete_bytes": 2188047534,
+    "unclassified_bytes": 27223058,
+    "reclaimable_bytes": 0,
+    "metadata_bytes": 0,
+    "files": 205,
+    "sessions": [
+      {
+        "capture_id": "18f0028e4261cd54-20c0",
+        "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796939061342-8384-11.f1rie",
+        "created_unix_ms": 1796939061343,
+        "duration_us": 350091000,
+        "tracks": [],
+        "game_modes": [
+          18
+        ],
+        "sources": [
+          "Swofty"
+        ],
+        "algorithm": "rie-deterministic-7.2",
+        "frames": 40680,
+        "laps": 3,
+        "bytes": 98528164,
+        "segments": 1,
+        "complete": true,
+        "verified": true,
+        "protected": true,
+        "protection_locked": true,
+        "phase": null,
+        "dependencies": [],
+        "files": [
+          {
+            "name": "sessione-1796939061342-8384-11.f1rie.manifest.json",
+            "bytes": 5483,
+            "identity": "2e7b8186:2a0000:49a91",
+            "modified_ns": 13441413011433865400,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796939061342-8384-11.f1rie",
+            "bytes": 98380251,
+            "identity": "2e7b8186:100000:157e8e",
+            "modified_ns": 13441413011429802600,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796939061342-8384-11.f1rie.run.json",
+            "bytes": 119757,
+            "identity": "2e7b8186:c0000:157eb7",
+            "modified_ns": 13441413011892205600,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796939061342-8384-11.f1rie.diagnostics.json",
+            "bytes": 22673,
+            "identity": "2e7b8186:180000:15777d",
+            "modified_ns": 13441413011890836500,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          }
+        ],
+        "deletion_block": "Protected dataset"
+      },
+      {
+        "capture_id": "18f00255e0fcc560-20c0",
+        "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938819190-8384-9.f1rie",
+        "created_unix_ms": 1796938819190,
+        "duration_us": 24324000,
+        "tracks": [
+          "EA 6"
+        ],
+        "game_modes": [
+          18
+        ],
+        "sources": [
+          "Udp"
+        ],
+        "algorithm": "rie-deterministic-7.2",
+        "frames": 7797,
+        "laps": 0,
+        "bytes": 41382882,
+        "segments": 1,
+        "complete": true,
+        "verified": true,
+        "protected": true,
+        "protection_locked": true,
+        "phase": null,
+        "dependencies": [],
+        "files": [
+          {
+            "name": "sessione-1796938819190-8384-9.f1rie.manifest.json",
+            "bytes": 5483,
+            "identity": "2e7b8186:110000:15775d",
+            "modified_ns": 13441412443513354100,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938819190-8384-9.f1rie",
+            "bytes": 41159587,
+            "identity": "2e7b8186:d0000:157759",
+            "modified_ns": 13441412443513354100,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938819190-8384-9.f1rie.run.json",
+            "bytes": 95762,
+            "identity": "2e7b8186:c0000:157769",
+            "modified_ns": 13441412443688805300,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938819190-8384-9.f1rie.diagnostics.json",
+            "bytes": 25495,
+            "identity": "2e7b8186:e0000:15775b",
+            "modified_ns": 13441412443687805800,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938846825-8384-10.report.json",
+            "bytes": 96555,
+            "identity": "2e7b8186:130000:1576c8",
+            "modified_ns": 13441412446825429900,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          }
+        ],
+        "deletion_block": "Protected dataset"
+      },
+      {
+        "capture_id": "18f002448bc3ed00-20c0",
+        "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938744746-8384-7.f1rie",
+        "created_unix_ms": 1796938744746,
+        "duration_us": 20857000,
+        "tracks": [
+          "EA 6"
+        ],
+        "game_modes": [
+          18
+        ],
+        "sources": [
+          "Udp"
+        ],
+        "algorithm": "rie-deterministic-7.2",
+        "frames": 6494,
+        "laps": 0,
+        "bytes": 34541020,
+        "segments": 1,
+        "complete": true,
+        "verified": true,
+        "protected": true,
+        "protection_locked": true,
+        "phase": null,
+        "dependencies": [],
+        "files": [
+          {
+            "name": "sessione-1796938744746-8384-7.f1rie.manifest.json",
+            "bytes": 5483,
+            "identity": "2e7b8186:c0000:157737",
+            "modified_ns": 13441412365602282900,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938744746-8384-7.f1rie",
+            "bytes": 34317940,
+            "identity": "2e7b8186:b0000:15775f",
+            "modified_ns": 13441412365595236300,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938744746-8384-7.f1rie.run.json",
+            "bytes": 95657,
+            "identity": "2e7b8186:100000:157765",
+            "modified_ns": 13441412365756846600,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938744746-8384-7.f1rie.diagnostics.json",
+            "bytes": 25490,
+            "identity": "2e7b8186:c0000:157763",
+            "modified_ns": 13441412365755847700,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938769473-8384-8.report.json",
+            "bytes": 96450,
+            "identity": "2e7b8186:120000:15768d",
+            "modified_ns": 13441412369474139500,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          }
+        ],
+        "deletion_block": "Protected dataset"
+      },
+      {
+        "capture_id": "18f0023d8a427aac-20c0",
+        "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938714656-8384-5.f1rie",
+        "created_unix_ms": 1796938714656,
+        "duration_us": 20803000,
+        "tracks": [
+          "EA 6"
+        ],
+        "game_modes": [
+          18
+        ],
+        "sources": [
+          "Udp"
+        ],
+        "algorithm": "rie-deterministic-7.2",
+        "frames": 6235,
+        "laps": 0,
+        "bytes": 33118324,
+        "segments": 1,
+        "complete": true,
+        "verified": true,
+        "protected": true,
+        "protection_locked": true,
+        "phase": null,
+        "dependencies": [],
+        "files": [
+          {
+            "name": "sessione-1796938714656-8384-5.f1rie.manifest.json",
+            "bytes": 5483,
+            "identity": "2e7b8186:cc0000:debb",
+            "modified_ns": 13441412335458710300,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938714656-8384-5.f1rie",
+            "bytes": 32895160,
+            "identity": "2e7b8186:140000:157745",
+            "modified_ns": 13441412335455201900,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938714656-8384-5.f1rie.run.json",
+            "bytes": 95706,
+            "identity": "2e7b8186:e0000:157755",
+            "modified_ns": 13441412335617102600,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938714656-8384-5.f1rie.diagnostics.json",
+            "bytes": 25476,
+            "identity": "2e7b8186:d0000:15774b",
+            "modified_ns": 13441412335616099100,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938740001-8384-6.report.json",
+            "bytes": 96499,
+            "identity": "2e7b8186:210000:101498",
+            "modified_ns": 13441412340001750100,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          }
+        ],
+        "deletion_block": "Protected dataset"
+      },
+      {
+        "capture_id": "18f001c72f2f74b0-20c0",
+        "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938206322-8384-3.f1rie",
+        "created_unix_ms": 1796938206322,
+        "duration_us": 376958000,
+        "tracks": [
+          "EA 6"
+        ],
+        "game_modes": [
+          18
+        ],
+        "sources": [
+          "Udp"
+        ],
+        "algorithm": "rie-deterministic-7.2",
+        "frames": 131839,
+        "laps": 4,
+        "bytes": 679664086,
+        "segments": 3,
+        "complete": true,
+        "verified": true,
+        "protected": true,
+        "protection_locked": true,
+        "phase": null,
+        "dependencies": [],
+        "files": [
+          {
+            "name": "sessione-1796938206322-8384-3.f1rie.manifest.json",
+            "bytes": 6244,
+            "identity": "2e7b8186:4d0000:153e53",
+            "modified_ns": 13441412183280195300,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938206322-8384-3.f1rie",
+            "bytes": 268428304,
+            "identity": "2e7b8186:c0000:1576ca",
+            "modified_ns": 13441411952594616300,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938206322-8384-3.f1rie.part000001.f1rie",
+            "bytes": 268429616,
+            "identity": "2e7b8186:350000:15437d",
+            "modified_ns": 13441412108199842700,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938206322-8384-3.f1rie.part000002.f1rie",
+            "bytes": 141949095,
+            "identity": "2e7b8186:1c0000:154631",
+            "modified_ns": 13441412183273179700,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938206322-8384-3.f1rie.run.json",
+            "bytes": 412282,
+            "identity": "2e7b8186:d0000:15772e",
+            "modified_ns": 13441412186028973900,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938206322-8384-3.f1rie.diagnostics.json",
+            "bytes": 25470,
+            "identity": "2e7b8186:110000:15771a",
+            "modified_ns": 13441412186027974300,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938591790-8384-4.report.json",
+            "bytes": 413075,
+            "identity": "2e7b8186:250000:1e3ce",
+            "modified_ns": 13441412191791769700,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          }
+        ],
+        "deletion_block": "Protected dataset"
+      },
+      {
+        "capture_id": "18f001b8bf4e3ce8-20c0",
+        "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938144315-8384-2.f1rie",
+        "created_unix_ms": 1796938144316,
+        "duration_us": 47974000,
+        "tracks": [
+          "EA 6"
+        ],
+        "game_modes": [
+          18
+        ],
+        "sources": [
+          "Udp"
+        ],
+        "algorithm": "rie-deterministic-7.2",
+        "frames": 14998,
+        "laps": 1,
+        "bytes": 77978171,
+        "segments": 1,
+        "complete": true,
+        "verified": true,
+        "protected": true,
+        "protection_locked": true,
+        "phase": null,
+        "dependencies": [],
+        "files": [
+          {
+            "name": "sessione-1796938144315-8384-2.f1rie.manifest.json",
+            "bytes": 5486,
+            "identity": "2e7b8186:650000:1630e",
+            "modified_ns": 13441411792290486200,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938144315-8384-2.f1rie",
+            "bytes": 77840231,
+            "identity": "2e7b8186:b0000:15768e",
+            "modified_ns": 13441411792289482700,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938144315-8384-2.f1rie.run.json",
+            "bytes": 107021,
+            "identity": "2e7b8186:110000:1576c2",
+            "modified_ns": 13441411792641674900,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796938144315-8384-2.f1rie.diagnostics.json",
+            "bytes": 25433,
+            "identity": "2e7b8186:c0000:1576be",
+            "modified_ns": 13441411792640674500,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          }
+        ],
+        "deletion_block": "Protected dataset"
+      },
+      {
+        "capture_id": "18f001577b7c53bc-20c0",
+        "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796937726564-8384-0.f1rie",
+        "created_unix_ms": 1796937726566,
+        "duration_us": 192465000,
+        "tracks": [
+          "EA 6"
+        ],
+        "game_modes": [
+          18
+        ],
+        "sources": [
+          "Udp"
+        ],
+        "algorithm": "rie-deterministic-7.2",
+        "frames": 72356,
+        "laps": 2,
+        "bytes": 370364753,
+        "segments": 2,
+        "complete": true,
+        "verified": true,
+        "protected": true,
+        "protection_locked": true,
+        "phase": null,
+        "dependencies": [],
+        "files": [
+          {
+            "name": "sessione-1796937726564-8384-0.f1rie.manifest.json",
+            "bytes": 5862,
+            "identity": "2e7b8186:230000:1543a0",
+            "modified_ns": 13441411519031056700,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796937726564-8384-0.f1rie",
+            "bytes": 268431390,
+            "identity": "2e7b8186:290000:15438f",
+            "modified_ns": 13441411465661800900,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796937726564-8384-0.f1rie.part000001.f1rie",
+            "bytes": 101696138,
+            "identity": "2e7b8186:e0000:d8e06",
+            "modified_ns": 13441411519023601000,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796937726564-8384-0.f1rie.run.json",
+            "bytes": 102627,
+            "identity": "2e7b8186:1b0000:1543aa",
+            "modified_ns": 13441411520680773800,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796937726564-8384-0.f1rie.diagnostics.json",
+            "bytes": 25316,
+            "identity": "2e7b8186:1b0000:1014a1",
+            "modified_ns": 13441411520678774600,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796937924053-8384-1.report.json",
+            "bytes": 103420,
+            "identity": "2e7b8186:170000:1543b0",
+            "modified_ns": 13441411524053431000,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          }
+        ],
+        "deletion_block": "Protected dataset"
+      },
+      {
+        "capture_id": "18efdfd75b376674-4f04",
+        "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900892384-20228-0.f1rie",
+        "created_unix_ms": 1796900892385,
+        "duration_us": null,
+        "tracks": [],
+        "game_modes": [],
+        "sources": [],
+        "algorithm": "rie-deterministic-7",
+        "frames": 31366,
+        "laps": null,
+        "bytes": 165572498,
+        "segments": 1,
+        "complete": true,
+        "verified": false,
+        "protected": true,
+        "protection_locked": true,
+        "phase": null,
+        "dependencies": [],
+        "files": [
+          {
+            "name": "sessione-1796900892384-20228-0.f1rie.manifest.json",
+            "bytes": 4810,
+            "identity": "2e7b8186:2e0000:2c2d6",
+            "modified_ns": 13441374600733095300,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796900892384-20228-0.f1rie",
+            "bytes": 165468383,
+            "identity": "2e7b8186:110000:d54de",
+            "modified_ns": 13441374600727092400,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796900892384-20228-0.f1rie.run.json",
+            "bytes": 90599,
+            "identity": "2e7b8186:c0000:cc410",
+            "modified_ns": 13441374601434540700,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796900892384-20228-0.f1rie.diagnostics.json",
+            "bytes": 8706,
+            "identity": "2e7b8186:5a0000:4a6d1",
+            "modified_ns": 13441374601434540700,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          }
+        ],
+        "deletion_block": "Protected dataset"
+      },
+      {
+        "capture_id": "18efdf92e0fe6ff4-5120",
+        "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900598276-20768-0.f1rie",
+        "created_unix_ms": 1796900598277,
+        "duration_us": null,
+        "tracks": [],
+        "game_modes": [],
+        "sources": [],
+        "algorithm": "rie-deterministic-4",
+        "frames": 66639,
+        "laps": null,
+        "bytes": 296930814,
+        "segments": 2,
+        "complete": true,
+        "verified": false,
+        "protected": true,
+        "protection_locked": true,
+        "phase": null,
+        "dependencies": [],
+        "files": [
+          {
+            "name": "sessione-1796900598276-20768-0.f1rie.manifest.json",
+            "bytes": 5142,
+            "identity": "2e7b8186:b0000:d54cb",
+            "modified_ns": 13441374419393418400,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796900598276-20768-0.f1rie",
+            "bytes": 268428386,
+            "identity": "2e7b8186:c0000:cbbb9",
+            "modified_ns": 13441374399445074900,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796900598276-20768-0.f1rie.part000001.f1rie",
+            "bytes": 28439394,
+            "identity": "2e7b8186:e0000:cbbe0",
+            "modified_ns": 13441374419381387200,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796900598276-20768-0.f1rie.run.json",
+            "bytes": 56685,
+            "identity": "2e7b8186:90000:d54d1",
+            "modified_ns": 13441374420633102500,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796900598276-20768-0.f1rie.diagnostics.json",
+            "bytes": 1207,
+            "identity": "2e7b8186:90000:d54ce",
+            "modified_ns": 13441374420632103900,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          }
+        ],
+        "deletion_block": "Protected dataset"
+      },
+      {
+        "capture_id": "18efde25f8e5ec64-3a68",
+        "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899031013-14952-2.f1rie",
+        "created_unix_ms": 1796899031015,
+        "duration_us": null,
+        "tracks": [],
+        "game_modes": [],
+        "sources": [],
+        "algorithm": "rie-deterministic-7",
+        "frames": 186743,
+        "laps": null,
+        "bytes": 988955892,
+        "segments": 4,
+        "complete": true,
+        "verified": false,
+        "protected": true,
+        "protection_locked": true,
+        "phase": null,
+        "dependencies": [],
+        "files": [
+          {
+            "name": "sessione-1796899031013-14952-2.f1rie.manifest.json",
+            "bytes": 5947,
+            "identity": "2e7b8186:18e0000:bf0d",
+            "modified_ns": 13441373233241523700,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796899031013-14952-2.f1rie",
+            "bytes": 268431349,
+            "identity": "2e7b8186:90000:cbbcf",
+            "modified_ns": 13441372790034929500,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796899031013-14952-2.f1rie.part000001.f1rie",
+            "bytes": 268430959,
+            "identity": "2e7b8186:190000:64c33",
+            "modified_ns": 13441372995204930100,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796899031013-14952-2.f1rie.part000002.f1rie",
+            "bytes": 268430561,
+            "identity": "2e7b8186:6b0000:4d99b",
+            "modified_ns": 13441373137800670100,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796899031013-14952-2.f1rie.part000003.f1rie",
+            "bytes": 182314146,
+            "identity": "2e7b8186:370000:a9fad",
+            "modified_ns": 13441373233241523700,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796899031013-14952-2.f1rie.run.json",
+            "bytes": 1334158,
+            "identity": "2e7b8186:b0000:cbc08",
+            "modified_ns": 13441373237347559500,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796899031013-14952-2.f1rie.diagnostics.json",
+            "bytes": 8772,
+            "identity": "2e7b8186:250000:4d0ab",
+            "modified_ns": 13441373237343054900,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          }
+        ],
+        "deletion_block": "Protected dataset"
+      },
+      {
+        "capture_id": "18efdd3122d1df60-3a68",
+        "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796897979449-14952-0.f1rie",
+        "created_unix_ms": 1796897979451,
+        "duration_us": null,
+        "tracks": [],
+        "game_modes": [],
+        "sources": [],
+        "algorithm": "rie-deterministic-7",
+        "frames": 144181,
+        "laps": null,
+        "bytes": 760767301,
+        "segments": 3,
+        "complete": true,
+        "verified": false,
+        "protected": true,
+        "protection_locked": true,
+        "phase": null,
+        "dependencies": [],
+        "files": [
+          {
+            "name": "sessione-1796897979449-14952-0.f1rie.manifest.json",
+            "bytes": 5564,
+            "identity": "2e7b8186:4b0000:91027",
+            "modified_ns": 13441372114688107700,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796897979449-14952-0.f1rie",
+            "bytes": 268427917,
+            "identity": "2e7b8186:8a0000:7acb6",
+            "modified_ns": 13441371863183916000,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796897979449-14952-0.f1rie.part000001.f1rie",
+            "bytes": 268430697,
+            "identity": "2e7b8186:f30000:7496f",
+            "modified_ns": 13441371997350627000,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796897979449-14952-0.f1rie.part000002.f1rie",
+            "bytes": 222797769,
+            "identity": "2e7b8186:3c0000:76aa1",
+            "modified_ns": 13441372114687106800,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796897979449-14952-0.f1rie.run.json",
+            "bytes": 1096713,
+            "identity": "2e7b8186:70000:a7256",
+            "modified_ns": 13441372117978559700,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796897979449-14952-0.f1rie.diagnostics.json",
+            "bytes": 8641,
+            "identity": "2e7b8186:360000:90e72",
+            "modified_ns": 13441372117975555400,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          }
+        ],
+        "deletion_block": "Protected dataset"
+      },
+      {
+        "capture_id": "18efb7dfd443e8f0-5708",
+        "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856948310-22280-2.f1rie",
+        "created_unix_ms": 1796856948310,
+        "duration_us": null,
+        "tracks": [],
+        "game_modes": [],
+        "sources": [],
+        "algorithm": "rie-deterministic-6",
+        "frames": 30057,
+        "laps": null,
+        "bytes": 72360995,
+        "segments": 1,
+        "complete": true,
+        "verified": false,
+        "protected": true,
+        "protection_locked": true,
+        "phase": null,
+        "dependencies": [],
+        "files": [
+          {
+            "name": "sessione-1796856948310-22280-2.f1rie.manifest.json",
+            "bytes": 4758,
+            "identity": "2e7b8186:140000:d018c",
+            "modified_ns": 13441330813669994700,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796856948310-22280-2.f1rie",
+            "bytes": 72269413,
+            "identity": "2e7b8186:70000:d60ad",
+            "modified_ns": 13441330813667989900,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796856948310-22280-2.f1rie.run.json",
+            "bytes": 79193,
+            "identity": "2e7b8186:d0000:d018e",
+            "modified_ns": 13441330814008564300,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796856948310-22280-2.f1rie.diagnostics.json",
+            "bytes": 7631,
+            "identity": "2e7b8186:e0000:d018d",
+            "modified_ns": 13441330814007061300,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          }
+        ],
+        "deletion_block": "Protected dataset"
+      },
+      {
+        "capture_id": "18efb7a3eab15ce4-5708",
+        "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856690987-22280-0.f1rie",
+        "created_unix_ms": 1796856690989,
+        "duration_us": null,
+        "tracks": [],
+        "game_modes": [],
+        "sources": [],
+        "algorithm": "rie-deterministic-6",
+        "frames": 16020,
+        "laps": null,
+        "bytes": 38474899,
+        "segments": 1,
+        "complete": true,
+        "verified": false,
+        "protected": true,
+        "protection_locked": true,
+        "phase": null,
+        "dependencies": [],
+        "files": [
+          {
+            "name": "sessione-1796856690987-22280-0.f1rie.manifest.json",
+            "bytes": 4758,
+            "identity": "2e7b8186:80000:d5edb",
+            "modified_ns": 13441330429234711500,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796856690987-22280-0.f1rie",
+            "bytes": 38417457,
+            "identity": "2e7b8186:80000:d5ec2",
+            "modified_ns": 13441330429232626600,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796856690987-22280-0.f1rie.run.json",
+            "bytes": 45045,
+            "identity": "2e7b8186:70000:d5eee",
+            "modified_ns": 13441330429428651600,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796856690987-22280-0.f1rie.diagnostics.json",
+            "bytes": 7639,
+            "identity": "2e7b8186:a0000:d5ed1",
+            "modified_ns": 13441330429426143500,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          }
+        ],
+        "deletion_block": "Protected dataset"
+      },
+      {
+        "capture_id": "18efb6f865a05b8c-50dc",
+        "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855954316-20700-6.f1rie",
+        "created_unix_ms": 1796855954317,
+        "duration_us": null,
+        "tracks": [],
+        "game_modes": [],
+        "sources": [],
+        "algorithm": "rie-deterministic-6",
+        "frames": 0,
+        "laps": null,
+        "bytes": 39429,
+        "segments": 1,
+        "complete": true,
+        "verified": false,
+        "protected": true,
+        "protection_locked": true,
+        "phase": null,
+        "dependencies": [],
+        "files": [
+          {
+            "name": "sessione-1796855954316-20700-6.f1rie.manifest.json",
+            "bytes": 4735,
+            "identity": "2e7b8186:130000:c373c",
+            "modified_ns": 13441329926675901200,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796855954316-20700-6.f1rie",
+            "bytes": 255,
+            "identity": "2e7b8186:160000:c617a",
+            "modified_ns": 13441329926674392900,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796855954316-20700-6.f1rie.run.json",
+            "bytes": 26528,
+            "identity": "2e7b8186:140000:cd6f4",
+            "modified_ns": 13441329926690424000,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796855954316-20700-6.f1rie.diagnostics.json",
+            "bytes": 7911,
+            "identity": "2e7b8186:150000:c6379",
+            "modified_ns": 13441329926689425000,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          }
+        ],
+        "deletion_block": "Protected dataset"
+      },
+      {
+        "capture_id": "18efb6454fee223c-50dc",
+        "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855185153-20700-3.f1rie",
+        "created_unix_ms": 1796855185154,
+        "duration_us": null,
+        "tracks": [],
+        "game_modes": [],
+        "sources": [],
+        "algorithm": "rie-deterministic-6",
+        "frames": 159702,
+        "laps": null,
+        "bytes": 838234054,
+        "segments": 4,
+        "complete": true,
+        "verified": false,
+        "protected": true,
+        "protection_locked": true,
+        "phase": null,
+        "dependencies": [],
+        "files": [
+          {
+            "name": "sessione-1796855185153-20700-3.f1rie.manifest.json",
+            "bytes": 5899,
+            "identity": "2e7b8186:240000:70ae8",
+            "modified_ns": 13441329314515429100,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796855185153-20700-3.f1rie",
+            "bytes": 268430269,
+            "identity": "2e7b8186:160000:ba91b",
+            "modified_ns": 13441328938898885800,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796855185153-20700-3.f1rie.part000001.f1rie",
+            "bytes": 268427366,
+            "identity": "2e7b8186:70000:ba94b",
+            "modified_ns": 13441329140893502500,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796855185153-20700-3.f1rie.part000002.f1rie",
+            "bytes": 268430329,
+            "identity": "2e7b8186:f0000:bce69",
+            "modified_ns": 13441329294491675400,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796855185153-20700-3.f1rie.part000003.f1rie",
+            "bytes": 32551441,
+            "identity": "2e7b8186:390000:be21f",
+            "modified_ns": 13441329314514430900,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796855185153-20700-3.f1rie.run.json",
+            "bytes": 380801,
+            "identity": "2e7b8186:1a0000:bd6ad",
+            "modified_ns": 13441329318207321000,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796855185153-20700-3.f1rie.diagnostics.json",
+            "bytes": 7949,
+            "identity": "2e7b8186:110000:bccff",
+            "modified_ns": 13441329318205816500,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          }
+        ],
+        "deletion_block": "Protected dataset"
+      },
+      {
+        "capture_id": "18efb530947482a4-50dc",
+        "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796853996595-20700-0.f1rie",
+        "created_unix_ms": 1796853996597,
+        "duration_us": null,
+        "tracks": [],
+        "game_modes": [],
+        "sources": [],
+        "algorithm": "rie-deterministic-6",
+        "frames": 241947,
+        "laps": null,
+        "bytes": 1280602252,
+        "segments": 5,
+        "complete": true,
+        "verified": false,
+        "protected": true,
+        "protection_locked": true,
+        "phase": null,
+        "dependencies": [],
+        "files": [
+          {
+            "name": "sessione-1796853996595-20700-0.f1rie.manifest.json",
+            "bytes": 6272,
+            "identity": "2e7b8186:130000:a5b32",
+            "modified_ns": 13441328392902791600,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796853996595-20700-0.f1rie",
+            "bytes": 268429701,
+            "identity": "2e7b8186:860000:72e3e",
+            "modified_ns": 13441327762545647500,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796853996595-20700-0.f1rie.part000001.f1rie",
+            "bytes": 268427713,
+            "identity": "2e7b8186:2e0000:77b94",
+            "modified_ns": 13441327897694817400,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796853996595-20700-0.f1rie.part000002.f1rie",
+            "bytes": 268430299,
+            "identity": "2e7b8186:150000:a5778",
+            "modified_ns": 13441328132736169900,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796853996595-20700-0.f1rie.part000003.f1rie",
+            "bytes": 268428348,
+            "identity": "2e7b8186:140000:a57ef",
+            "modified_ns": 13441328282575898800,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796853996595-20700-0.f1rie.part000004.f1rie",
+            "bytes": 206467525,
+            "identity": "2e7b8186:150000:a5b41",
+            "modified_ns": 13441328392848007400,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796853996595-20700-0.f1rie.run.json",
+            "bytes": 404670,
+            "identity": "2e7b8186:1c0000:a7105",
+            "modified_ns": 13441328398733646600,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796853996595-20700-0.f1rie.diagnostics.json",
+            "bytes": 7724,
+            "identity": "2e7b8186:4c0000:a7036",
+            "modified_ns": 13441328398731646800,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          }
+        ],
+        "deletion_block": "Protected dataset"
+      },
+      {
+        "capture_id": "18ef3f431fa62eb8-1904",
+        "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie",
+        "created_unix_ms": 1796724333870,
+        "duration_us": null,
+        "tracks": [],
+        "game_modes": [],
+        "sources": [],
+        "algorithm": "rie-deterministic-4",
+        "frames": 523228,
+        "laps": null,
+        "bytes": 2510355739,
+        "segments": 10,
+        "complete": true,
+        "verified": false,
+        "protected": true,
+        "protection_locked": true,
+        "phase": null,
+        "dependencies": [],
+        "files": [
+          {
+            "name": "sessione-1796724333869-6404-1.f1rie.manifest.json",
+            "bytes": 8161,
+            "identity": "2e7b8186:150000:49d63",
+            "modified_ns": 13441199374716840100,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796724333869-6404-1.f1rie",
+            "bytes": 268429660,
+            "identity": "2e7b8186:4a0000:6ccf9",
+            "modified_ns": 13441198145203210700,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796724333869-6404-1.f1rie.part000001.f1rie",
+            "bytes": 268429642,
+            "identity": "2e7b8186:350000:6d5d1",
+            "modified_ns": 13441198298450250800,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796724333869-6404-1.f1rie.part000002.f1rie",
+            "bytes": 268430523,
+            "identity": "2e7b8186:6d0000:6d9c3",
+            "modified_ns": 13441198449966376100,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796724333869-6404-1.f1rie.part000003.f1rie",
+            "bytes": 268429676,
+            "identity": "2e7b8186:440000:71d39",
+            "modified_ns": 13441198599252259600,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796724333869-6404-1.f1rie.part000004.f1rie",
+            "bytes": 268429603,
+            "identity": "2e7b8186:2b0000:71ef0",
+            "modified_ns": 13441198747220937700,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796724333869-6404-1.f1rie.part000005.f1rie",
+            "bytes": 268430188,
+            "identity": "2e7b8186:f0000:72010",
+            "modified_ns": 13441198894160511400,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796724333869-6404-1.f1rie.part000006.f1rie",
+            "bytes": 268429376,
+            "identity": "2e7b8186:480000:7213b",
+            "modified_ns": 13441199039279610300,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796724333869-6404-1.f1rie.part000007.f1rie",
+            "bytes": 268429925,
+            "identity": "2e7b8186:540000:1cd56",
+            "modified_ns": 13441199181697464700,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796724333869-6404-1.f1rie.part000008.f1rie",
+            "bytes": 268430073,
+            "identity": "2e7b8186:560000:43651",
+            "modified_ns": 13441199322128919800,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796724333869-6404-1.f1rie.part000009.f1rie",
+            "bytes": 93216398,
+            "identity": "2e7b8186:2c0000:49a85",
+            "modified_ns": 13441199374716840100,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796724333869-6404-1.f1rie.run.json",
+            "bytes": 1261286,
+            "identity": "2e7b8186:70000:8245d",
+            "modified_ns": 13441199384644920900,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796724333869-6404-1.f1rie.diagnostics.json",
+            "bytes": 1228,
+            "identity": "2e7b8186:50000:8222b",
+            "modified_ns": 13441199384413113900,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          }
+        ],
+        "deletion_block": "Protected dataset"
+      },
+      {
+        "capture_id": "18ef3cbd49d69390-1904",
+        "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie",
+        "created_unix_ms": 1796721560029,
+        "duration_us": null,
+        "tracks": [],
+        "game_modes": [],
+        "sources": [],
+        "algorithm": "rie-deterministic-4",
+        "frames": 506189,
+        "laps": null,
+        "bytes": 2411573137,
+        "segments": 9,
+        "complete": true,
+        "verified": false,
+        "protected": true,
+        "protection_locked": true,
+        "phase": null,
+        "dependencies": [],
+        "files": [
+          {
+            "name": "sessione-1796721560028-6404-0.f1rie.manifest.json",
+            "bytes": 7780,
+            "identity": "2e7b8186:4b0000:173eb",
+            "modified_ns": 13441196732897739500,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796721560028-6404-0.f1rie",
+            "bytes": 268431037,
+            "identity": "2e7b8186:260000:4985f",
+            "modified_ns": 13441195425848826100,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796721560028-6404-0.f1rie.part000001.f1rie",
+            "bytes": 268428060,
+            "identity": "2e7b8186:170000:6633f",
+            "modified_ns": 13441195601442884300,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796721560028-6404-0.f1rie.part000002.f1rie",
+            "bytes": 268429954,
+            "identity": "2e7b8186:130000:748bf",
+            "modified_ns": 13441195754368456800,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796721560028-6404-0.f1rie.part000003.f1rie",
+            "bytes": 268430629,
+            "identity": "2e7b8186:850000:5271e",
+            "modified_ns": 13441195908491947900,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796721560028-6404-0.f1rie.part000004.f1rie",
+            "bytes": 268431337,
+            "identity": "2e7b8186:3c0000:28dc3",
+            "modified_ns": 13441196056598885700,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796721560028-6404-0.f1rie.part000005.f1rie",
+            "bytes": 268429111,
+            "identity": "2e7b8186:8c0000:73722",
+            "modified_ns": 13441196203064940300,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796721560028-6404-0.f1rie.part000006.f1rie",
+            "bytes": 268427985,
+            "identity": "2e7b8186:60000:1ba1e",
+            "modified_ns": 13441196347341555800,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796721560028-6404-0.f1rie.part000007.f1rie",
+            "bytes": 268427834,
+            "identity": "2e7b8186:430000:1de07",
+            "modified_ns": 13441196489634332100,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796721560028-6404-0.f1rie.part000008.f1rie",
+            "bytes": 261951733,
+            "identity": "2e7b8186:210000:7b018",
+            "modified_ns": 13441196732896741600,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796721560028-6404-0.f1rie.run.json",
+            "bytes": 2176459,
+            "identity": "2e7b8186:490000:4f9a5",
+            "modified_ns": 13441196742970472200,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-1796721560028-6404-0.f1rie.diagnostics.json",
+            "bytes": 1218,
+            "identity": "2e7b8186:eb0000:4849a",
+            "modified_ns": 13441196742962458600,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          }
+        ],
+        "deletion_block": "Protected dataset"
+      },
+      {
+        "capture_id": "18ef173d93949f40-16c8",
+        "root": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie",
+        "created_unix_ms": 1796680329580,
+        "duration_us": null,
+        "tracks": [],
+        "game_modes": [],
+        "sources": [],
+        "algorithm": "rie-deterministic-4",
+        "frames": 462692,
+        "laps": null,
+        "bytes": 2188047534,
+        "segments": 9,
+        "complete": false,
+        "verified": false,
+        "protected": true,
+        "protection_locked": true,
+        "phase": null,
+        "dependencies": [],
+        "files": [
+          {
+            "name": "sessione-20261207-225209-255.f1rie.manifest.json",
+            "bytes": 7596,
+            "identity": "2e7b8186:1f0000:10069b",
+            "modified_ns": 13441156297299785200,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-20261207-225209-255.f1rie",
+            "bytes": 268430753,
+            "identity": "2e7b8186:140000:f3875",
+            "modified_ns": 13441154169922009400,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-20261207-225209-255.f1rie.part000001.f1rie",
+            "bytes": 268428712,
+            "identity": "2e7b8186:810000:1cfe9",
+            "modified_ns": 13441154336484568200,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-20261207-225209-255.f1rie.part000002.f1rie",
+            "bytes": 268430702,
+            "identity": "2e7b8186:190000:22678",
+            "modified_ns": 13441154490193764600,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-20261207-225209-255.f1rie.part000003.f1rie",
+            "bytes": 268430234,
+            "identity": "2e7b8186:640000:4a192",
+            "modified_ns": 13441154641490566200,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-20261207-225209-255.f1rie.part000004.f1rie",
+            "bytes": 268429225,
+            "identity": "2e7b8186:2320000:899",
+            "modified_ns": 13441154790270018500,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-20261207-225209-255.f1rie.part000005.f1rie",
+            "bytes": 268430968,
+            "identity": "2e7b8186:350000:87e1",
+            "modified_ns": 13441155092242509200,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-20261207-225209-255.f1rie.part000006.f1rie",
+            "bytes": 268430371,
+            "identity": "2e7b8186:34f0000:b448",
+            "modified_ns": 13441155236212464800,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-20261207-225209-255.f1rie.part000007.f1rie",
+            "bytes": 268431282,
+            "identity": "2e7b8186:4f0000:4a759",
+            "modified_ns": 13441155377878708300,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-20261207-225209-255.f1rie.part000008.f1rie",
+            "bytes": 36952852,
+            "identity": "2e7b8186:1110000:50b5b",
+            "modified_ns": 13441156297298785900,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          },
+          {
+            "name": "sessione-20261207-225209-255.f1rie.run.json",
+            "bytes": 3644839,
+            "identity": "2e7b8186:580000:510cf",
+            "modified_ns": 13441156297311296600,
+            "links": 1,
+            "reparse": false,
+            "locked": true
+          }
+        ],
+        "deletion_block": "Protected dataset"
+      }
+    ],
+    "unclassified": [
+      {
+        "name": "HALO-Angoli-Trasparenti-v1\\HALO-Angoli-Trasparenti-Anteprima.png",
+        "bytes": 765313,
+        "identity": "2e7b8186:1a0000:876c7",
+        "modified_ns": 13438615815805792500,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Angoli-Trasparenti-v1\\HALO-Angoli-Trasparenti.png",
+        "bytes": 705827,
+        "identity": "2e7b8186:7d0000:87662",
+        "modified_ns": 13438615800634877300,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Angoli-Trasparenti-v1\\META-PROMPT.md",
+        "bytes": 2348,
+        "identity": "2e7b8186:4b0000:87733",
+        "modified_ns": 13438705345249604400,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Angoli-Trasparenti-v2\\HALO-Angoli-Uguali-Anteprima.png",
+        "bytes": 756879,
+        "identity": "2e7b8186:180000:90b37",
+        "modified_ns": 13438616550354303000,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Angoli-Trasparenti-v2\\HALO-Angoli-Uguali.png",
+        "bytes": 860545,
+        "identity": "2e7b8186:260000:90b36",
+        "modified_ns": 13438616550315294200,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Angoli-Trasparenti-v2\\METODO.md",
+        "bytes": 1519,
+        "identity": "2e7b8186:980000:8d1d",
+        "modified_ns": 13438616687291593300,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Angoli-Trasparenti-v2\\PROMPT-IMAGEGEN.md",
+        "bytes": 3023,
+        "identity": "2e7b8186:340000:90b8e",
+        "modified_ns": 13438705345260602500,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Angoli-Trasparenti-v2\\VERIFICA.json",
+        "bytes": 785,
+        "identity": "2e7b8186:730000:90b72",
+        "modified_ns": 13438616625676702400,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Base-Simmetrico-v1\\HALO-Base-Simmetrico-Anteprima.png",
+        "bytes": 758844,
+        "identity": "2e7b8186:940000:7ba74",
+        "modified_ns": 13438615563102339200,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Base-Simmetrico-v1\\HALO-Base-Simmetrico.png",
+        "bytes": 741365,
+        "identity": "2e7b8186:480000:7ab52",
+        "modified_ns": 13438615534156833900,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Base-Simmetrico-v1\\META-PROMPT.md",
+        "bytes": 1979,
+        "identity": "2e7b8186:310000:7cfac",
+        "modified_ns": 13438705345265601600,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Design-PNG.zip",
+        "bytes": 651145,
+        "identity": "2e7b8186:160000:8fbd3",
+        "modified_ns": 13438609650328678300,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Design-PNG\\HALO-Ampio.png",
+        "bytes": 361664,
+        "identity": "2e7b8186:190000:8fbd0",
+        "modified_ns": 13438609649998229000,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Design-PNG\\HALO-Classico.png",
+        "bytes": 351572,
+        "identity": "2e7b8186:450000:8fbd1",
+        "modified_ns": 13438609650085228000,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Marce-Inclinate-v1\\HALO-Marce-Inclinate-Anteprima.png",
+        "bytes": 746543,
+        "identity": "2e7b8186:170000:1f579",
+        "modified_ns": 13438619767290983000,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Marce-Inclinate-v1\\HALO-Marce-Inclinate.png",
+        "bytes": 823635,
+        "identity": "2e7b8186:a50000:1f17f",
+        "modified_ns": 13438619767246904900,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Marce-Inclinate-v1\\METODO.md",
+        "bytes": 1164,
+        "identity": "2e7b8186:1030000:8ba1",
+        "modified_ns": 13438619880679239600,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Marce-Inclinate-v1\\PROMPT-IMAGEGEN.md",
+        "bytes": 3472,
+        "identity": "2e7b8186:3c0000:218a5",
+        "modified_ns": 13438705345274602700,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Marce-Inclinate-v1\\VERIFICA.json",
+        "bytes": 662,
+        "identity": "2e7b8186:3e0000:1ede5",
+        "modified_ns": 13438619821056045200,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Margini-Uguali-v1\\HALO-Senza-GEARS-Margini-Uguali-Anteprima.png",
+        "bytes": 747820,
+        "identity": "2e7b8186:80000:9f6fc",
+        "modified_ns": 13438618512417581000,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Margini-Uguali-v1\\HALO-Senza-GEARS-Margini-Uguali.png",
+        "bytes": 846714,
+        "identity": "2e7b8186:f0000:9f6fa",
+        "modified_ns": 13438618512378108500,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Margini-Uguali-v1\\METODO.md",
+        "bytes": 1204,
+        "identity": "2e7b8186:14e0000:f0a",
+        "modified_ns": 13438618634074466200,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Margini-Uguali-v1\\PROMPT-IMAGEGEN.md",
+        "bytes": 2121,
+        "identity": "2e7b8186:140000:d085",
+        "modified_ns": 13438705345282603000,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Margini-Uguali-v1\\VERIFICA.json",
+        "bytes": 355,
+        "identity": "2e7b8186:940000:9052",
+        "modified_ns": 13438618604001500700,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Modern-v1.zip",
+        "bytes": 751601,
+        "identity": "2e7b8186:1e0000:90990",
+        "modified_ns": 13438612201769252800,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Modern-v1\\HALO-Moderno-Ampio-Anteprima.png",
+        "bytes": 198219,
+        "identity": "2e7b8186:170000:90a6d",
+        "modified_ns": 13438612154696521200,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Modern-v1\\HALO-Moderno-Ampio.png",
+        "bytes": 222863,
+        "identity": "2e7b8186:250000:90a6e",
+        "modified_ns": 13438612154754570900,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Modern-v1\\HALO-Moderno-Classico-Anteprima.png",
+        "bytes": 194319,
+        "identity": "2e7b8186:1d0000:90a74",
+        "modified_ns": 13438612154803568900,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Modern-v1\\HALO-Moderno-Classico.png",
+        "bytes": 216536,
+        "identity": "2e7b8186:180000:90a75",
+        "modified_ns": 13438612154853566300,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Modern-v1\\META-PROMPT.md",
+        "bytes": 1639,
+        "identity": "2e7b8186:1b0000:909b7",
+        "modified_ns": 13438612073209997000,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Modern-v2\\HALO-Classico-Fuel-Angoli.png",
+        "bytes": 586375,
+        "identity": "2e7b8186:190000:90abc",
+        "modified_ns": 13438612588130425600,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Modern-v2\\PROMPT-IMAGEGEN.md",
+        "bytes": 1780,
+        "identity": "2e7b8186:290000:90abf",
+        "modified_ns": 13438705345289605300,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Profili-Rossi-Simmetrici-v1\\HALO-Profili-Simmetrici-Anteprima.png",
+        "bytes": 744424,
+        "identity": "2e7b8186:e0000:11293",
+        "modified_ns": 13438619027764918100,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Profili-Rossi-Simmetrici-v1\\HALO-Profili-Simmetrici.png",
+        "bytes": 817851,
+        "identity": "2e7b8186:440000:11172",
+        "modified_ns": 13438619027726695900,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Profili-Rossi-Simmetrici-v1\\METODO.md",
+        "bytes": 1010,
+        "identity": "2e7b8186:11a0000:1691a",
+        "modified_ns": 13438619084831684400,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Profili-Rossi-Simmetrici-v1\\PROMPT-IMAGEGEN.md",
+        "bytes": 2833,
+        "identity": "2e7b8186:2d0000:16d66",
+        "modified_ns": 13438705345298601500,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Profili-Rossi-Simmetrici-v1\\VERIFICA.json",
+        "bytes": 214,
+        "identity": "2e7b8186:760000:11ca8",
+        "modified_ns": 13438619027778935100,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Simmetrico-Fade-v1\\HALO-Simmetrico-Fade-Anteprima.png",
+        "bytes": 746386,
+        "identity": "2e7b8186:470000:6fda3",
+        "modified_ns": 13438614969440128600,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Simmetrico-Fade-v1\\HALO-Simmetrico-Fade.png",
+        "bytes": 722994,
+        "identity": "2e7b8186:5e0000:6fd82",
+        "modified_ns": 13438614956886153400,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Simmetrico-Fade-v1\\META-PROMPT.md",
+        "bytes": 3265,
+        "identity": "2e7b8186:1d0000:7027f",
+        "modified_ns": 13438705345302605200,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Simmetrico-Fade-v2\\HALO-Simmetrico-Fade-Scuro-Anteprima.png",
+        "bytes": 721546,
+        "identity": "2e7b8186:870000:43419",
+        "modified_ns": 13438615286579839100,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Simmetrico-Fade-v2\\HALO-Simmetrico-Fade-Scuro.png",
+        "bytes": 719280,
+        "identity": "2e7b8186:970000:2c5df",
+        "modified_ns": 13438615261556174100,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Simmetrico-Fade-v2\\META-PROMPT.md",
+        "bytes": 1784,
+        "identity": "2e7b8186:320000:6bc13",
+        "modified_ns": 13438705345306601300,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Simmetrico-v1\\HALO-Simmetrico.png",
+        "bytes": 759726,
+        "identity": "2e7b8186:2b0000:90acd",
+        "modified_ns": 13438613009356051400,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "HALO-Simmetrico-v1\\META-PROMPT.md",
+        "bytes": 3611,
+        "identity": "2e7b8186:3d0000:90acf",
+        "modified_ns": 13438705345311601000,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "Logo-F1-Telemetria-v1.zip",
+        "bytes": 2642177,
+        "identity": "2e7b8186:b0000:b5a93",
+        "modified_ns": 13438780224522710600,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "Logo-F1-Telemetria-v1\\Logo-F1-Telemetria-Scuro.png",
+        "bytes": 1212079,
+        "identity": "2e7b8186:220000:a2642",
+        "modified_ns": 13438780051483087000,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "Logo-F1-Telemetria-v1\\Logo-F1-Telemetria-Trasparente.png",
+        "bytes": 324338,
+        "identity": "2e7b8186:1b0000:a2507",
+        "modified_ns": 13438780124485120200,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "Logo-F1-Telemetria-v1\\PROMPT-IMAGEGEN.md",
+        "bytes": 7018,
+        "identity": "2e7b8186:d0000:a667e",
+        "modified_ns": 13438879034680065900,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "Logo-F1-Telemetria-v1\\README.md",
+        "bytes": 2226,
+        "identity": "2e7b8186:60000:a58f4",
+        "modified_ns": 13438879034682066000,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "Logo-F1-Telemetria-v1\\proposte\\01-Monoposto-Alto.png",
+        "bytes": 491283,
+        "identity": "2e7b8186:230000:a265e",
+        "modified_ns": 13438779917038237700,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "Logo-F1-Telemetria-v1\\proposte\\02-Monoposto-Profilo.png",
+        "bytes": 1011053,
+        "identity": "2e7b8186:160000:a26a2",
+        "modified_ns": 13438779983469561700,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "sessione-1796854808877-20700-2.report.json",
+        "bytes": 404670,
+        "identity": "2e7b8186:280000:a70a5",
+        "modified_ns": 13441328408879560300,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-1796855716232-20700-4.report.json",
+        "bytes": 404670,
+        "identity": "2e7b8186:440000:ac425",
+        "modified_ns": 13441329316236463200,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-1796855729447-20700-5.report.json",
+        "bytes": 380801,
+        "identity": "2e7b8186:2a0000:7b73f",
+        "modified_ns": 13441329329449533900,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-1796856328583-20700-7.report.json",
+        "bytes": 26528,
+        "identity": "2e7b8186:1e0000:cd772",
+        "modified_ns": 13441329928584628500,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-1796856839053-22280-1.report.json",
+        "bytes": 45045,
+        "identity": "2e7b8186:70000:d5ef4",
+        "modified_ns": 13441330439054125000,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-1796857215780-22280-3.report.json",
+        "bytes": 79193,
+        "identity": "2e7b8186:d0000:d018f",
+        "modified_ns": 13441330815781080000,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-1796898518148-14952-1.report.json",
+        "bytes": 1096713,
+        "identity": "2e7b8186:b0000:a7271",
+        "modified_ns": 13441372118154933800,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-1796899635086-14952-3.report.json",
+        "bytes": 1096713,
+        "identity": "2e7b8186:b0000:cbbf2",
+        "modified_ns": 13441373235094589400,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-1796899710865-14952-4.report.json",
+        "bytes": 1334158,
+        "identity": "2e7b8186:c0000:cbbfd",
+        "modified_ns": 13441373310873386900,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-1796900821522-20768-1.report.json",
+        "bytes": 56685,
+        "identity": "2e7b8186:80000:d54d4",
+        "modified_ns": 13441374421523512900,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-1796901003451-20228-1.report.json",
+        "bytes": 90599,
+        "identity": "2e7b8186:70000:cd031",
+        "modified_ns": 13441374603452212300,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-20261206-182923-392.f1rie",
+        "bytes": 198,
+        "identity": "2e7b8186:3c0000:dc82f",
+        "modified_ns": 13441051794875935500,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-20261206-182923-392.json",
+        "bytes": 1607,
+        "identity": "2e7b8186:a0000:8212b",
+        "modified_ns": 13441051794876934900,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "sessione-20261206-183001-859-analisi-corretta.json",
+        "bytes": 313830,
+        "identity": "2e7b8186:180000:6e653",
+        "modified_ns": 13441052881760685500,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "sessione-20261206-183001-859.f1rie",
+        "bytes": 180243995,
+        "identity": "2e7b8186:1e0000:e94c3",
+        "modified_ns": 13441052533268543300,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-20261206-183001-859.json",
+        "bytes": 8882,
+        "identity": "2e7b8186:830000:18ba1",
+        "modified_ns": 13441052533269542500,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "sessione-20261206-185737-570.f1rie",
+        "bytes": 198,
+        "identity": "2e7b8186:450000:ab1b6",
+        "modified_ns": 13441054111118992900,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-20261206-185737-570.json",
+        "bytes": 1607,
+        "identity": "2e7b8186:120000:b9865",
+        "modified_ns": 13441054111120002600,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "sessione-20261206-194452-698.f1rie",
+        "bytes": 180123047,
+        "identity": "2e7b8186:1c0000:622ec",
+        "modified_ns": 13441057209533692100,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-20261206-194452-698.json",
+        "bytes": 3844,
+        "identity": "2e7b8186:1360000:ceef",
+        "modified_ns": 13441057209536196500,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "sessione-20261206-221600-056.f1rie",
+        "bytes": 198,
+        "identity": "2e7b8186:220000:87a7b",
+        "modified_ns": 13441065374978348700,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-20261206-221600-056.json",
+        "bytes": 2111,
+        "identity": "2e7b8186:80000:1532a5",
+        "modified_ns": 13441065374979349900,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "sessione-20261206-221724-164.f1rie",
+        "bytes": 198,
+        "identity": "2e7b8186:e0000:153027",
+        "modified_ns": 13441065450551472400,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-20261206-221724-164.json",
+        "bytes": 2111,
+        "identity": "2e7b8186:70000:153300",
+        "modified_ns": 13441065450553472000,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "sessione-20261206-223928-550-analisi-corretta-v3.json",
+        "bytes": 967947,
+        "identity": "2e7b8186:90000:171f67",
+        "modified_ns": 13441069896093631600,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "sessione-20261206-223928-550.f1rie",
+        "bytes": 268430162,
+        "identity": "2e7b8186:440000:89729",
+        "modified_ns": 13441067136178056900,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-20261206-223928-550.json",
+        "bytes": 13573,
+        "identity": "2e7b8186:100000:15457c",
+        "modified_ns": 13441068361132034200,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "sessione-20261206-230605-591-analisi-corretta-v3.json",
+        "bytes": 10138,
+        "identity": "2e7b8186:70000:171f61",
+        "modified_ns": 13441069895689138500,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "sessione-20261206-230605-591.f1rie",
+        "bytes": 161709737,
+        "identity": "2e7b8186:90000:171873",
+        "modified_ns": 13441068577133539600,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-20261206-230605-591.json",
+        "bytes": 7641,
+        "identity": "2e7b8186:1df0000:a089",
+        "modified_ns": 13441072028223313000,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      },
+      {
+        "name": "sessione-20261207-104549-890.f1rie",
+        "bytes": 148357821,
+        "identity": "2e7b8186:2a0000:1cea6",
+        "modified_ns": 13441110883197221800,
+        "links": 1,
+        "reparse": false,
+        "locked": true
+      },
+      {
+        "name": "sessione-20261207-225209-255.json",
+        "bytes": 3644839,
+        "identity": "2e7b8186:f0000:1006ad",
+        "modified_ns": 13441156297320297300,
+        "links": 1,
+        "reparse": false,
+        "locked": false
+      }
+    ],
+    "errors": [],
+    "budget_bytes": 21474836480,
+    "reserve_bytes": 2147483648
+  },
+  "files": [
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Angoli-Trasparenti-v1\\HALO-Angoli-Trasparenti-Anteprima.png",
+      "bytes": 765313,
+      "unique": true,
+      "links": 1,
+      "sha256": "beee10ea940911c7ea4be887fbe19f720360f3d72090e32fc5cce3e40ca7bed3",
+      "relative_path": "HALO-Angoli-Trasparenti-v1\\HALO-Angoli-Trasparenti-Anteprima.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Angoli-Trasparenti-v1\\HALO-Angoli-Trasparenti.png",
+      "bytes": 705827,
+      "unique": true,
+      "links": 1,
+      "sha256": "cf848a7cc9e990e57df077bbaf96a51c4b46632b4d2545b02ff407146b6442ee",
+      "relative_path": "HALO-Angoli-Trasparenti-v1\\HALO-Angoli-Trasparenti.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Angoli-Trasparenti-v1\\META-PROMPT.md",
+      "bytes": 2348,
+      "unique": true,
+      "links": 1,
+      "sha256": "d6db4a0dee294fe5a731609fd3a124cb1a0001b313aa7bd2bd0a89d463603cc4",
+      "relative_path": "HALO-Angoli-Trasparenti-v1\\META-PROMPT.md",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Angoli-Trasparenti-v2\\HALO-Angoli-Uguali-Anteprima.png",
+      "bytes": 756879,
+      "unique": true,
+      "links": 1,
+      "sha256": "f6192cacf81950c330559bacb374d4bf86d473cd04b403636d2e5adb03fa9887",
+      "relative_path": "HALO-Angoli-Trasparenti-v2\\HALO-Angoli-Uguali-Anteprima.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Angoli-Trasparenti-v2\\HALO-Angoli-Uguali.png",
+      "bytes": 860545,
+      "unique": true,
+      "links": 1,
+      "sha256": "5774708b6a5b77ec9b6469ea2bed8186c395de062dde33075ad94a40948697f9",
+      "relative_path": "HALO-Angoli-Trasparenti-v2\\HALO-Angoli-Uguali.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Angoli-Trasparenti-v2\\METODO.md",
+      "bytes": 1519,
+      "unique": true,
+      "links": 1,
+      "sha256": "3baadb295ff74da491d7ad224fc56386a63d6299fe98075778ed04855b3be0fc",
+      "relative_path": "HALO-Angoli-Trasparenti-v2\\METODO.md",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Angoli-Trasparenti-v2\\PROMPT-IMAGEGEN.md",
+      "bytes": 3023,
+      "unique": true,
+      "links": 1,
+      "sha256": "82434b0535d3c89a2ad15083a7061bb3e28bbd29850d9ce7a00b44a48b3f9a25",
+      "relative_path": "HALO-Angoli-Trasparenti-v2\\PROMPT-IMAGEGEN.md",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Angoli-Trasparenti-v2\\VERIFICA.json",
+      "bytes": 785,
+      "unique": true,
+      "links": 1,
+      "sha256": "0b6343ecf549057c07ad98c63fd572249ae5d7580a44387580c7e51ccc5d5e35",
+      "relative_path": "HALO-Angoli-Trasparenti-v2\\VERIFICA.json",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Base-Simmetrico-v1\\HALO-Base-Simmetrico-Anteprima.png",
+      "bytes": 758844,
+      "unique": true,
+      "links": 1,
+      "sha256": "c6e7c12a38f457f2a6a7a81f8587931d66dd58d726f999c78e9fd633da2c1e7e",
+      "relative_path": "HALO-Base-Simmetrico-v1\\HALO-Base-Simmetrico-Anteprima.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Base-Simmetrico-v1\\HALO-Base-Simmetrico.png",
+      "bytes": 741365,
+      "unique": true,
+      "links": 1,
+      "sha256": "0a9d7086f886a4b2a918f4cfdb8b6012fed453c8927c3f20986cdf25afba6101",
+      "relative_path": "HALO-Base-Simmetrico-v1\\HALO-Base-Simmetrico.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Base-Simmetrico-v1\\META-PROMPT.md",
+      "bytes": 1979,
+      "unique": true,
+      "links": 1,
+      "sha256": "afdc73e6e35098bdd3158a006019b704d71d17e0eafa2683314a3718bb5a3a48",
+      "relative_path": "HALO-Base-Simmetrico-v1\\META-PROMPT.md",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Design-PNG\\HALO-Ampio.png",
+      "bytes": 361664,
+      "unique": true,
+      "links": 1,
+      "sha256": "3fd20680fca28cf9c608d3fb297c34b2bc8c3a9cd442c094d2c3fcaa362349ab",
+      "relative_path": "HALO-Design-PNG\\HALO-Ampio.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Design-PNG\\HALO-Classico.png",
+      "bytes": 351572,
+      "unique": true,
+      "links": 1,
+      "sha256": "7533fefe45c06e8f8b1d86c39c57ea48b8fc7ddfd302d573630cbc12bda535f4",
+      "relative_path": "HALO-Design-PNG\\HALO-Classico.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Design-PNG.zip",
+      "bytes": 651145,
+      "unique": true,
+      "links": 1,
+      "sha256": "bb3308b2ef74fcf6f7211737ad5b96fccf1bb7430e094f5d56bdfc4ba24c70d1",
+      "relative_path": "HALO-Design-PNG.zip",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Marce-Inclinate-v1\\HALO-Marce-Inclinate-Anteprima.png",
+      "bytes": 746543,
+      "unique": true,
+      "links": 1,
+      "sha256": "7868a9331b15958e86a47b643a95b0b290951e051d8a254b7494d45ba7124eaa",
+      "relative_path": "HALO-Marce-Inclinate-v1\\HALO-Marce-Inclinate-Anteprima.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Marce-Inclinate-v1\\HALO-Marce-Inclinate.png",
+      "bytes": 823635,
+      "unique": true,
+      "links": 1,
+      "sha256": "af25a115fc8dc79da6766600b3f4646db16e64b09ca9dcdec80fce5594838170",
+      "relative_path": "HALO-Marce-Inclinate-v1\\HALO-Marce-Inclinate.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Marce-Inclinate-v1\\METODO.md",
+      "bytes": 1164,
+      "unique": true,
+      "links": 1,
+      "sha256": "5835acf714e07b9200692344baaade1d01f8f67fa26f0eb57f834a27f0fb15f7",
+      "relative_path": "HALO-Marce-Inclinate-v1\\METODO.md",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Marce-Inclinate-v1\\PROMPT-IMAGEGEN.md",
+      "bytes": 3472,
+      "unique": true,
+      "links": 1,
+      "sha256": "76aa01c591ea370183c574652cdad281b1efc51765b392c94234a4a90e839185",
+      "relative_path": "HALO-Marce-Inclinate-v1\\PROMPT-IMAGEGEN.md",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Marce-Inclinate-v1\\VERIFICA.json",
+      "bytes": 662,
+      "unique": true,
+      "links": 1,
+      "sha256": "ae94d190b88d83bdf1bdff3267f0acfaf68cd47c2e0da5ba3233525252c2a36d",
+      "relative_path": "HALO-Marce-Inclinate-v1\\VERIFICA.json",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Margini-Uguali-v1\\HALO-Senza-GEARS-Margini-Uguali-Anteprima.png",
+      "bytes": 747820,
+      "unique": true,
+      "links": 1,
+      "sha256": "0776a54c0294d4a5dd266558d327040c7f3b9f057d0ba1157b3e94b68aa32477",
+      "relative_path": "HALO-Margini-Uguali-v1\\HALO-Senza-GEARS-Margini-Uguali-Anteprima.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Margini-Uguali-v1\\HALO-Senza-GEARS-Margini-Uguali.png",
+      "bytes": 846714,
+      "unique": true,
+      "links": 1,
+      "sha256": "e56a31bd3afded18098fe8a6c6baa9c6c022c754f5248c3351fb714c7d4ff405",
+      "relative_path": "HALO-Margini-Uguali-v1\\HALO-Senza-GEARS-Margini-Uguali.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Margini-Uguali-v1\\METODO.md",
+      "bytes": 1204,
+      "unique": true,
+      "links": 1,
+      "sha256": "9263b489face98feaf71db48fb5937a57f6ce80b859515bc9c265cdef4472417",
+      "relative_path": "HALO-Margini-Uguali-v1\\METODO.md",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Margini-Uguali-v1\\PROMPT-IMAGEGEN.md",
+      "bytes": 2121,
+      "unique": true,
+      "links": 1,
+      "sha256": "92ce302d6bb07fd0c94c71d6d0d38d900f315a18063248d8a20dca133bef3e5a",
+      "relative_path": "HALO-Margini-Uguali-v1\\PROMPT-IMAGEGEN.md",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Margini-Uguali-v1\\VERIFICA.json",
+      "bytes": 355,
+      "unique": true,
+      "links": 1,
+      "sha256": "9a90504bb54591059ab47e6e31b2403b72b37f99b5334a84daf180237507e775",
+      "relative_path": "HALO-Margini-Uguali-v1\\VERIFICA.json",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Modern-v1\\HALO-Moderno-Ampio-Anteprima.png",
+      "bytes": 198219,
+      "unique": true,
+      "links": 1,
+      "sha256": "4154de360c6f588a34f3ab6e3cc3964f2282d76d962308b011e8965d14632cde",
+      "relative_path": "HALO-Modern-v1\\HALO-Moderno-Ampio-Anteprima.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Modern-v1\\HALO-Moderno-Ampio.png",
+      "bytes": 222863,
+      "unique": true,
+      "links": 1,
+      "sha256": "153398bb06dbf00c599e06d60c94800eb8fd4ec0c33f0095f30f7edd639f04c0",
+      "relative_path": "HALO-Modern-v1\\HALO-Moderno-Ampio.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Modern-v1\\HALO-Moderno-Classico-Anteprima.png",
+      "bytes": 194319,
+      "unique": true,
+      "links": 1,
+      "sha256": "21ab739116096810eaf04454af0e8d5eb6e197edfc7f5f4a6cdd92110bc826b8",
+      "relative_path": "HALO-Modern-v1\\HALO-Moderno-Classico-Anteprima.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Modern-v1\\HALO-Moderno-Classico.png",
+      "bytes": 216536,
+      "unique": true,
+      "links": 1,
+      "sha256": "30abdf942ec967e2f05e3d4f53847137189b0e8234e50edc9c56c98af4da1687",
+      "relative_path": "HALO-Modern-v1\\HALO-Moderno-Classico.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Modern-v1\\META-PROMPT.md",
+      "bytes": 1639,
+      "unique": true,
+      "links": 1,
+      "sha256": "790033db60fc4a282af287ba6ebe089b7a35cda152a9e73858e1f5dcad9b87dc",
+      "relative_path": "HALO-Modern-v1\\META-PROMPT.md",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Modern-v1.zip",
+      "bytes": 751601,
+      "unique": true,
+      "links": 1,
+      "sha256": "893699776180988f81e3a74b46c9a9a69c8a3b0e499065c532ced2ca7c6cad16",
+      "relative_path": "HALO-Modern-v1.zip",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Modern-v2\\HALO-Classico-Fuel-Angoli.png",
+      "bytes": 586375,
+      "unique": true,
+      "links": 1,
+      "sha256": "423127ceb81eba759ef3a5ed884a94a269a5ca8ce705ae783610822303b2afdd",
+      "relative_path": "HALO-Modern-v2\\HALO-Classico-Fuel-Angoli.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Modern-v2\\PROMPT-IMAGEGEN.md",
+      "bytes": 1780,
+      "unique": true,
+      "links": 1,
+      "sha256": "b8aa55edb025430504136a188dd08a3ada475391cd6ac094f64111587e82ffef",
+      "relative_path": "HALO-Modern-v2\\PROMPT-IMAGEGEN.md",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Profili-Rossi-Simmetrici-v1\\HALO-Profili-Simmetrici-Anteprima.png",
+      "bytes": 744424,
+      "unique": true,
+      "links": 1,
+      "sha256": "40e1c6a4f93f96f43fd04cb8ef881e850f9da66e26938aa7cca76ac2343fc646",
+      "relative_path": "HALO-Profili-Rossi-Simmetrici-v1\\HALO-Profili-Simmetrici-Anteprima.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Profili-Rossi-Simmetrici-v1\\HALO-Profili-Simmetrici.png",
+      "bytes": 817851,
+      "unique": true,
+      "links": 1,
+      "sha256": "f63b6e54c4ba4da1e7fbe7c836328ea8bda8670b562a13f4793790951c19e737",
+      "relative_path": "HALO-Profili-Rossi-Simmetrici-v1\\HALO-Profili-Simmetrici.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Profili-Rossi-Simmetrici-v1\\METODO.md",
+      "bytes": 1010,
+      "unique": true,
+      "links": 1,
+      "sha256": "727d0efcb70a9f28becb397bd5807ff0e4648bc0e60a265dd86c0ece2a035061",
+      "relative_path": "HALO-Profili-Rossi-Simmetrici-v1\\METODO.md",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Profili-Rossi-Simmetrici-v1\\PROMPT-IMAGEGEN.md",
+      "bytes": 2833,
+      "unique": true,
+      "links": 1,
+      "sha256": "805965160c491b13918d59c85ebf812f3881216c64a91edf311037fe37feedcf",
+      "relative_path": "HALO-Profili-Rossi-Simmetrici-v1\\PROMPT-IMAGEGEN.md",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Profili-Rossi-Simmetrici-v1\\VERIFICA.json",
+      "bytes": 214,
+      "unique": true,
+      "links": 1,
+      "sha256": "1fadf0f5834b534f2a585474b9683070daa4e5cb84c97ec4c5377b29540e30ec",
+      "relative_path": "HALO-Profili-Rossi-Simmetrici-v1\\VERIFICA.json",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Simmetrico-Fade-v1\\HALO-Simmetrico-Fade-Anteprima.png",
+      "bytes": 746386,
+      "unique": true,
+      "links": 1,
+      "sha256": "cc635258116503151f955512f45add687be1d4b67a7aa9a36983965be5cc3987",
+      "relative_path": "HALO-Simmetrico-Fade-v1\\HALO-Simmetrico-Fade-Anteprima.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Simmetrico-Fade-v1\\HALO-Simmetrico-Fade.png",
+      "bytes": 722994,
+      "unique": true,
+      "links": 1,
+      "sha256": "9291c42e8723e436330fbedcbef9d70e29d9e7b26da816b4cf7c997d7240de91",
+      "relative_path": "HALO-Simmetrico-Fade-v1\\HALO-Simmetrico-Fade.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Simmetrico-Fade-v1\\META-PROMPT.md",
+      "bytes": 3265,
+      "unique": true,
+      "links": 1,
+      "sha256": "49136ae5191941c90a2b4d21c6672b9055d52850ab4f30521c6b30a95f31795c",
+      "relative_path": "HALO-Simmetrico-Fade-v1\\META-PROMPT.md",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Simmetrico-Fade-v2\\HALO-Simmetrico-Fade-Scuro-Anteprima.png",
+      "bytes": 721546,
+      "unique": true,
+      "links": 1,
+      "sha256": "c8a01d350017bdc51911c396a2a309d1de2e911c229b588340617263612cc78a",
+      "relative_path": "HALO-Simmetrico-Fade-v2\\HALO-Simmetrico-Fade-Scuro-Anteprima.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Simmetrico-Fade-v2\\HALO-Simmetrico-Fade-Scuro.png",
+      "bytes": 719280,
+      "unique": true,
+      "links": 1,
+      "sha256": "4d23e5e9abf5c3064366d882801baaa470572544148d9d2154d101c38b8ea3cd",
+      "relative_path": "HALO-Simmetrico-Fade-v2\\HALO-Simmetrico-Fade-Scuro.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Simmetrico-Fade-v2\\META-PROMPT.md",
+      "bytes": 1784,
+      "unique": true,
+      "links": 1,
+      "sha256": "e2c770988ec72140f0c75281a717e2203a9e381a42ab1f7355b9ef783ae2d9fd",
+      "relative_path": "HALO-Simmetrico-Fade-v2\\META-PROMPT.md",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Simmetrico-v1\\HALO-Simmetrico.png",
+      "bytes": 759726,
+      "unique": true,
+      "links": 1,
+      "sha256": "3f9fce7ef7c252a59450f8fb23aefbd3eb23a352f57f6881840f306f905263e2",
+      "relative_path": "HALO-Simmetrico-v1\\HALO-Simmetrico.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\HALO-Simmetrico-v1\\META-PROMPT.md",
+      "bytes": 3611,
+      "unique": true,
+      "links": 1,
+      "sha256": "2193853eea5b4662bbf448862a3681c6518ba5ad3ad5e04640781cf40de69275",
+      "relative_path": "HALO-Simmetrico-v1\\META-PROMPT.md",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\Logo-F1-Telemetria-v1\\Logo-F1-Telemetria-Scuro.png",
+      "bytes": 1212079,
+      "unique": true,
+      "links": 1,
+      "sha256": "31655eaec5295c87b22d9550d4b6066897cf9da2bcd2f3209d5c6dc72503b748",
+      "relative_path": "Logo-F1-Telemetria-v1\\Logo-F1-Telemetria-Scuro.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\Logo-F1-Telemetria-v1\\Logo-F1-Telemetria-Trasparente.png",
+      "bytes": 324338,
+      "unique": true,
+      "links": 1,
+      "sha256": "2ec08ced8eff0449ba92aee97b483085c66bd278e4b5bde7310597b7a7d29149",
+      "relative_path": "Logo-F1-Telemetria-v1\\Logo-F1-Telemetria-Trasparente.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\Logo-F1-Telemetria-v1\\PROMPT-IMAGEGEN.md",
+      "bytes": 7018,
+      "unique": true,
+      "links": 1,
+      "sha256": "6ad9219c7beeb222986af27487ed0471f835d73c11db343cf1515060deb81007",
+      "relative_path": "Logo-F1-Telemetria-v1\\PROMPT-IMAGEGEN.md",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\Logo-F1-Telemetria-v1\\proposte\\01-Monoposto-Alto.png",
+      "bytes": 491283,
+      "unique": true,
+      "links": 1,
+      "sha256": "cd0e9a83eb16ae6c99aa4b66770bab477631d70313869c507c5b33fc60a62cb4",
+      "relative_path": "Logo-F1-Telemetria-v1\\proposte\\01-Monoposto-Alto.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\Logo-F1-Telemetria-v1\\proposte\\02-Monoposto-Profilo.png",
+      "bytes": 1011053,
+      "unique": true,
+      "links": 1,
+      "sha256": "be8e8a6611dfe1a61c5e6cb1b7bfd02a950238939915e6d20c826bf391783468",
+      "relative_path": "Logo-F1-Telemetria-v1\\proposte\\02-Monoposto-Profilo.png",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\Logo-F1-Telemetria-v1\\README.md",
+      "bytes": 2226,
+      "unique": true,
+      "links": 1,
+      "sha256": "a06d932516a7a60835eefe7552491e198d5a4d6a57585040b675c4f9acf4940c",
+      "relative_path": "Logo-F1-Telemetria-v1\\README.md",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\Logo-F1-Telemetria-v1.zip",
+      "bytes": 2642177,
+      "unique": true,
+      "links": 1,
+      "sha256": "290bde4d55f407d1782b4a8dcc08db52ee70d4ee4d515bc2f1dc20cdaa0a16e9",
+      "relative_path": "Logo-F1-Telemetria-v1.zip",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie",
+      "bytes": 268431037,
+      "unique": true,
+      "links": 1,
+      "sha256": "f532c523682049ac879972aa5cad2edb0a879a99b692474457c4e20cf12cb064",
+      "relative_path": "sessione-1796721560028-6404-0.f1rie",
+      "capture_ids": [
+        "18ef3cbd49d69390-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.diagnostics.json",
+      "bytes": 1218,
+      "unique": true,
+      "links": 1,
+      "sha256": "258e77174eed5bb5f43e103f8809c676b0c096d2436c5144a23944b6b3b62c54",
+      "relative_path": "sessione-1796721560028-6404-0.f1rie.diagnostics.json",
+      "capture_ids": [
+        "18ef3cbd49d69390-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.manifest.json",
+      "bytes": 7780,
+      "unique": true,
+      "links": 1,
+      "sha256": "4b3a0f13da6a234678eca8d2cab9d772fc22a9e8a7ac9ae481ad48e1ea3ab657",
+      "relative_path": "sessione-1796721560028-6404-0.f1rie.manifest.json",
+      "capture_ids": [
+        "18ef3cbd49d69390-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.part000001.f1rie",
+      "bytes": 268428060,
+      "unique": true,
+      "links": 1,
+      "sha256": "c8222cc1902ee1bc6208c92d040233ba89b3880b206fba4c21126a8e92f1057c",
+      "relative_path": "sessione-1796721560028-6404-0.f1rie.part000001.f1rie",
+      "capture_ids": [
+        "18ef3cbd49d69390-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.part000002.f1rie",
+      "bytes": 268429954,
+      "unique": true,
+      "links": 1,
+      "sha256": "edcbffeb43fd6e8ceccace07f9854ca8ea52a6e90ab668c85bfc8b15c2f38d2c",
+      "relative_path": "sessione-1796721560028-6404-0.f1rie.part000002.f1rie",
+      "capture_ids": [
+        "18ef3cbd49d69390-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.part000003.f1rie",
+      "bytes": 268430629,
+      "unique": true,
+      "links": 1,
+      "sha256": "02343ca416e38268195a3b3c120dfbb9ac43b5482f40085ab02d37563fab10b6",
+      "relative_path": "sessione-1796721560028-6404-0.f1rie.part000003.f1rie",
+      "capture_ids": [
+        "18ef3cbd49d69390-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.part000004.f1rie",
+      "bytes": 268431337,
+      "unique": true,
+      "links": 1,
+      "sha256": "22852c9782910890da15fb86033a115ca80c3dd4bd6af813120c9790150134c6",
+      "relative_path": "sessione-1796721560028-6404-0.f1rie.part000004.f1rie",
+      "capture_ids": [
+        "18ef3cbd49d69390-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.part000005.f1rie",
+      "bytes": 268429111,
+      "unique": true,
+      "links": 1,
+      "sha256": "7d62b7ce0a818c763803d528a972956fc96a4575d2de2a524af20e1d3ed85086",
+      "relative_path": "sessione-1796721560028-6404-0.f1rie.part000005.f1rie",
+      "capture_ids": [
+        "18ef3cbd49d69390-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.part000006.f1rie",
+      "bytes": 268427985,
+      "unique": true,
+      "links": 1,
+      "sha256": "029c6a52fbc9d0d506acf9453cd6c256e5a7dee66b1a3b13c190fcbdd11182ed",
+      "relative_path": "sessione-1796721560028-6404-0.f1rie.part000006.f1rie",
+      "capture_ids": [
+        "18ef3cbd49d69390-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.part000007.f1rie",
+      "bytes": 268427834,
+      "unique": true,
+      "links": 1,
+      "sha256": "264767a669b7799aab8312bf338102b74adc34d6f1a35651bfa6a1f534121014",
+      "relative_path": "sessione-1796721560028-6404-0.f1rie.part000007.f1rie",
+      "capture_ids": [
+        "18ef3cbd49d69390-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.part000008.f1rie",
+      "bytes": 261951733,
+      "unique": true,
+      "links": 1,
+      "sha256": "86cac8a83c035d2e616b753e77b570821ac39376e55f474169fbcf0eee997c80",
+      "relative_path": "sessione-1796721560028-6404-0.f1rie.part000008.f1rie",
+      "capture_ids": [
+        "18ef3cbd49d69390-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796721560028-6404-0.f1rie.run.json",
+      "bytes": 2176459,
+      "unique": true,
+      "links": 1,
+      "sha256": "9ea1ebb77ec5e195f1ae7b09c589320d94cdf5e9acc06775e7312d4395d63101",
+      "relative_path": "sessione-1796721560028-6404-0.f1rie.run.json",
+      "capture_ids": [
+        "18ef3cbd49d69390-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie",
+      "bytes": 268429660,
+      "unique": true,
+      "links": 1,
+      "sha256": "7dfa4722ba3acc2f4ce2ee4a2d4940ec10191b16820bd6daac9fcc662b0d2457",
+      "relative_path": "sessione-1796724333869-6404-1.f1rie",
+      "capture_ids": [
+        "18ef3f431fa62eb8-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.diagnostics.json",
+      "bytes": 1228,
+      "unique": true,
+      "links": 1,
+      "sha256": "08dacabb5a6674776b9929ea1a0583d5d853e133baa406802fa12c8fff5439b6",
+      "relative_path": "sessione-1796724333869-6404-1.f1rie.diagnostics.json",
+      "capture_ids": [
+        "18ef3f431fa62eb8-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.manifest.json",
+      "bytes": 8161,
+      "unique": true,
+      "links": 1,
+      "sha256": "c6a1d563e6a8df8787b92d58d6d0b1a0aff52d03349c9a9f08ea58886c820dad",
+      "relative_path": "sessione-1796724333869-6404-1.f1rie.manifest.json",
+      "capture_ids": [
+        "18ef3f431fa62eb8-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.part000001.f1rie",
+      "bytes": 268429642,
+      "unique": true,
+      "links": 1,
+      "sha256": "4a4cfa1fc4ddabb402dc31116c1df269d3e744fc0d84f5630ec2a70dd3379081",
+      "relative_path": "sessione-1796724333869-6404-1.f1rie.part000001.f1rie",
+      "capture_ids": [
+        "18ef3f431fa62eb8-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.part000002.f1rie",
+      "bytes": 268430523,
+      "unique": true,
+      "links": 1,
+      "sha256": "958e2e127a7b2e828ada4989a312852087e944927f2d89548cbbc2bd696642e0",
+      "relative_path": "sessione-1796724333869-6404-1.f1rie.part000002.f1rie",
+      "capture_ids": [
+        "18ef3f431fa62eb8-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.part000003.f1rie",
+      "bytes": 268429676,
+      "unique": true,
+      "links": 1,
+      "sha256": "bd6148921a5e0aa4ae836f0a03bcafc4c6ed4a128937c93236958a6c15886d96",
+      "relative_path": "sessione-1796724333869-6404-1.f1rie.part000003.f1rie",
+      "capture_ids": [
+        "18ef3f431fa62eb8-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.part000004.f1rie",
+      "bytes": 268429603,
+      "unique": true,
+      "links": 1,
+      "sha256": "cccfccf9deaa838b853cf2d8c1b7c9c471bbb6ae049e5b52f90ab48be9e1b34b",
+      "relative_path": "sessione-1796724333869-6404-1.f1rie.part000004.f1rie",
+      "capture_ids": [
+        "18ef3f431fa62eb8-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.part000005.f1rie",
+      "bytes": 268430188,
+      "unique": true,
+      "links": 1,
+      "sha256": "e85d1244cfe2b1cb108fe2f803be04017f343f9adcd05ddcd7f18db486afc7cd",
+      "relative_path": "sessione-1796724333869-6404-1.f1rie.part000005.f1rie",
+      "capture_ids": [
+        "18ef3f431fa62eb8-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.part000006.f1rie",
+      "bytes": 268429376,
+      "unique": true,
+      "links": 1,
+      "sha256": "3823c2f1e1a56c428cdb8ba73cb115c2aef20eb3db3ca139cb5f09d8d2a72d62",
+      "relative_path": "sessione-1796724333869-6404-1.f1rie.part000006.f1rie",
+      "capture_ids": [
+        "18ef3f431fa62eb8-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.part000007.f1rie",
+      "bytes": 268429925,
+      "unique": true,
+      "links": 1,
+      "sha256": "d474347a375d52432329eae0b4dd1af0ddf5be39f0a15463e8cc70ae6f5fa18a",
+      "relative_path": "sessione-1796724333869-6404-1.f1rie.part000007.f1rie",
+      "capture_ids": [
+        "18ef3f431fa62eb8-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.part000008.f1rie",
+      "bytes": 268430073,
+      "unique": true,
+      "links": 1,
+      "sha256": "68ce383d1fb4dc7eaf51eddd0644336907f101b8a1a90e5a8a03e629c080bbc7",
+      "relative_path": "sessione-1796724333869-6404-1.f1rie.part000008.f1rie",
+      "capture_ids": [
+        "18ef3f431fa62eb8-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.part000009.f1rie",
+      "bytes": 93216398,
+      "unique": true,
+      "links": 1,
+      "sha256": "debc3b02f39d7bf5f9ae98071832ffc60e454d77f92171431d064b6aa894cd58",
+      "relative_path": "sessione-1796724333869-6404-1.f1rie.part000009.f1rie",
+      "capture_ids": [
+        "18ef3f431fa62eb8-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796724333869-6404-1.f1rie.run.json",
+      "bytes": 1261286,
+      "unique": true,
+      "links": 1,
+      "sha256": "1ba72586820cad2042b9adbf9ac725efee55469f66b02654f2abddfb502ec2a5",
+      "relative_path": "sessione-1796724333869-6404-1.f1rie.run.json",
+      "capture_ids": [
+        "18ef3f431fa62eb8-1904"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796853996595-20700-0.f1rie",
+      "bytes": 268429701,
+      "unique": true,
+      "links": 1,
+      "sha256": "e285eb82a9f51e19c0c3d2d0b8de6a2bb96dcd47778c163e92a0944190c91cb0",
+      "relative_path": "sessione-1796853996595-20700-0.f1rie",
+      "capture_ids": [
+        "18efb530947482a4-50dc"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796853996595-20700-0.f1rie.diagnostics.json",
+      "bytes": 7724,
+      "unique": true,
+      "links": 1,
+      "sha256": "1276c1b89bc74907b0fea029465d0b28be8952df20acc63301ec36c67b727b5d",
+      "relative_path": "sessione-1796853996595-20700-0.f1rie.diagnostics.json",
+      "capture_ids": [
+        "18efb530947482a4-50dc"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796853996595-20700-0.f1rie.manifest.json",
+      "bytes": 6272,
+      "unique": true,
+      "links": 1,
+      "sha256": "d8f28c772b6aee488c393e5ef504b06481beaf162271a27e57ee290bb4bd2e84",
+      "relative_path": "sessione-1796853996595-20700-0.f1rie.manifest.json",
+      "capture_ids": [
+        "18efb530947482a4-50dc"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796853996595-20700-0.f1rie.part000001.f1rie",
+      "bytes": 268427713,
+      "unique": true,
+      "links": 1,
+      "sha256": "f59e4629e2f819de5bfe8f520da878bb68ec66df464659539b5bb4615299b587",
+      "relative_path": "sessione-1796853996595-20700-0.f1rie.part000001.f1rie",
+      "capture_ids": [
+        "18efb530947482a4-50dc"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796853996595-20700-0.f1rie.part000002.f1rie",
+      "bytes": 268430299,
+      "unique": true,
+      "links": 1,
+      "sha256": "5229e5b6fee6bbb7a02a7d20718319b02234deab0b9d4da917f5c454f5843ecc",
+      "relative_path": "sessione-1796853996595-20700-0.f1rie.part000002.f1rie",
+      "capture_ids": [
+        "18efb530947482a4-50dc"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796853996595-20700-0.f1rie.part000003.f1rie",
+      "bytes": 268428348,
+      "unique": true,
+      "links": 1,
+      "sha256": "829682042cdc8329b8e45b7036cd0a9fc03dce35eb86b1f262f3ec25f15dba52",
+      "relative_path": "sessione-1796853996595-20700-0.f1rie.part000003.f1rie",
+      "capture_ids": [
+        "18efb530947482a4-50dc"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796853996595-20700-0.f1rie.part000004.f1rie",
+      "bytes": 206467525,
+      "unique": true,
+      "links": 1,
+      "sha256": "199554d7da80501f1cba226bdfe540f0ae874f95b0b1d2c702a67ab9f6f8deb1",
+      "relative_path": "sessione-1796853996595-20700-0.f1rie.part000004.f1rie",
+      "capture_ids": [
+        "18efb530947482a4-50dc"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796853996595-20700-0.f1rie.run.json",
+      "bytes": 404670,
+      "unique": true,
+      "links": 1,
+      "sha256": "90ff12a531a229ddfa0c5f399793545c317d21d696ee26da9150ca9512859229",
+      "relative_path": "sessione-1796853996595-20700-0.f1rie.run.json",
+      "capture_ids": [
+        "18efb530947482a4-50dc"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796854808877-20700-2.report.json",
+      "bytes": 404670,
+      "unique": true,
+      "links": 1,
+      "sha256": "e00e28c57ba1fbc41d4b0b1a3d1b954de8602c43159a6aecac2e8506c62e1e3c",
+      "relative_path": "sessione-1796854808877-20700-2.report.json",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855185153-20700-3.f1rie",
+      "bytes": 268430269,
+      "unique": true,
+      "links": 1,
+      "sha256": "04219f06473b5455e4fd123ad7dedfcb7a033705f7e8ef03a3df507114162ee5",
+      "relative_path": "sessione-1796855185153-20700-3.f1rie",
+      "capture_ids": [
+        "18efb6454fee223c-50dc"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855185153-20700-3.f1rie.diagnostics.json",
+      "bytes": 7949,
+      "unique": true,
+      "links": 1,
+      "sha256": "b7c52b3f5692ef3b353d41c958c9208f9c443fd48d3b92d91e9efa90555f6cbc",
+      "relative_path": "sessione-1796855185153-20700-3.f1rie.diagnostics.json",
+      "capture_ids": [
+        "18efb6454fee223c-50dc"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855185153-20700-3.f1rie.manifest.json",
+      "bytes": 5899,
+      "unique": true,
+      "links": 1,
+      "sha256": "e32f13d40dc87cfc3ebbde0c94d0f1e940083b6c0eb1077981c4876f6ab843bd",
+      "relative_path": "sessione-1796855185153-20700-3.f1rie.manifest.json",
+      "capture_ids": [
+        "18efb6454fee223c-50dc"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855185153-20700-3.f1rie.part000001.f1rie",
+      "bytes": 268427366,
+      "unique": true,
+      "links": 1,
+      "sha256": "e84d518c5d7dbc970f2ef43d75974e3ef67f0b8b59c4c3f7cd810a73065a00bb",
+      "relative_path": "sessione-1796855185153-20700-3.f1rie.part000001.f1rie",
+      "capture_ids": [
+        "18efb6454fee223c-50dc"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855185153-20700-3.f1rie.part000002.f1rie",
+      "bytes": 268430329,
+      "unique": true,
+      "links": 1,
+      "sha256": "a133739cab1a027ce93c1996d85a035188fbd97b18a9e540371ae19847881cd0",
+      "relative_path": "sessione-1796855185153-20700-3.f1rie.part000002.f1rie",
+      "capture_ids": [
+        "18efb6454fee223c-50dc"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855185153-20700-3.f1rie.part000003.f1rie",
+      "bytes": 32551441,
+      "unique": true,
+      "links": 1,
+      "sha256": "7055af2fd3857b867444cd0e47c99023808316eb08c5e3e26a633177804674fc",
+      "relative_path": "sessione-1796855185153-20700-3.f1rie.part000003.f1rie",
+      "capture_ids": [
+        "18efb6454fee223c-50dc"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855185153-20700-3.f1rie.run.json",
+      "bytes": 380801,
+      "unique": true,
+      "links": 1,
+      "sha256": "fb0544690ef2bb8a25e0cb7e1eebf61aad8fff9deb5f5a76e3339c819d97ac40",
+      "relative_path": "sessione-1796855185153-20700-3.f1rie.run.json",
+      "capture_ids": [
+        "18efb6454fee223c-50dc"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855716232-20700-4.report.json",
+      "bytes": 404670,
+      "unique": true,
+      "links": 1,
+      "sha256": "e00e28c57ba1fbc41d4b0b1a3d1b954de8602c43159a6aecac2e8506c62e1e3c",
+      "relative_path": "sessione-1796855716232-20700-4.report.json",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855729447-20700-5.report.json",
+      "bytes": 380801,
+      "unique": true,
+      "links": 1,
+      "sha256": "6547353b65f709f2b9786e55d6e38270122a5e0627c77a26ffe6bb0edd454775",
+      "relative_path": "sessione-1796855729447-20700-5.report.json",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855954316-20700-6.f1rie",
+      "bytes": 255,
+      "unique": true,
+      "links": 1,
+      "sha256": "de11df9851b10c00d75c8cad84e4b9df0d6cf544da267122d2a6a9bc654ee216",
+      "relative_path": "sessione-1796855954316-20700-6.f1rie",
+      "capture_ids": [
+        "18efb6f865a05b8c-50dc"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855954316-20700-6.f1rie.diagnostics.json",
+      "bytes": 7911,
+      "unique": true,
+      "links": 1,
+      "sha256": "0fc603e602b3a11194e9a263ff3ce6dd123e3f38946d3899d7004e672758af2e",
+      "relative_path": "sessione-1796855954316-20700-6.f1rie.diagnostics.json",
+      "capture_ids": [
+        "18efb6f865a05b8c-50dc"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855954316-20700-6.f1rie.manifest.json",
+      "bytes": 4735,
+      "unique": true,
+      "links": 1,
+      "sha256": "c9c49a513119b3302a602de3ae95498bd8505af1ae559dcfb6de19c31eedcc51",
+      "relative_path": "sessione-1796855954316-20700-6.f1rie.manifest.json",
+      "capture_ids": [
+        "18efb6f865a05b8c-50dc"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855954316-20700-6.f1rie.run.json",
+      "bytes": 26528,
+      "unique": true,
+      "links": 1,
+      "sha256": "08b73a1e0b1dc7d8fbb49c10c6efb89c4d9e843c4f18fd4991d98e5859fa328b",
+      "relative_path": "sessione-1796855954316-20700-6.f1rie.run.json",
+      "capture_ids": [
+        "18efb6f865a05b8c-50dc"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856328583-20700-7.report.json",
+      "bytes": 26528,
+      "unique": true,
+      "links": 1,
+      "sha256": "616e83bfe27774477ccb21176acc3d96bbc2a48b116bbd7eec2ef7f01e131844",
+      "relative_path": "sessione-1796856328583-20700-7.report.json",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856690987-22280-0.f1rie",
+      "bytes": 38417457,
+      "unique": true,
+      "links": 1,
+      "sha256": "2c8e9bd1ce622a7840d7a935744bd8507362fa4a70cdf7e88e9e9495d6f38801",
+      "relative_path": "sessione-1796856690987-22280-0.f1rie",
+      "capture_ids": [
+        "18efb7a3eab15ce4-5708"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856690987-22280-0.f1rie.diagnostics.json",
+      "bytes": 7639,
+      "unique": true,
+      "links": 1,
+      "sha256": "88e95bfe52ecf7812d782b6de5fdbddfeb8dd63c2015e1c101890ff3e62a15d8",
+      "relative_path": "sessione-1796856690987-22280-0.f1rie.diagnostics.json",
+      "capture_ids": [
+        "18efb7a3eab15ce4-5708"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856690987-22280-0.f1rie.manifest.json",
+      "bytes": 4758,
+      "unique": true,
+      "links": 1,
+      "sha256": "acdaa18ae64f59442784be1c92245914f4e23961506488defda115c6e6e7068b",
+      "relative_path": "sessione-1796856690987-22280-0.f1rie.manifest.json",
+      "capture_ids": [
+        "18efb7a3eab15ce4-5708"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856690987-22280-0.f1rie.run.json",
+      "bytes": 45045,
+      "unique": true,
+      "links": 1,
+      "sha256": "a8834c7488ca0849832ae4d2ddc8c85854a24d7e045c5c792c537b83f9788753",
+      "relative_path": "sessione-1796856690987-22280-0.f1rie.run.json",
+      "capture_ids": [
+        "18efb7a3eab15ce4-5708"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856839053-22280-1.report.json",
+      "bytes": 45045,
+      "unique": true,
+      "links": 1,
+      "sha256": "1fce6f15b9f381aceadf28f299eed381e225f58ebfcb3b85b2ff52a039d6e6c1",
+      "relative_path": "sessione-1796856839053-22280-1.report.json",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856948310-22280-2.f1rie",
+      "bytes": 72269413,
+      "unique": true,
+      "links": 1,
+      "sha256": "e178911fdfa164306f5ca407fc43990929bb05639f716cab5b9f94ccd3d01e90",
+      "relative_path": "sessione-1796856948310-22280-2.f1rie",
+      "capture_ids": [
+        "18efb7dfd443e8f0-5708"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856948310-22280-2.f1rie.diagnostics.json",
+      "bytes": 7631,
+      "unique": true,
+      "links": 1,
+      "sha256": "1659fa6007cd0a9c871d9133f3d39090da335edde07463ddc2ebccba9ae13087",
+      "relative_path": "sessione-1796856948310-22280-2.f1rie.diagnostics.json",
+      "capture_ids": [
+        "18efb7dfd443e8f0-5708"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856948310-22280-2.f1rie.manifest.json",
+      "bytes": 4758,
+      "unique": true,
+      "links": 1,
+      "sha256": "749d6c9180c69fac5f4f34374ccfb601baa4ec4177442fa177858db0b9bd2dbe",
+      "relative_path": "sessione-1796856948310-22280-2.f1rie.manifest.json",
+      "capture_ids": [
+        "18efb7dfd443e8f0-5708"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796856948310-22280-2.f1rie.run.json",
+      "bytes": 79193,
+      "unique": true,
+      "links": 1,
+      "sha256": "0dfb9550fa0fd94674fbd5e60ade1c7d73a3efbd8ac7ba82b5ad0e82c77aa841",
+      "relative_path": "sessione-1796856948310-22280-2.f1rie.run.json",
+      "capture_ids": [
+        "18efb7dfd443e8f0-5708"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796857215780-22280-3.report.json",
+      "bytes": 79193,
+      "unique": true,
+      "links": 1,
+      "sha256": "88972c5ea7522ff1e7a8d1106fa2aae1112d75ffe91988adf088b1bc26e0841e",
+      "relative_path": "sessione-1796857215780-22280-3.report.json",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796897979449-14952-0.f1rie",
+      "bytes": 268427917,
+      "unique": true,
+      "links": 1,
+      "sha256": "c0d71b52d7ccf287918e3e8e05dfd22cba79ffd3cba9aee2b6392df7ba5143a8",
+      "relative_path": "sessione-1796897979449-14952-0.f1rie",
+      "capture_ids": [
+        "18efdd3122d1df60-3a68"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796897979449-14952-0.f1rie.diagnostics.json",
+      "bytes": 8641,
+      "unique": true,
+      "links": 1,
+      "sha256": "0953b9b8946916ab7117ac5d069527a54aa52cecd0e49093a59792b0412475ed",
+      "relative_path": "sessione-1796897979449-14952-0.f1rie.diagnostics.json",
+      "capture_ids": [
+        "18efdd3122d1df60-3a68"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796897979449-14952-0.f1rie.manifest.json",
+      "bytes": 5564,
+      "unique": true,
+      "links": 1,
+      "sha256": "c812c1a032705520072f2c77ba2911060d65dd6b5c576794f66c487afe9c8d4e",
+      "relative_path": "sessione-1796897979449-14952-0.f1rie.manifest.json",
+      "capture_ids": [
+        "18efdd3122d1df60-3a68"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796897979449-14952-0.f1rie.part000001.f1rie",
+      "bytes": 268430697,
+      "unique": true,
+      "links": 1,
+      "sha256": "e947dbbf9f37a4bbe04e95ab7d7d71e13aeebf30ccc3ddbb2ee418b423844057",
+      "relative_path": "sessione-1796897979449-14952-0.f1rie.part000001.f1rie",
+      "capture_ids": [
+        "18efdd3122d1df60-3a68"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796897979449-14952-0.f1rie.part000002.f1rie",
+      "bytes": 222797769,
+      "unique": true,
+      "links": 1,
+      "sha256": "35ddc260ed6af9423a77cf47704eada9f3c90e4d2e2e7f6013266daa1ee9c572",
+      "relative_path": "sessione-1796897979449-14952-0.f1rie.part000002.f1rie",
+      "capture_ids": [
+        "18efdd3122d1df60-3a68"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796897979449-14952-0.f1rie.run.json",
+      "bytes": 1096713,
+      "unique": true,
+      "links": 1,
+      "sha256": "c7f54bedf338fb80a7c9248368600c931f136310606b27ca08af73d724fa5043",
+      "relative_path": "sessione-1796897979449-14952-0.f1rie.run.json",
+      "capture_ids": [
+        "18efdd3122d1df60-3a68"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796898518148-14952-1.report.json",
+      "bytes": 1096713,
+      "unique": true,
+      "links": 1,
+      "sha256": "0d13542f2278670afa4f9757abe021e576e9871215fa4c56e4d40390b4986f4b",
+      "relative_path": "sessione-1796898518148-14952-1.report.json",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899031013-14952-2.f1rie",
+      "bytes": 268431349,
+      "unique": true,
+      "links": 1,
+      "sha256": "73b84e4c9a3581711f6a82732b15e5ae52ab9ec58728e6ef474ca322a45c25e6",
+      "relative_path": "sessione-1796899031013-14952-2.f1rie",
+      "capture_ids": [
+        "18efde25f8e5ec64-3a68"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899031013-14952-2.f1rie.diagnostics.json",
+      "bytes": 8772,
+      "unique": true,
+      "links": 1,
+      "sha256": "aaddb93118ccfc9825b9e227a3906ac28d9a4af7d4ddd0f8b573fa1733edf0cd",
+      "relative_path": "sessione-1796899031013-14952-2.f1rie.diagnostics.json",
+      "capture_ids": [
+        "18efde25f8e5ec64-3a68"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899031013-14952-2.f1rie.manifest.json",
+      "bytes": 5947,
+      "unique": true,
+      "links": 1,
+      "sha256": "45b15df0e97caf258e3a9a7387ce82590b6aa8273cfd2b038e5b68fee62e6a68",
+      "relative_path": "sessione-1796899031013-14952-2.f1rie.manifest.json",
+      "capture_ids": [
+        "18efde25f8e5ec64-3a68"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899031013-14952-2.f1rie.part000001.f1rie",
+      "bytes": 268430959,
+      "unique": true,
+      "links": 1,
+      "sha256": "d7d6e829c0646a6dc5f3cb020ae8c08e2b92b2e350e6af27327b4b8036bfbb76",
+      "relative_path": "sessione-1796899031013-14952-2.f1rie.part000001.f1rie",
+      "capture_ids": [
+        "18efde25f8e5ec64-3a68"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899031013-14952-2.f1rie.part000002.f1rie",
+      "bytes": 268430561,
+      "unique": true,
+      "links": 1,
+      "sha256": "6bdc20391570afefa021b6495a3312cdb205f0b8a7f3841ade05f4545195ba91",
+      "relative_path": "sessione-1796899031013-14952-2.f1rie.part000002.f1rie",
+      "capture_ids": [
+        "18efde25f8e5ec64-3a68"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899031013-14952-2.f1rie.part000003.f1rie",
+      "bytes": 182314146,
+      "unique": true,
+      "links": 1,
+      "sha256": "901e54d8d6d3684d15ddb3e3d32aec231cd61fb2c4df36e2f283bf76dfd762b6",
+      "relative_path": "sessione-1796899031013-14952-2.f1rie.part000003.f1rie",
+      "capture_ids": [
+        "18efde25f8e5ec64-3a68"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899031013-14952-2.f1rie.run.json",
+      "bytes": 1334158,
+      "unique": true,
+      "links": 1,
+      "sha256": "afda15752488c9ed2eed71a22c098b7fadb744ccaf133ad30d7658b104768023",
+      "relative_path": "sessione-1796899031013-14952-2.f1rie.run.json",
+      "capture_ids": [
+        "18efde25f8e5ec64-3a68"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899635086-14952-3.report.json",
+      "bytes": 1096713,
+      "unique": true,
+      "links": 1,
+      "sha256": "0d13542f2278670afa4f9757abe021e576e9871215fa4c56e4d40390b4986f4b",
+      "relative_path": "sessione-1796899635086-14952-3.report.json",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899710865-14952-4.report.json",
+      "bytes": 1334158,
+      "unique": true,
+      "links": 1,
+      "sha256": "1930b3ff51764320b4bddfc025f62af25ca075a2e7bd409644af0ed943c911cf",
+      "relative_path": "sessione-1796899710865-14952-4.report.json",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900598276-20768-0.f1rie",
+      "bytes": 268428386,
+      "unique": true,
+      "links": 1,
+      "sha256": "f33d66436cc2b32912603760be7807e6260e9779f2e000fd7f911d06f93b1005",
+      "relative_path": "sessione-1796900598276-20768-0.f1rie",
+      "capture_ids": [
+        "18efdf92e0fe6ff4-5120"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900598276-20768-0.f1rie.diagnostics.json",
+      "bytes": 1207,
+      "unique": true,
+      "links": 1,
+      "sha256": "f89a7a1f19df6320abafe2ff52c3a86d8d83922b4523484ca2abb92fb9bcd840",
+      "relative_path": "sessione-1796900598276-20768-0.f1rie.diagnostics.json",
+      "capture_ids": [
+        "18efdf92e0fe6ff4-5120"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900598276-20768-0.f1rie.manifest.json",
+      "bytes": 5142,
+      "unique": true,
+      "links": 1,
+      "sha256": "a6c7bddcbc0de59162be99ee3edd779d8f8438cdec0d019b4b8ff5bdb34e3216",
+      "relative_path": "sessione-1796900598276-20768-0.f1rie.manifest.json",
+      "capture_ids": [
+        "18efdf92e0fe6ff4-5120"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900598276-20768-0.f1rie.part000001.f1rie",
+      "bytes": 28439394,
+      "unique": true,
+      "links": 1,
+      "sha256": "35c1b6652cb8c46546721392f3a1407c8651083c50f943e10d6cbe4b59497e6d",
+      "relative_path": "sessione-1796900598276-20768-0.f1rie.part000001.f1rie",
+      "capture_ids": [
+        "18efdf92e0fe6ff4-5120"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900598276-20768-0.f1rie.run.json",
+      "bytes": 56685,
+      "unique": true,
+      "links": 1,
+      "sha256": "c3f39cfac86c8db7d041055bca6b97b3f41306378e0cbb5da32f9a21b8048939",
+      "relative_path": "sessione-1796900598276-20768-0.f1rie.run.json",
+      "capture_ids": [
+        "18efdf92e0fe6ff4-5120"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900821522-20768-1.report.json",
+      "bytes": 56685,
+      "unique": true,
+      "links": 1,
+      "sha256": "7532f5f8299e9c6a3292a67e53bcc7f501538707424712820892263d3f808b8a",
+      "relative_path": "sessione-1796900821522-20768-1.report.json",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900892384-20228-0.f1rie",
+      "bytes": 165468383,
+      "unique": true,
+      "links": 1,
+      "sha256": "53541dc4fdf2dd70ffca233e183148fce33b5c2a3b56786cb48a7eb7a6bae68d",
+      "relative_path": "sessione-1796900892384-20228-0.f1rie",
+      "capture_ids": [
+        "18efdfd75b376674-4f04"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900892384-20228-0.f1rie.diagnostics.json",
+      "bytes": 8706,
+      "unique": true,
+      "links": 1,
+      "sha256": "abd55fa3ee11bee0eb492bf06f9e056f5064fde715f932520900054d5e3b6a10",
+      "relative_path": "sessione-1796900892384-20228-0.f1rie.diagnostics.json",
+      "capture_ids": [
+        "18efdfd75b376674-4f04"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900892384-20228-0.f1rie.manifest.json",
+      "bytes": 4810,
+      "unique": true,
+      "links": 1,
+      "sha256": "10ab5b3466dafc3320f564cc513cd48b45fc12370910b9c1ecfdebb2530b431a",
+      "relative_path": "sessione-1796900892384-20228-0.f1rie.manifest.json",
+      "capture_ids": [
+        "18efdfd75b376674-4f04"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796900892384-20228-0.f1rie.run.json",
+      "bytes": 90599,
+      "unique": true,
+      "links": 1,
+      "sha256": "4c20aeb7bac4ff4ace08b6e03c57ddeed23cc0a2a3caa1852b57c551b31cf060",
+      "relative_path": "sessione-1796900892384-20228-0.f1rie.run.json",
+      "capture_ids": [
+        "18efdfd75b376674-4f04"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796901003451-20228-1.report.json",
+      "bytes": 90599,
+      "unique": true,
+      "links": 1,
+      "sha256": "8ecdfa7cdfc8cc39dfc779298116f2620ebd85418dcef5be8223f843e5e2776e",
+      "relative_path": "sessione-1796901003451-20228-1.report.json",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796937726564-8384-0.f1rie",
+      "bytes": 268431390,
+      "unique": true,
+      "links": 1,
+      "sha256": "3552fbd8cec4b5a4aeabe5191d1de356dd6aa497a92a344ffcf261d316b70793",
+      "relative_path": "sessione-1796937726564-8384-0.f1rie",
+      "capture_ids": [
+        "18f001577b7c53bc-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796937726564-8384-0.f1rie.diagnostics.json",
+      "bytes": 25316,
+      "unique": true,
+      "links": 1,
+      "sha256": "ae80ca19602152d0483743c05e4510cdf04b27e5b0a97a42ecd58af8dcb9e722",
+      "relative_path": "sessione-1796937726564-8384-0.f1rie.diagnostics.json",
+      "capture_ids": [
+        "18f001577b7c53bc-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796937726564-8384-0.f1rie.manifest.json",
+      "bytes": 5862,
+      "unique": true,
+      "links": 1,
+      "sha256": "7ff497f89cab401c59c97be77c398bb41e0c8a6a38351aa18f2aa0a64ce9daf5",
+      "relative_path": "sessione-1796937726564-8384-0.f1rie.manifest.json",
+      "capture_ids": [
+        "18f001577b7c53bc-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796937726564-8384-0.f1rie.part000001.f1rie",
+      "bytes": 101696138,
+      "unique": true,
+      "links": 1,
+      "sha256": "7300268ad7fe285e74ae3c215d3a632f3a093be3c18b57bd15bb764c0ae60764",
+      "relative_path": "sessione-1796937726564-8384-0.f1rie.part000001.f1rie",
+      "capture_ids": [
+        "18f001577b7c53bc-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796937726564-8384-0.f1rie.run.json",
+      "bytes": 102627,
+      "unique": true,
+      "links": 1,
+      "sha256": "922d5c8a8fbcab70516b3bf71dc03edd23bc3fa035500a2e45627daac09439d6",
+      "relative_path": "sessione-1796937726564-8384-0.f1rie.run.json",
+      "capture_ids": [
+        "18f001577b7c53bc-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796937924053-8384-1.report.json",
+      "bytes": 103420,
+      "unique": true,
+      "links": 1,
+      "sha256": "012270c90b7d1fdfdf7ddb951a24150bd4586e444c76be2eb091a57037f3e39d",
+      "relative_path": "sessione-1796937924053-8384-1.report.json",
+      "capture_ids": [
+        "18f001577b7c53bc-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938144315-8384-2.f1rie",
+      "bytes": 77840231,
+      "unique": true,
+      "links": 1,
+      "sha256": "f392d9e33e8ea1f4f65eb8d40dce53fe470fd3fb4e24d2b4cc37719e1329fb53",
+      "relative_path": "sessione-1796938144315-8384-2.f1rie",
+      "capture_ids": [
+        "18f001b8bf4e3ce8-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938144315-8384-2.f1rie.diagnostics.json",
+      "bytes": 25433,
+      "unique": true,
+      "links": 1,
+      "sha256": "0d3961a4ee3c0b50b64862a8882630b43de4c6e0a4b58752d5b4f541dec13576",
+      "relative_path": "sessione-1796938144315-8384-2.f1rie.diagnostics.json",
+      "capture_ids": [
+        "18f001b8bf4e3ce8-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938144315-8384-2.f1rie.manifest.json",
+      "bytes": 5486,
+      "unique": true,
+      "links": 1,
+      "sha256": "8cad765b193e60da8cd36f1fc0cef163373fe289d54d3af9097254f7a73b14ab",
+      "relative_path": "sessione-1796938144315-8384-2.f1rie.manifest.json",
+      "capture_ids": [
+        "18f001b8bf4e3ce8-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938144315-8384-2.f1rie.run.json",
+      "bytes": 107021,
+      "unique": true,
+      "links": 1,
+      "sha256": "11d2822d6333c23ad19ae8242108495715ceab5b3f547f854336553163a50d55",
+      "relative_path": "sessione-1796938144315-8384-2.f1rie.run.json",
+      "capture_ids": [
+        "18f001b8bf4e3ce8-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938206322-8384-3.f1rie",
+      "bytes": 268428304,
+      "unique": true,
+      "links": 1,
+      "sha256": "20db19f3002d1483d584af91c8a18d1c8eabd3f4bd9a1bde6d54692d5398ff32",
+      "relative_path": "sessione-1796938206322-8384-3.f1rie",
+      "capture_ids": [
+        "18f001c72f2f74b0-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938206322-8384-3.f1rie.diagnostics.json",
+      "bytes": 25470,
+      "unique": true,
+      "links": 1,
+      "sha256": "1a54f9b879bf3017548cc5bfd22f4d6aa7c94cbff01e7c94bfcb211fc8b350e2",
+      "relative_path": "sessione-1796938206322-8384-3.f1rie.diagnostics.json",
+      "capture_ids": [
+        "18f001c72f2f74b0-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938206322-8384-3.f1rie.manifest.json",
+      "bytes": 6244,
+      "unique": true,
+      "links": 1,
+      "sha256": "7a99c17a3b08a0ab6bf059aa0a796f95018a8d38bf1f73e3bb2550c2a37415ab",
+      "relative_path": "sessione-1796938206322-8384-3.f1rie.manifest.json",
+      "capture_ids": [
+        "18f001c72f2f74b0-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938206322-8384-3.f1rie.part000001.f1rie",
+      "bytes": 268429616,
+      "unique": true,
+      "links": 1,
+      "sha256": "21a0ac764763f14e85500fcc39f34d5409476de06899fb05848b2c13610ba7a7",
+      "relative_path": "sessione-1796938206322-8384-3.f1rie.part000001.f1rie",
+      "capture_ids": [
+        "18f001c72f2f74b0-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938206322-8384-3.f1rie.part000002.f1rie",
+      "bytes": 141949095,
+      "unique": true,
+      "links": 1,
+      "sha256": "7fab30588ce38d1758c1795e91ba6dd9b8c57a9a64ea6e0256f312751aa45089",
+      "relative_path": "sessione-1796938206322-8384-3.f1rie.part000002.f1rie",
+      "capture_ids": [
+        "18f001c72f2f74b0-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938206322-8384-3.f1rie.run.json",
+      "bytes": 412282,
+      "unique": true,
+      "links": 1,
+      "sha256": "df741e02bec9a22f6b840b55d921b697721da7e2de0bf48563b80e96b05bf268",
+      "relative_path": "sessione-1796938206322-8384-3.f1rie.run.json",
+      "capture_ids": [
+        "18f001c72f2f74b0-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938591790-8384-4.report.json",
+      "bytes": 413075,
+      "unique": true,
+      "links": 1,
+      "sha256": "99009ea777d6013361ab23aca0725b3c7ce2a44dd3a4a5c03396899757a7b349",
+      "relative_path": "sessione-1796938591790-8384-4.report.json",
+      "capture_ids": [
+        "18f001c72f2f74b0-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938714656-8384-5.f1rie",
+      "bytes": 32895160,
+      "unique": true,
+      "links": 1,
+      "sha256": "c433903ab58ba5c624127a19d7a6573299a369947822ee78bc02475659dbb3bb",
+      "relative_path": "sessione-1796938714656-8384-5.f1rie",
+      "capture_ids": [
+        "18f0023d8a427aac-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938714656-8384-5.f1rie.diagnostics.json",
+      "bytes": 25476,
+      "unique": true,
+      "links": 1,
+      "sha256": "17b334937bdd2394f41de568cfbbe9b16a258b69672f8c03aac0b2e9664fc2c1",
+      "relative_path": "sessione-1796938714656-8384-5.f1rie.diagnostics.json",
+      "capture_ids": [
+        "18f0023d8a427aac-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938714656-8384-5.f1rie.manifest.json",
+      "bytes": 5483,
+      "unique": true,
+      "links": 1,
+      "sha256": "8949597812551ebd17a0d555f71a9a13d5c97ac5e5f40c673f2f4c6c612b1c8c",
+      "relative_path": "sessione-1796938714656-8384-5.f1rie.manifest.json",
+      "capture_ids": [
+        "18f0023d8a427aac-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938714656-8384-5.f1rie.run.json",
+      "bytes": 95706,
+      "unique": true,
+      "links": 1,
+      "sha256": "10f3f7459d1af2a38abef1dd4b42f1b25f7a6ef9c6cd7cf03893d29c6ba2bab3",
+      "relative_path": "sessione-1796938714656-8384-5.f1rie.run.json",
+      "capture_ids": [
+        "18f0023d8a427aac-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938740001-8384-6.report.json",
+      "bytes": 96499,
+      "unique": true,
+      "links": 1,
+      "sha256": "fab45401a1d6d5aba35e44407740f8a12379a62f3380e1067fe2841ff8d38e6e",
+      "relative_path": "sessione-1796938740001-8384-6.report.json",
+      "capture_ids": [
+        "18f0023d8a427aac-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938744746-8384-7.f1rie",
+      "bytes": 34317940,
+      "unique": true,
+      "links": 1,
+      "sha256": "5eea5b2b8f85cb52c05c30416b9b4b1e4dc28222f5b2f7a755e0f6c2f8a10b77",
+      "relative_path": "sessione-1796938744746-8384-7.f1rie",
+      "capture_ids": [
+        "18f002448bc3ed00-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938744746-8384-7.f1rie.diagnostics.json",
+      "bytes": 25490,
+      "unique": true,
+      "links": 1,
+      "sha256": "dc917aab5e27317fac7fe394212e91f349bdec3cf22e89ea2e6b1f7d1c083636",
+      "relative_path": "sessione-1796938744746-8384-7.f1rie.diagnostics.json",
+      "capture_ids": [
+        "18f002448bc3ed00-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938744746-8384-7.f1rie.manifest.json",
+      "bytes": 5483,
+      "unique": true,
+      "links": 1,
+      "sha256": "c5b68cc1cb539f4bdfbb1adf09c678cf71bc495e0ce7896480ddcbc77da07c9e",
+      "relative_path": "sessione-1796938744746-8384-7.f1rie.manifest.json",
+      "capture_ids": [
+        "18f002448bc3ed00-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938744746-8384-7.f1rie.run.json",
+      "bytes": 95657,
+      "unique": true,
+      "links": 1,
+      "sha256": "cdbdf26433941fd49584ff9197f060c3658b700e3de5d565780ba95d95368eb1",
+      "relative_path": "sessione-1796938744746-8384-7.f1rie.run.json",
+      "capture_ids": [
+        "18f002448bc3ed00-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938769473-8384-8.report.json",
+      "bytes": 96450,
+      "unique": true,
+      "links": 1,
+      "sha256": "47b8c0ed2641138073eab95f5a62021c4e50eb46d0ffca405849a03058d1fd05",
+      "relative_path": "sessione-1796938769473-8384-8.report.json",
+      "capture_ids": [
+        "18f002448bc3ed00-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938819190-8384-9.f1rie",
+      "bytes": 41159587,
+      "unique": true,
+      "links": 1,
+      "sha256": "db145bbc87b5f1e86e7bec1b6167842a400cedb68872965dec99a46c23f1e081",
+      "relative_path": "sessione-1796938819190-8384-9.f1rie",
+      "capture_ids": [
+        "18f00255e0fcc560-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938819190-8384-9.f1rie.diagnostics.json",
+      "bytes": 25495,
+      "unique": true,
+      "links": 1,
+      "sha256": "a3fe5e8fede0236b6153db99b4cfb308e9f7e8e09604bb918b947dc6d0280a98",
+      "relative_path": "sessione-1796938819190-8384-9.f1rie.diagnostics.json",
+      "capture_ids": [
+        "18f00255e0fcc560-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938819190-8384-9.f1rie.manifest.json",
+      "bytes": 5483,
+      "unique": true,
+      "links": 1,
+      "sha256": "3fb08724f7ed4d5566a3f9e32a10ba2819aef4bb814a09dda299aaaf3b07465b",
+      "relative_path": "sessione-1796938819190-8384-9.f1rie.manifest.json",
+      "capture_ids": [
+        "18f00255e0fcc560-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938819190-8384-9.f1rie.run.json",
+      "bytes": 95762,
+      "unique": true,
+      "links": 1,
+      "sha256": "3a0493ad3bf116632a9074dacdb22f11204d620190b5dbcfb44e1e01d50cba40",
+      "relative_path": "sessione-1796938819190-8384-9.f1rie.run.json",
+      "capture_ids": [
+        "18f00255e0fcc560-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796938846825-8384-10.report.json",
+      "bytes": 96555,
+      "unique": true,
+      "links": 1,
+      "sha256": "92c40d08bbc53e7de843fc212c2f702163f2c43e1d29ca88fccf1bbbb4453f57",
+      "relative_path": "sessione-1796938846825-8384-10.report.json",
+      "capture_ids": [
+        "18f00255e0fcc560-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796939061342-8384-11.f1rie",
+      "bytes": 98380251,
+      "unique": true,
+      "links": 1,
+      "sha256": "c9691adf90668ac75a3c46e5e1c2f25cb9c44609488801f70c6493b4fe3f5528",
+      "relative_path": "sessione-1796939061342-8384-11.f1rie",
+      "capture_ids": [
+        "18f0028e4261cd54-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796939061342-8384-11.f1rie.diagnostics.json",
+      "bytes": 22673,
+      "unique": true,
+      "links": 1,
+      "sha256": "4f888e6bf0f0e45c99e0a2c62edd132a2267cfc7731c6a90cb0f8349742a019c",
+      "relative_path": "sessione-1796939061342-8384-11.f1rie.diagnostics.json",
+      "capture_ids": [
+        "18f0028e4261cd54-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796939061342-8384-11.f1rie.manifest.json",
+      "bytes": 5483,
+      "unique": true,
+      "links": 1,
+      "sha256": "5aa482688b215b6844fa4ee813af7cb5a9a7e32d129d52ce6bae57eefb8717c0",
+      "relative_path": "sessione-1796939061342-8384-11.f1rie.manifest.json",
+      "capture_ids": [
+        "18f0028e4261cd54-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796939061342-8384-11.f1rie.run.json",
+      "bytes": 119757,
+      "unique": true,
+      "links": 1,
+      "sha256": "ed4f979fc818cb4aa68f7d4346401a1ea749e27ebb40eca3db2a8291a591ab2f",
+      "relative_path": "sessione-1796939061342-8384-11.f1rie.run.json",
+      "capture_ids": [
+        "18f0028e4261cd54-20c0"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-182923-392.f1rie",
+      "bytes": 198,
+      "unique": true,
+      "links": 1,
+      "sha256": "1f8622490a08a46ca7a5e977c635031c24a6cff054e1dcb07c6a10136db6e7b4",
+      "relative_path": "sessione-20261206-182923-392.f1rie",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-182923-392.json",
+      "bytes": 1607,
+      "unique": true,
+      "links": 1,
+      "sha256": "ec9d7fa5874d307c58d973289dbe993ae94679c8288ccac814d33feabd332113",
+      "relative_path": "sessione-20261206-182923-392.json",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-183001-859-analisi-corretta.json",
+      "bytes": 313830,
+      "unique": true,
+      "links": 1,
+      "sha256": "e5eba439478d73c9bd9cab2d2d41c425daeaff1972f8b98c87e444bcbf6a0f65",
+      "relative_path": "sessione-20261206-183001-859-analisi-corretta.json",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-183001-859.f1rie",
+      "bytes": 180243995,
+      "unique": true,
+      "links": 1,
+      "sha256": "c3c7b99593da172edbb23385cb51bf9b6c1283753f229bc442bfccd592353417",
+      "relative_path": "sessione-20261206-183001-859.f1rie",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-183001-859.json",
+      "bytes": 8882,
+      "unique": true,
+      "links": 1,
+      "sha256": "12b91d83cc2f4f518993c005d9b50eef6f98b92a22445f69d97fbaef5d59d2b6",
+      "relative_path": "sessione-20261206-183001-859.json",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-185737-570.f1rie",
+      "bytes": 198,
+      "unique": true,
+      "links": 1,
+      "sha256": "eec4e4c5e02ffabd5a8e2705b348536f2af95b48a521579aad34b48ad1bfc98e",
+      "relative_path": "sessione-20261206-185737-570.f1rie",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-185737-570.json",
+      "bytes": 1607,
+      "unique": true,
+      "links": 1,
+      "sha256": "ec9d7fa5874d307c58d973289dbe993ae94679c8288ccac814d33feabd332113",
+      "relative_path": "sessione-20261206-185737-570.json",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-194452-698.f1rie",
+      "bytes": 180123047,
+      "unique": true,
+      "links": 1,
+      "sha256": "8db9dc3abd33261ccf93e8cf9de2c565fe17c454ed6bc3b40ad1a0654052cdd7",
+      "relative_path": "sessione-20261206-194452-698.f1rie",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-194452-698.json",
+      "bytes": 3844,
+      "unique": true,
+      "links": 1,
+      "sha256": "de051b7c8172ab0852a6026646c06bdb4385e973701087c0ff635a8fe7bc6d90",
+      "relative_path": "sessione-20261206-194452-698.json",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-221600-056.f1rie",
+      "bytes": 198,
+      "unique": true,
+      "links": 1,
+      "sha256": "5b977535b48a7295c3f7d2133e1e5f8e808eedd6e768e29aa8b6a6e183eb5dd8",
+      "relative_path": "sessione-20261206-221600-056.f1rie",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-221600-056.json",
+      "bytes": 2111,
+      "unique": true,
+      "links": 1,
+      "sha256": "1c247ba2fb057a674c4f2fb62a9cb6aefb4124c17d76b7605624dcbc7f756645",
+      "relative_path": "sessione-20261206-221600-056.json",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-221724-164.f1rie",
+      "bytes": 198,
+      "unique": true,
+      "links": 1,
+      "sha256": "447ceafc069495ef6bb62024e256277a1bdd93840cd37a9d2a852b117e0d8eeb",
+      "relative_path": "sessione-20261206-221724-164.f1rie",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-221724-164.json",
+      "bytes": 2111,
+      "unique": true,
+      "links": 1,
+      "sha256": "e676fcb64a133256d9ecdd2d39181dce0034e11bbf69ca22a49e516cedbbe285",
+      "relative_path": "sessione-20261206-221724-164.json",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-223928-550-analisi-corretta-v3.json",
+      "bytes": 967947,
+      "unique": true,
+      "links": 1,
+      "sha256": "a8b8418b4ccc54400a5a3bddff8e22376424fda322dbabf3169abc4928b34f1f",
+      "relative_path": "sessione-20261206-223928-550-analisi-corretta-v3.json",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-223928-550.f1rie",
+      "bytes": 268430162,
+      "unique": true,
+      "links": 1,
+      "sha256": "1aa1ee9c7bbfb90738ae3586ce86b34088f8f914c873361569bbf0685f68548a",
+      "relative_path": "sessione-20261206-223928-550.f1rie",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-223928-550.json",
+      "bytes": 13573,
+      "unique": true,
+      "links": 1,
+      "sha256": "5b9bc4f550a4a590f81aee8a2eb662795ca207f88dbb222ddc37fa3bc59643f0",
+      "relative_path": "sessione-20261206-223928-550.json",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-230605-591-analisi-corretta-v3.json",
+      "bytes": 10138,
+      "unique": true,
+      "links": 1,
+      "sha256": "cc557715d65c65ca8d78e515ff013c26310c7eb8f5962def1611dec67859e7c6",
+      "relative_path": "sessione-20261206-230605-591-analisi-corretta-v3.json",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-230605-591.f1rie",
+      "bytes": 161709737,
+      "unique": true,
+      "links": 1,
+      "sha256": "f75631ce12722db92462ff7b1dfc848b090cd16487722f3c2f238fc3832e3cb6",
+      "relative_path": "sessione-20261206-230605-591.f1rie",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-230605-591.json",
+      "bytes": 7641,
+      "unique": true,
+      "links": 1,
+      "sha256": "d88f58727ae3365fd2e7ce406242500cfdec52f0692d8ca6c13479b37024974c",
+      "relative_path": "sessione-20261206-230605-591.json",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-104549-890.f1rie",
+      "bytes": 148357821,
+      "unique": true,
+      "links": 1,
+      "sha256": "2c92a8a2cab095aac5c10bc0d7130ed85b882c7e91627c14b5777a98eb2fed4f",
+      "relative_path": "sessione-20261207-104549-890.f1rie",
+      "capture_ids": [],
+      "protected": true,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie",
+      "bytes": 268430753,
+      "unique": true,
+      "links": 1,
+      "sha256": "82f51ae7db6beba32ac0c2e7e15bcb5f41c46295d405075625bbbaab5476d3f4",
+      "relative_path": "sessione-20261207-225209-255.f1rie",
+      "capture_ids": [
+        "18ef173d93949f40-16c8"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.manifest.json",
+      "bytes": 7596,
+      "unique": true,
+      "links": 1,
+      "sha256": "4382e2870c88e22f5821f8bb6a834e98ad3543714ea5032bb0a8108cdaf7557b",
+      "relative_path": "sessione-20261207-225209-255.f1rie.manifest.json",
+      "capture_ids": [
+        "18ef173d93949f40-16c8"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.part000001.f1rie",
+      "bytes": 268428712,
+      "unique": true,
+      "links": 1,
+      "sha256": "abd4e85aa4ed7bc872c534571a97c54a1f0048443f6328aedb6d8c8c3863e549",
+      "relative_path": "sessione-20261207-225209-255.f1rie.part000001.f1rie",
+      "capture_ids": [
+        "18ef173d93949f40-16c8"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.part000002.f1rie",
+      "bytes": 268430702,
+      "unique": true,
+      "links": 1,
+      "sha256": "8b2baabcbc6a5dfaf7e7ee89b99c3295ba02767a363ad4d08175ed35bcd35b96",
+      "relative_path": "sessione-20261207-225209-255.f1rie.part000002.f1rie",
+      "capture_ids": [
+        "18ef173d93949f40-16c8"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.part000003.f1rie",
+      "bytes": 268430234,
+      "unique": true,
+      "links": 1,
+      "sha256": "12907f15dba76298c10e2655d237a07def5373b67f7564dec745a3a00cbf9377",
+      "relative_path": "sessione-20261207-225209-255.f1rie.part000003.f1rie",
+      "capture_ids": [
+        "18ef173d93949f40-16c8"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.part000004.f1rie",
+      "bytes": 268429225,
+      "unique": true,
+      "links": 1,
+      "sha256": "ff1587cfce671b2f50587c1e06a631818511cdddfb27056adbce371c1a69256a",
+      "relative_path": "sessione-20261207-225209-255.f1rie.part000004.f1rie",
+      "capture_ids": [
+        "18ef173d93949f40-16c8"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.part000005.f1rie",
+      "bytes": 268430968,
+      "unique": true,
+      "links": 1,
+      "sha256": "2f2d8ad1fcc7e1761c5957b5c4a7ad757a71c5198a97aaa671ae63857cfbdd02",
+      "relative_path": "sessione-20261207-225209-255.f1rie.part000005.f1rie",
+      "capture_ids": [
+        "18ef173d93949f40-16c8"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.part000006.f1rie",
+      "bytes": 268430371,
+      "unique": true,
+      "links": 1,
+      "sha256": "0bbad8b985c56d4b689b1fded638ccbc009e54940b12fb75d05925b484782c4a",
+      "relative_path": "sessione-20261207-225209-255.f1rie.part000006.f1rie",
+      "capture_ids": [
+        "18ef173d93949f40-16c8"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.part000007.f1rie",
+      "bytes": 268431282,
+      "unique": true,
+      "links": 1,
+      "sha256": "902607a2299b74e3195d27b29f032985e8fb4d735a38060bd929c6281f318bfa",
+      "relative_path": "sessione-20261207-225209-255.f1rie.part000007.f1rie",
+      "capture_ids": [
+        "18ef173d93949f40-16c8"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.part000008.f1rie",
+      "bytes": 36952852,
+      "unique": true,
+      "links": 1,
+      "sha256": "7612c886da71da81c55b14929190cfc20fc02c4ad564f086b0632559a5497850",
+      "relative_path": "sessione-20261207-225209-255.f1rie.part000008.f1rie",
+      "capture_ids": [
+        "18ef173d93949f40-16c8"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.run.json",
+      "bytes": 3644839,
+      "unique": true,
+      "links": 1,
+      "sha256": "32d991116ca2c943d2c0f9716ef87241d6b6b43e14705767f9c4b52d9d4b081c",
+      "relative_path": "sessione-20261207-225209-255.f1rie.run.json",
+      "capture_ids": [
+        "18ef173d93949f40-16c8"
+      ],
+      "protected": true,
+      "classified": true,
+      "regeneration": "Derived analysis requires original algorithm/config and input; original provenance must be retained",
+      "deletion_authorized": false
+    },
+    {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.json",
+      "bytes": 3644839,
+      "unique": true,
+      "links": 1,
+      "sha256": "32d991116ca2c943d2c0f9716ef87241d6b6b43e14705767f9c4b52d9d4b081c",
+      "relative_path": "sessione-20261207-225209-255.json",
+      "capture_ids": [],
+      "protected": false,
+      "classified": false,
+      "regeneration": "Not established",
+      "deletion_authorized": false
+    }
+  ],
+  "exact_sha256_duplicate_groups": [
+    {
+      "sha256": "e00e28c57ba1fbc41d4b0b1a3d1b954de8602c43159a6aecac2e8506c62e1e3c",
+      "bytes_each": 404670,
+      "paths": [
+        "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796854808877-20700-2.report.json",
+        "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796855716232-20700-4.report.json"
+      ],
+      "deletion_authorized": false,
+      "note": "Byte identity alone does not establish independent ownership."
+    },
+    {
+      "sha256": "0d13542f2278670afa4f9757abe021e576e9871215fa4c56e4d40390b4986f4b",
+      "bytes_each": 1096713,
+      "paths": [
+        "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796898518148-14952-1.report.json",
+        "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-1796899635086-14952-3.report.json"
+      ],
+      "deletion_authorized": false,
+      "note": "Byte identity alone does not establish independent ownership."
+    },
+    {
+      "sha256": "ec9d7fa5874d307c58d973289dbe993ae94679c8288ccac814d33feabd332113",
+      "bytes_each": 1607,
+      "paths": [
+        "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-182923-392.json",
+        "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261206-185737-570.json"
+      ],
+      "deletion_authorized": false,
+      "note": "Byte identity alone does not establish independent ownership."
+    },
+    {
+      "sha256": "32d991116ca2c943d2c0f9716ef87241d6b6b43e14705767f9c4b52d9d4b081c",
+      "bytes_each": 3644839,
+      "paths": [
+        "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.f1rie.run.json",
+        "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports\\sessione-20261207-225209-255.json"
+      ],
+      "deletion_authorized": false,
+      "note": "Byte identity alone does not establish independent ownership."
+    }
+  ],
+  "hashes_basis": "Initial full SHA-256 inventory; validated again by final preservation check",
+  "no_real_cleanup_performed": true,
+  "safe_manual_cleanup_candidates": [],
+  "deletion_proposals": [],
+  "phase_2_authorized": false
+}

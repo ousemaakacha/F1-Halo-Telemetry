@@ -1,5 +1,23 @@
 # Usare il nucleo deterministico RIE
 
+## Release v7.3 — 11 dicembre 2026
+
+Avvio isolato e verificato: [Avvia-RIE-v7.3.cmd](../Avvia-RIE-v7.3.cmd).
+**Source Auto** sceglie la sorgente; **Recorder Automatic** controlla il
+lifecycle della registrazione. Il pannello mostra la modalità effettivamente
+applicata dal servizio, che può differire dalla selezione ancora non salvata.
+Stop & Save funziona anche in Automatic e senza UDP. Dopo Stop esplicito,
+Automatic resta sospeso per la sessione corrente; una nuova sessione o epoca
+valida lo riabilita. Pausa e riavvio del solo provider non rimuovono il blocco.
+
+Gli stati sono Idle, Starting, Recording, StopRequested, Draining, Finalizing,
+Verifying, Saved ed Error. Durante la chiusura attendere Saved prima di nuovo
+Start, Reset acquisition o Export. Il journal comando conserva ID/origine,
+consegna, rifiuti e transizioni con memoria limitata. La nuova pagina
+[Storage Management](STORAGE_MANAGEMENT.md) espone archivio, protezioni,
+budget e pulizia manuale. Non sono previste cancellazioni automatiche.
+La nuova Release richiede ancora i [test reali A–D e Cold Start](RIE_V7_3_REAL_WORLD_TEST_PLAN.md).
+
 ## Stabilizzazione v6 — 9 dicembre 2026
 
 Il RIE mantiene il dominio EA durante il fallback degli HUD a Live. Le
@@ -31,9 +49,10 @@ normalizzato non inventa il target mancante. Catture originali immutate.
 
 ## Recorder e replay V2 — uso corrente
 
-`Avvia-registrazione.cmd` → **Start recording** → guida → **Stop & Save** →
-`Esporta-sessione.cmd`. Il launcher apre Telemetry Recorder e non avvia la
-scrittura. La modalità predefinita è **Manual**, inizialmente inattiva.
+Aprire la Release v7.3, quindi Telemetry Recorder. In Manual usare
+**Start recording** → guida → **Stop & Save** → **Saved** → **Export session report**.
+La modalità predefinita per nuove preferenze è **Manual**, inizialmente inattiva;
+le preferenze già salvate sono conservate, inclusa Automatic.
 
 Il pannello offre **Disabled**, **Manual** e **Automatic**. Disabled esclude la
 cattura su disco; Manual usa Start recording / Stop & Save senza riavviare
@@ -48,8 +67,9 @@ il recorder non inventa un'identità per poter avviare Automatic.
 
 Selezione della modalità, cartella, limiti in MiB e canali raw/frame si salvano
 con **Apply and save**. I limiti e i canali di una cattura già aperta restano
-quelli iniziali; le modifiche valgono per la successiva. La scorciatoia Manual
-è **Ctrl+Shift+R**, configurabile in Shortcuts con verifica dei conflitti.
+quelli iniziali; le modifiche valgono per la successiva. **Ctrl+Shift+R** ferma
+una cattura attiva in qualsiasi modalità; da inattivo avvia solo in Manual.
+È configurabile in Shortcuts con verifica dei conflitti.
 Il pannello mostra REC, durata, byte, segmenti, giri, sorgente, avvisi ed errori.
 Open folder apre la destinazione; Export session report esporta un report nuovo,
 provvisorio se la registrazione è ancora in corso.
@@ -63,8 +83,10 @@ spento e durante il salvataggio: scrittura e verifica usano worker separati.
 
 Conservare il file iniziale, tutte le parti `.partNNNNNN.f1rie`, il manifest
 e i due sidecar diagnostici. Rotazione automatica 256 MiB/segmento, budget telemetrico
-4 GiB e riserva libera 64 MiB; nessuna eliminazione automatica. Report/CSV/bundle
-occupano spazio aggiuntivo. Le opzioni si impostano in `Settings.recording` o
+4 GiB. La soglia storica di 64 MiB resta nelle preferenze recorder; il servizio
+v7.3 aggiunge una riserva storage prudente di 2 GiB e un budget globale default
+20 GiB, configurabili separatamente. Nessuna eliminazione automatica.
+Report/CSV/bundle occupano spazio aggiuntivo. Le opzioni si impostano in `Settings.recording` o
 con `--recording-options <json>` nell'app; la CLI `record` accetta il JSON dopo
 porta e durata. Profilo breve: `validation/recording-pilot-v2.json`.
 

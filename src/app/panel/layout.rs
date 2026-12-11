@@ -52,6 +52,7 @@ impl ResponsiveLayout {
                 Page::Diagnostics => 32,
                 Page::Shortcuts => 0,
                 Page::Recorder => 0,
+                Page::Storage => 0,
             }
         } else {
             0
@@ -201,9 +202,11 @@ impl ResponsiveLayout {
             };
         }
         if x < 216 {
-            if x == 16 && (148..148 + Page::ALL.len() as i32 * 54).contains(&y) && self.compact_nav
+            if x == 16
+                && (148..148 + Page::ALL.len() as i32 * super::theme::NAV_STEP).contains(&y)
+                && self.compact_nav
             {
-                let index = (y - 148) / 54;
+                let index = (y - 148) / super::theme::NAV_STEP;
                 let cell = (self.main_width - (self.nav_columns - 1) * 8) / self.nav_columns;
                 return (
                     self.main_x + index % self.nav_columns * (cell + 8),
@@ -479,7 +482,7 @@ impl ResponsiveLayout {
                 }
                 self.main(bounds)
             }
-            Page::Recorder => self.main(bounds),
+            Page::Recorder | Page::Storage => self.main(bounds),
             Page::Diagnostics => {
                 if x == 244 && y == 196 {
                     return (self.main_x, y + self.body_shift, self.main_width, 170);
@@ -586,6 +589,7 @@ mod tests {
             ],
             Page::Diagnostics => vec![(244, 196, 620, 138), (244, 354, 620, 286)],
             Page::Recorder => vec![(244, 196, 620, 220), (244, 420, 620, 230)],
+            Page::Storage => vec![(244, 196, 620, 148), (244, 346, 620, 294)],
         }
     }
 

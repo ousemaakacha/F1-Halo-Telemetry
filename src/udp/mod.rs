@@ -68,6 +68,7 @@ impl Receiver {
                 mode: settings.recording_mode,
                 directory: settings.recording_directory.clone(),
                 options: settings.recording.clone(),
+                storage: settings.storage.clone(),
             },
             Some(serde_json::to_value(settings).map_err(|e| e.to_string())?),
         )
@@ -582,6 +583,7 @@ mod tests {
                 mode: Mode::Manual,
                 directory: settings.recording_directory.clone(),
                 options: settings.recording.clone(),
+                storage: settings.storage.clone(),
             })
             .unwrap();
         while receiver.intelligence.status().analysis.frames < before + 3 {

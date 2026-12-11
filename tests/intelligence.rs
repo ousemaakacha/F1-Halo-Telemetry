@@ -23,20 +23,27 @@ struct FilePath(PathBuf);
 impl FilePath {
     fn new() -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(0);
-        Self(std::env::temp_dir().join(format!(
-                "f1-rie-{}-{}-{}.f1rie",
-                std::process::id(),
-                std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .unwrap()
-                    .as_nanos(),
-                NEXT.fetch_add(1, Ordering::Relaxed)
-            )))
+        let directory = std::env::temp_dir().join(format!(
+            "f1-rie-{}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&directory).unwrap();
+        Self(directory.join("synthetic.f1rie"))
     }
 }
 impl Drop for FilePath {
     fn drop(&mut self) {
-        let _ = fs::remove_file(&self.0);
+        let directory = fs::canonicalize(self.0.parent().unwrap()).unwrap();
+        assert_eq!(
+            directory.parent().unwrap(),
+            fs::canonicalize(std::env::temp_dir()).unwrap()
+        );
+        let _ = fs::remove_dir_all(directory);
     }
 }
 

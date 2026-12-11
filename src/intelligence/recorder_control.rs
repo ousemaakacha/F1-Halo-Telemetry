@@ -3,6 +3,7 @@ use super::{
     AcquisitionDiagnostics, AcquisitionWindow, RunReport,
     analysis::{Config, Engine},
     model::{Frame, Source},
+    recorder_diagnostics::{Event, Journal, Origin, Phase, Trace},
     recording::{CaptureIdentity, CaptureStats, Replay},
     save_report,
     segmented::{RecordingOptions, SessionRecorder, free_bytes},
@@ -23,6 +24,42 @@ use std::{
 };
 
 pub const DISCONNECT_GRACE: Duration = Duration::from_secs(30);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub enum FailureKind {
+    CaptureBudget,
+    ArchiveBudget,
+    FreeSpace,
+    StorageInventory,
+    Io,
+    Finalization,
+    Verification,
+    Report,
+}
+impl FailureKind {
+    fn classify(message: &str) -> Self {
+        let text = message.to_lowercase();
+        if text.contains("global archive budget") {
+            Self::ArchiveBudget
+        } else if text.contains("session disk budget") || text.contains("capture limit") {
+            Self::CaptureBudget
+        } else if text.contains("free disk space") {
+            Self::FreeSpace
+        } else if text.contains("inventory") {
+            Self::StorageInventory
+        } else if text.starts_with("finalization:") {
+            Self::Finalization
+        } else if text.contains("report/diagnostic") {
+            Self::Report
+        } else if text.contains("verification") {
+            Self::Verification
+        } else if text.contains("finalization") {
+            Self::Finalization
+        } else {
+            Self::Io
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub enum Mode {
@@ -77,6 +114,12 @@ impl RecordingProgress {
 
 #[derive(Clone, Debug, Serialize)]
 pub struct RecorderStatus {
+    pub phase: Phase,
+    pub automatic_suspended: bool,
+    pub source_epoch: Option<u64>,
+    pub last_command: Option<Event>,
+    pub error_kind: Option<FailureKind>,
+    pub error_stage: Option<Phase>,
     pub capture_id: Option<String>,
     pub finalizing: bool,
     pub export_pending: bool,
@@ -109,6 +152,12 @@ pub struct RecorderStatus {
 impl Default for RecorderStatus {
     fn default() -> Self {
         Self {
+            phase: Phase::Idle,
+            automatic_suspended: false,
+            source_epoch: None,
+            last_command: None,
+            error_kind: None,
+            error_stage: None,
             capture_id: None,
             finalizing: false,
             export_pending: false,
@@ -145,6 +194,7 @@ pub struct Preferences {
     pub mode: Mode,
     pub directory: PathBuf,
     pub options: RecordingOptions,
+    pub storage: super::storage::Options,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -157,6 +207,7 @@ struct Signal {
     ended: bool,
     paused: bool,
     received: Instant,
+    provider_restarts: u64,
 }
 impl Signal {
     fn from_snapshot(snapshot: &Snapshot, now: Instant) -> Self {
@@ -185,6 +236,7 @@ impl Signal {
             ended: snapshot.session_ended,
             paused: session.is_some_and(|s| s.value.paused) || live.is_some_and(|s| s.value.paused),
             received: snapshot.last_packet.unwrap_or(now),
+            provider_restarts: snapshot.sources.live_reader.provider_restarts,
         }
     }
 }
@@ -251,8 +303,18 @@ enum Command {
     Quit,
 }
 
+struct Envelope {
+    id: u64,
+    origin: Origin,
+    capture_id: Option<String>,
+    requested: Instant,
+    command: Command,
+}
+
 pub struct RecorderService {
-    commands: SyncSender<Command>,
+    commands: SyncSender<Envelope>,
+    journal: Journal,
+    pub storage: super::storage::Service,
     feed: RecorderFeed,
     status: Arc<RwLock<RecorderStatus>>,
     thread: Option<JoinHandle<io::Result<Option<CaptureStats>>>>,
@@ -269,6 +331,11 @@ impl RecorderService {
         let (sender, inbox) = mpsc::sync_channel(512);
         let (commands, controls) = mpsc::sync_channel(16);
         let (ready, initialized) = mpsc::sync_channel(1);
+        let journal = Journal::new(clock);
+        let storage = super::storage::Service::start(
+            preferences.directory.clone(),
+            preferences.storage.clone(),
+        )?;
         let status = Arc::new(RwLock::new(RecorderStatus {
             mode: preferences.mode,
             ..Default::default()
@@ -299,6 +366,10 @@ impl RecorderService {
             analysis_losses,
             saves: Vec::new(),
             pending_export: None,
+            journal: journal.clone(),
+            command_context: None,
+            explicit_block: None,
+            storage: storage.handle.clone(),
         };
         let thread = thread::Builder::new()
             .name("f1-telemetry-recorder".into())
@@ -327,6 +398,8 @@ impl RecorderService {
         }
         Ok(Self {
             commands,
+            journal,
+            storage,
             feed,
             status,
             thread: Some(thread),
@@ -336,15 +409,118 @@ impl RecorderService {
         self.feed.clone()
     }
     pub fn status(&self) -> RecorderStatus {
-        self.status
+        let mut status = self
+            .status
             .read()
             .unwrap_or_else(|e| e.into_inner())
-            .clone()
+            .clone();
+        status.last_command = self.journal.latest();
+        status
     }
     fn request(&self, command: Command) -> io::Result<()> {
-        self.commands
-            .try_send(command)
-            .map_err(|error| io::Error::other(format!("Recorder busy or unavailable: {error}")))
+        self.request_from(command, Origin::Api)
+    }
+    pub fn command_diagnostics(&self) -> Trace {
+        self.journal.snapshot()
+    }
+    fn request_from(&self, command: Command, origin: Origin) -> io::Result<()> {
+        let requested = Instant::now();
+        let mut status = self.status.write().unwrap_or_else(|e| e.into_inner());
+        let id = self.journal.next_id();
+        let kind = match &command {
+            Command::Start(_) => "Start",
+            Command::Stop => "Stop",
+            Command::Configure(..) => "Configure",
+            Command::Export => "Export",
+            Command::OpenFolder => "OpenFolder",
+            Command::Quit => "Quit",
+        };
+        let mut event = command_event(id, origin, &status, "requested", kind);
+        self.journal.record(event.clone());
+        if matches!(command, Command::Stop) && status.phase.closing() {
+            event.stage = "accepted_noop".into();
+            event.detail = "Stop already in progress".into();
+            self.journal.record(event);
+            return Ok(());
+        }
+        if matches!(command, Command::Start(_)) && status.phase.busy() {
+            event.stage = "rejected".into();
+            event.detail = "Recorder operation in progress".into();
+            self.journal.record(event);
+            return Err(io::Error::other("Recorder operation in progress"));
+        }
+        let next_phase = match command {
+            Command::Start(_) if status.mode == Mode::Manual && !status.recording => {
+                Some(Phase::Starting)
+            }
+            Command::Stop if status.recording || status.phase == Phase::Starting => {
+                Some(Phase::StopRequested)
+            }
+            _ => None,
+        };
+        let envelope = Envelope {
+            id,
+            origin,
+            capture_id: status.capture_id.clone(),
+            requested,
+            command,
+        };
+        match self.commands.try_send(envelope) {
+            Ok(()) => {
+                if let Some(phase) = next_phase {
+                    status.phase = phase;
+                    status.state = format!("{phase:?}");
+                }
+                if next_phase == Some(Phase::Starting) {
+                    status.capture_id = None;
+                    status.path = None;
+                    status.exported_report = None;
+                    status.exported_capture_id = None;
+                    status.verified = false;
+                }
+                event.phase = status.phase;
+                event.stage = "enqueued".into();
+                self.journal.record(event);
+                Ok(())
+            }
+            Err(error) => {
+                event.stage = "enqueue_failed".into();
+                event.detail = error.to_string();
+                self.journal.record(event);
+                Err(io::Error::other(format!(
+                    "Recorder busy or unavailable: {error}"
+                )))
+            }
+        }
+    }
+    pub fn start_from(&self, origin: Origin) -> io::Result<()> {
+        self.request_from(Command::Start(None), origin)
+    }
+    pub fn stop_from(&self, origin: Origin) -> io::Result<()> {
+        self.request_from(Command::Stop, origin)
+    }
+    pub fn toggle(&self, origin: Origin) -> io::Result<()> {
+        let status = self.status();
+        if status.phase.closing() {
+            return self.stop_from(origin);
+        }
+        if status.recording || status.phase == Phase::Starting {
+            self.stop_from(origin)
+        } else if status.mode == Mode::Manual {
+            self.start_from(origin)
+        } else {
+            let id = self.journal.next_id();
+            self.journal
+                .record(command_event(id, origin, &status, "requested", "Toggle"));
+            self.journal.record(command_event(
+                id,
+                origin,
+                &status,
+                "rejected",
+                "Manual Start requires applied Manual mode",
+            ));
+            Ok(())
+        }
     }
     pub fn configure(&self, preferences: Preferences) -> io::Result<()> {
         self.request(Command::Configure(preferences, None))
@@ -365,12 +541,44 @@ impl RecorderService {
     pub fn export_report(&self) -> io::Result<()> {
         self.request(Command::Export)
     }
+    pub fn export_from(&self, origin: Origin) -> io::Result<()> {
+        self.request_from(Command::Export, origin)
+    }
+    pub fn open_folder_from(&self, origin: Origin) -> io::Result<()> {
+        self.request_from(Command::OpenFolder, origin)
+    }
     pub fn open_folder(&self) -> io::Result<()> {
         self.request(Command::OpenFolder)
     }
     pub fn finish(&mut self) -> io::Result<Option<CaptureStats>> {
         // Shutdown may wait for the control barrier; interactive commands always use try_send.
-        let _ = self.commands.send(Command::Quit);
+        let status = self.status();
+        let id = self.journal.next_id();
+        self.journal.record(command_event(
+            id,
+            Origin::Shutdown,
+            &status,
+            "requested",
+            "Quit",
+        ));
+        let result = self.commands.send(Envelope {
+            id,
+            origin: Origin::Shutdown,
+            capture_id: status.capture_id,
+            requested: Instant::now(),
+            command: Command::Quit,
+        });
+        self.journal.record(command_event(
+            id,
+            Origin::Shutdown,
+            &self.status(),
+            if result.is_ok() {
+                "enqueued"
+            } else {
+                "enqueue_failed"
+            },
+            "Quit",
+        ));
         self.thread
             .take()
             .ok_or_else(|| io::Error::other("recorder already finished"))?
@@ -395,6 +603,7 @@ struct Capture {
     loss_baseline: u64,
     seen_losses: u64,
     acquisition_baseline: Option<AcquisitionDiagnostics>,
+    storage_lease: Option<super::storage::Lease>,
 }
 struct SaveJob {
     path: PathBuf,
@@ -409,7 +618,7 @@ struct Disk {
     feed: RecorderFeed,
     status: Arc<RwLock<RecorderStatus>>,
     inbox: Receiver<Data>,
-    controls: Receiver<Command>,
+    controls: Receiver<Envelope>,
     current: Option<Capture>,
     auto_key: Option<SessionKey>,
     blocked_key: Option<SessionKey>,
@@ -417,6 +626,31 @@ struct Disk {
     analysis_losses: Arc<AtomicU64>,
     saves: Vec<SaveJob>,
     pending_export: Option<(PathBuf, String)>,
+    journal: Journal,
+    command_context: Option<(u64, Origin, Instant)>,
+    explicit_block: Option<Signal>,
+    storage: super::storage::Handle,
+}
+fn command_event(
+    id: u64,
+    origin: Origin,
+    status: &RecorderStatus,
+    stage: &str,
+    detail: &str,
+) -> Event {
+    Event {
+        command_id: id,
+        timestamp_us: 0,
+        unix_ms: None,
+        origin,
+        mode: status.mode,
+        capture_id: status.capture_id.clone(),
+        source_epoch: status.source_epoch,
+        stage: stage.into(),
+        phase: status.phase,
+        detail: detail.into(),
+        latency_us: None,
+    }
 }
 fn unique_path(directory: &Path, extension: &str) -> PathBuf {
     static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -437,17 +671,81 @@ fn sidecar(path: &Path, suffix: &str) -> PathBuf {
     name.into()
 }
 impl Disk {
+    fn transition(&self, phase: Phase) {
+        self.storage.phase(phase);
+        let mut status = self.status.write().unwrap_or_else(|e| e.into_inner());
+        status.phase = phase;
+        if phase == Phase::Starting {
+            status.capture_id = None;
+            status.path = None;
+            status.exported_report = None;
+            status.exported_capture_id = None;
+            status.verified = false;
+            status.source_epoch = None;
+        }
+        status.state = if phase == Phase::Recording {
+            "REC".into()
+        } else {
+            format!("{phase:?}")
+        };
+        let (id, origin, _) = self
+            .command_context
+            .unwrap_or_else(|| (self.journal.next_id(), Origin::Lifecycle, Instant::now()));
+        let event = command_event(id, origin, &status, "transition", &format!("{phase:?}"));
+        drop(status);
+        self.journal.record(event);
+    }
     fn error(&self, error: impl ToString) {
         let mut status = self.status.write().unwrap_or_else(|e| e.into_inner());
         status.error = Some(error.to_string());
+        status.error_kind = Some(FailureKind::classify(&error.to_string()));
+        status.error_stage = Some(status.phase);
         if !status.recording {
             status.state = "Error".into();
+            status.phase = Phase::Error;
         }
     }
     fn begin(&mut self, explicit: Option<PathBuf>, key: Option<SessionKey>) {
-        if self.current.is_some() || self.preferences.mode == Mode::Disabled {
+        let previous = self.command_context;
+        if previous.is_none() {
+            let id = self.journal.next_id();
+            self.command_context = Some((
+                id,
+                if self.preferences.mode == Mode::Automatic {
+                    Origin::Lifecycle
+                } else {
+                    Origin::Api
+                },
+                Instant::now(),
+            ));
+            let status = self.status.read().unwrap_or_else(|e| e.into_inner());
+            self.journal.record(command_event(
+                id,
+                self.command_context.unwrap().1,
+                &status,
+                "worker_received",
+                "Start",
+            ));
+        }
+        self.begin_inner(explicit, key);
+        self.command_context = previous;
+    }
+    fn begin_inner(&mut self, explicit: Option<PathBuf>, key: Option<SessionKey>) {
+        if self.current.is_some()
+            || self.preferences.mode == Mode::Disabled
+            || self
+                .status
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .finalizing
+        {
             return;
         }
+        if self.status.read().unwrap_or_else(|e| e.into_inner()).phase == Phase::StopRequested {
+            self.transition(Phase::Idle);
+            return;
+        }
+        self.transition(Phase::Starting);
         // A failed new capture must never leave the preceding capture implicitly selected.
         {
             let mut status = self.status.write().unwrap_or_else(|e| e.into_inner());
@@ -464,12 +762,18 @@ impl Disk {
             if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
                 fs::create_dir_all(parent)?;
             }
-            let writer = SessionRecorder::create_with_metadata(
+            let storage_lease = self.storage.prepare(&path, &self.preferences.storage)?;
+            let mut options = self.preferences.options.clone();
+            options.min_free_bytes = options
+                .min_free_bytes
+                .max(self.preferences.storage.reserve_bytes);
+            let mut writer = SessionRecorder::create_with_metadata(
                 &path,
-                self.preferences.options.clone(),
+                options,
                 self.config.clone(),
                 self.metadata.clone(),
             )?;
+            writer.set_archive_guard(storage_lease.guard.clone());
             Ok(Capture {
                 identity: CaptureIdentity::from_manifest(&path, &writer.manifest),
                 writer,
@@ -484,12 +788,25 @@ impl Disk {
                     .lock()
                     .unwrap_or_else(|e| e.into_inner())
                     .clone(),
+                storage_lease: Some(storage_lease),
             })
         })();
         match result {
             Ok(capture) => {
                 let mut status = self.status.write().unwrap_or_else(|e| e.into_inner());
+                let stop_requested = status.phase == Phase::StopRequested;
                 *status = RecorderStatus {
+                    phase: if stop_requested {
+                        Phase::StopRequested
+                    } else {
+                        Phase::Recording
+                    },
+                    source_epoch: capture.key.map(|key| key.0).or_else(|| {
+                        capture
+                            .acquisition_baseline
+                            .as_ref()
+                            .map(|v| v.source_epoch)
+                    }),
                     capture_id: capture.identity.capture_id.clone(),
                     mode: self.preferences.mode,
                     recording: true,
@@ -505,7 +822,22 @@ impl Disk {
                     .raw
                     .store(self.preferences.options.raw_udp, SeqCst);
                 self.current = Some(capture);
-                self.feed.active.store(true, SeqCst);
+                self.storage.phase(if stop_requested {
+                    Phase::StopRequested
+                } else {
+                    Phase::Recording
+                });
+                self.feed.active.store(!stop_requested, SeqCst);
+                let (id, origin, _) = self
+                    .command_context
+                    .unwrap_or_else(|| (self.journal.next_id(), Origin::Lifecycle, Instant::now()));
+                self.journal.record(command_event(
+                    id,
+                    origin,
+                    &status,
+                    "accepted",
+                    "Capture opened",
+                ));
             }
             Err(error) => {
                 self.blocked_key = key;
@@ -549,6 +881,39 @@ impl Disk {
         Ok(())
     }
     fn close(&mut self, mut error: Option<String>) {
+        let previous = self.command_context;
+        if previous.is_none() {
+            let id = self.journal.next_id();
+            self.command_context = Some((id, Origin::Lifecycle, Instant::now()));
+            let status = self.status.read().unwrap_or_else(|e| e.into_inner());
+            self.journal.record(command_event(
+                id,
+                Origin::Lifecycle,
+                &status,
+                "worker_received",
+                "Close",
+            ));
+        }
+        self.close_inner(error.take());
+        self.command_context = previous;
+    }
+    fn close_inner(&mut self, mut error: Option<String>) {
+        if self.current.is_none() {
+            let status = self.status.read().unwrap_or_else(|e| e.into_inner());
+            let cancelled = !status.finalizing
+                && matches!(status.phase, Phase::Starting | Phase::StopRequested);
+            drop(status);
+            if cancelled {
+                self.transition(Phase::Idle);
+            }
+            return;
+        }
+        if let Some(message) = &error {
+            let mut status = self.status.write().unwrap_or_else(|e| e.into_inner());
+            status.error_kind = Some(FailureKind::classify(message));
+            status.error_stage = Some(status.phase);
+        }
+        self.transition(Phase::Draining);
         self.feed.active.store(false, SeqCst);
         // A producer increments in_flight before checking active. Drain its accepted tail before closing.
         loop {
@@ -594,13 +959,18 @@ impl Disk {
                 .saturating_sub(capture.loss_baseline);
         let mut stats = capture.writer.stats.clone();
         let mut identity = capture.identity;
+        self.transition(Phase::Finalizing);
         match capture.writer.finish_with_manifest(losses, error.clone()) {
             Ok((final_stats, manifest)) => {
                 stats = final_stats;
                 identity = CaptureIdentity::from_manifest(&path, &manifest);
             }
             Err(e) => {
-                error = Some(e.to_string());
+                error = Some(format!("Finalization: {e}"));
+                self.status
+                    .write()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .error_stage = Some(Phase::Finalizing);
                 stats.complete = false;
                 stats.error = error.clone();
                 stats.dropped_inputs = losses;
@@ -641,6 +1011,7 @@ impl Disk {
             let mut status = self.status.write().unwrap_or_else(|e| e.into_inner());
             status.recording = false;
             status.finalizing = true;
+            status.phase = Phase::Verifying;
             status.state = "Saving · verifying files".into();
             status.duration_us = capture
                 .start
@@ -657,9 +1028,33 @@ impl Disk {
         let shared = self.status.clone();
         let started = capture.start;
         let saved_path = path.clone();
+        self.storage.phase(Phase::Verifying);
+        let journal = self.journal.clone();
+        let operation = self
+            .command_context
+            .unwrap_or_else(|| (journal.next_id(), Origin::Lifecycle, Instant::now()));
+        journal.record(command_event(
+            operation.0,
+            operation.1,
+            &self.status.read().unwrap_or_else(|e| e.into_inner()),
+            "transition",
+            "Verifying",
+        ));
         let job = thread::Builder::new()
             .name("f1-recorder-save".into())
-            .spawn(move || finish_save(path, report, shared, started));
+            .spawn(move || {
+                finish_save(
+                    path,
+                    report,
+                    shared,
+                    started,
+                    SaveContext {
+                        journal,
+                        operation,
+                        storage_lease: capture.storage_lease,
+                    },
+                )
+            });
         match job {
             Ok(job) => self.saves.push(SaveJob {
                 path: saved_path,
@@ -681,6 +1076,35 @@ impl Disk {
         }
         let signal = *self.feed.signal.lock().unwrap_or_else(|e| e.into_inner());
         let Some(signal) = signal else { return };
+        if let Some(mut blocked) = self.explicit_block {
+            if let (Some(previous), Some(current)) = (blocked.key, signal.key) {
+                if current.0 != previous.0 {
+                    self.explicit_block = None;
+                    self.blocked_key = None;
+                } else if previous.3
+                    && current.3
+                    && (previous.1 != current.1
+                        || blocked.provider_restarts != signal.provider_restarts)
+                {
+                    // A provider restart is not evidence that the game started another session.
+                    blocked.key = signal.key;
+                    blocked.provider_restarts = signal.provider_restarts;
+                    self.explicit_block = Some(blocked);
+                    self.blocked_key = signal.key;
+                } else if signal.valid && current != previous {
+                    self.explicit_block = None;
+                    self.blocked_key = None;
+                }
+            }
+            let suspended = self.explicit_block.is_some();
+            self.status
+                .write()
+                .unwrap_or_else(|e| e.into_inner())
+                .automatic_suspended = suspended;
+            if suspended {
+                return;
+            }
+        }
         if signal.valid {
             self.last_valid_session = Some(signal.received);
         }
@@ -758,6 +1182,12 @@ impl Disk {
                 Some("Disk space is running low".into())
             } else if status.bytes >= budget - budget / 10 {
                 Some("Session budget is above 90%".into())
+            } else if capture
+                .storage_lease
+                .as_ref()
+                .is_some_and(|lease| lease.guard.budget_warning(status.bytes))
+            {
+                Some("Global archive budget is above 90%; automatic cleanup is disabled".into())
             } else if status.progress == RecordingProgress::SourceTransitionPending {
                 Some("Live data received; EA context retained. Stop & Save, then Reset acquisition to start a new source epoch.".into())
             } else if status.progress == RecordingProgress::NoAnalyticalFrames {
@@ -774,8 +1204,23 @@ impl Disk {
         finalized: bool,
     ) -> io::Result<()> {
         let output = unique_path(&self.preferences.directory, "report.json");
+        let _mutation = if self.current.is_none() {
+            Some(self.storage.mutation()?)
+        } else {
+            None
+        };
         fs::create_dir_all(&self.preferences.directory)?;
         report["export"] = serde_json::json!({"capture_id":capture_id,"exported_unix_ms":crate::runtime::unix_ms(),"exporting_build":crate::runtime::identity(),"finalized":finalized});
+        report["recorder_commands"] = serde_json::to_value(self.journal.snapshot())?;
+        let bytes = serde_json::to_vec_pretty(&report)?.len() as u64;
+        if let Some(capture) = &self.current {
+            if let Some(lease) = &capture.storage_lease {
+                lease.guard.check(capture.writer.bytes_written(), bytes)?;
+            }
+        } else {
+            self.storage
+                .artifact_space(&output, bytes, &self.preferences.storage)?;
+        }
         save_report(&output, &report)?;
         let mut status = self.status.write().unwrap_or_else(|e| e.into_inner());
         status.exported_report = Some(output);
@@ -788,6 +1233,21 @@ impl Disk {
     fn export_saved(&self, path: &Path, capture_id: &str) -> io::Result<()> {
         let report: serde_json::Value =
             serde_json::from_slice(&fs::read(sidecar(path, ".run.json"))?)?;
+        let diagnostic: serde_json::Value =
+            serde_json::from_slice(&fs::read(sidecar(path, ".diagnostics.json"))?)?;
+        let manifest = super::segmented::read_manifest(&super::segmented::manifest_path(path))?;
+        if diagnostic["integrity_verified"] != true
+            || diagnostic
+                .pointer("/capture_identity/capture_id")
+                .and_then(|v| v.as_str())
+                != Some(capture_id)
+            || diagnostic["capture"] != report["capture"]
+            || serde_json::to_value(&manifest.stats)? != report["capture"]
+        {
+            return Err(io::Error::other(
+                "Selected capture finalization reports do not match its verified manifest",
+            ));
+        }
         if report
             .pointer("/capture_identity/capture_id")
             .and_then(|v| v.as_str())
@@ -863,19 +1323,73 @@ impl Disk {
         let mut last_update = Instant::now();
         loop {
             let mut quit = false;
-            while let Ok(command) = self.controls.try_recv() {
-                match command {
+            while let Ok(envelope) = self.controls.try_recv() {
+                self.command_context = Some((envelope.id, envelope.origin, envelope.requested));
+                let status = self
+                    .status
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .clone();
+                let mut event =
+                    command_event(envelope.id, envelope.origin, &status, "worker_received", "");
+                event.latency_us = Some(
+                    envelope
+                        .requested
+                        .elapsed()
+                        .as_micros()
+                        .min(u128::from(u64::MAX)) as u64,
+                );
+                self.journal.record(event.clone());
+                if matches!(envelope.command, Command::Stop)
+                    && envelope.capture_id.is_some()
+                    && self
+                        .current
+                        .as_ref()
+                        .is_some_and(|c| c.identity.capture_id != envelope.capture_id)
+                {
+                    event.stage = "rejected".into();
+                    event.detail = "Capture ID changed".into();
+                    self.journal.record(event);
+                    if status.phase == Phase::StopRequested {
+                        self.transition(Phase::Recording);
+                    }
+                    self.command_context = None;
+                    continue;
+                }
+                event.stage = if matches!(envelope.command, Command::Start(_))
+                    && self.preferences.mode != Mode::Manual
+                {
+                    "rejected"
+                } else {
+                    "accepted"
+                }
+                .into();
+                self.journal.record(event.clone());
+                match envelope.command {
                     Command::Quit => {
                         quit = true;
                         break;
                     }
                     Command::Configure(preferences, metadata) => {
+                        if preferences.storage != self.preferences.storage
+                            && self.explicit_block.is_none()
+                        {
+                            self.blocked_key = None;
+                        }
                         if self.preferences.mode != preferences.mode {
                             self.close(None);
                             self.auto_key = None;
-                            self.blocked_key = None;
+                            if self.explicit_block.is_none() {
+                                self.blocked_key = None;
+                            }
                         }
                         self.preferences = preferences;
+                        if let Err(error) = self.storage.configure(
+                            self.preferences.directory.clone(),
+                            self.preferences.storage.clone(),
+                        ) {
+                            self.error(error);
+                        }
                         if let Some(metadata) = metadata {
                             self.metadata = Some(metadata);
                         }
@@ -885,7 +1399,25 @@ impl Disk {
                     Command::Start(path) if self.preferences.mode == Mode::Manual => {
                         self.begin(path, None)
                     }
-                    Command::Stop if self.preferences.mode == Mode::Manual => self.close(None),
+                    Command::Stop => {
+                        if self.preferences.mode == Mode::Automatic
+                            && (self.current.is_some() || self.auto_key.is_some())
+                        {
+                            let mut signal =
+                                *self.feed.signal.lock().unwrap_or_else(|e| e.into_inner());
+                            if let Some(signal) = signal.as_mut() {
+                                signal.key = self.auto_key.or(signal.key);
+                            }
+                            self.explicit_block = signal;
+                            self.blocked_key = signal.and_then(|s| s.key);
+                            self.status
+                                .write()
+                                .unwrap_or_else(|e| e.into_inner())
+                                .automatic_suspended = true;
+                        }
+                        self.close(None);
+                        self.auto_key = None;
+                    }
                     Command::Export => {
                         if let Err(e) = self.export() {
                             self.status
@@ -899,8 +1431,22 @@ impl Disk {
                             self.error(e);
                         }
                     }
-                    _ => (),
+                    _ => {
+                        event.stage = "rejected".into();
+                        event.detail = "Manual Start requires Manual mode".into();
+                        self.journal.record(event);
+                        if self.current.is_none()
+                            && !self
+                                .status
+                                .read()
+                                .unwrap_or_else(|e| e.into_inner())
+                                .finalizing
+                        {
+                            self.transition(Phase::Idle);
+                        }
+                    }
                 }
+                self.command_context = None;
             }
             if quit {
                 self.close(None);
@@ -946,12 +1492,23 @@ impl Disk {
     }
 }
 
+struct SaveContext {
+    journal: Journal,
+    operation: (u64, Origin, Instant),
+    storage_lease: Option<super::storage::Lease>,
+}
 fn finish_save(
     path: PathBuf,
     mut report: RunReport,
     shared: Arc<RwLock<RecorderStatus>>,
     started: Instant,
+    context: SaveContext,
 ) {
+    let SaveContext {
+        journal,
+        operation,
+        storage_lease,
+    } = context;
     let result = (|| -> io::Result<bool> {
         let mut replay = Replay::open(&path)?;
         while replay.next_event()?.is_some() {}
@@ -969,19 +1526,44 @@ fn finish_save(
     })();
     let verified = result.is_ok();
     if let Err(error) = &result {
-        report.recording_error = Some(error.to_string());
+        report.recording_error = Some(match report.recording_error.take() {
+            Some(previous) => format!("{previous}; additional verification: {error}"),
+            None => format!("Verification: {error}"),
+        });
         if let Some(capture) = &mut report.capture {
             capture.complete = false;
             capture.error = Some(error.to_string());
         }
     }
-    let diagnostic = serde_json::json!({"integrity_verified":verified,"capture":report.capture,"capture_content":report.capture_content,"capture_identity":report.capture_identity,"analysis_build":report.analysis_build,
+    let diagnostic = serde_json::json!({"recorder_commands":journal.snapshot(),"integrity_verified":verified,"capture":report.capture,"capture_content":report.capture_content,"capture_identity":report.capture_identity,"analysis_build":report.analysis_build,
         "acquisition":report.acquisition,"acquisition_window":report.acquisition_window,
         "recording_error":report.recording_error});
-    let export = save_report(&sidecar(&path, ".diagnostics.json"), &diagnostic)
-        .and_then(|_| save_report(&sidecar(&path, ".run.json"), &report));
+    let export = (|| -> io::Result<()> {
+        let metadata_bytes = serde_json::to_vec_pretty(&diagnostic)?.len() as u64
+            + serde_json::to_vec_pretty(&report)?.len() as u64;
+        if let Some(lease) = &storage_lease {
+            let data_bytes = super::segmented::capture_files(&path)?
+                .iter()
+                .map(fs::metadata)
+                .collect::<io::Result<Vec<_>>>()?
+                .iter()
+                .map(|m| m.len())
+                .sum();
+            lease.guard.check_finalization(data_bytes, metadata_bytes)?;
+        }
+        if free_bytes(&path)? < metadata_bytes.saturating_add(super::recording::FOOTER_RESERVE) {
+            return Err(io::Error::other(
+                "insufficient free disk space during report finalization",
+            ));
+        }
+        save_report(&sidecar(&path, ".run.json"), &report)?;
+        save_report(&sidecar(&path, ".diagnostics.json"), &diagnostic)
+    })();
     if let Err(error) = export {
-        report.recording_error = Some(format!("Report/diagnostic export: {error}"));
+        report.recording_error = Some(match report.recording_error.take() {
+            Some(previous) => format!("{previous}; Report/diagnostic export: {error}"),
+            None => format!("Report/diagnostic export: {error}"),
+        });
     }
     if let Some(error) = &report.recording_error {
         if let Some(capture) = &mut report.capture {
@@ -1000,6 +1582,7 @@ fn finish_save(
             .map(|file| file.len())
             .sum()
     });
+    drop(storage_lease);
     let mut status = shared.write().unwrap_or_else(|e| e.into_inner());
     if status
         .last_save_started
@@ -1011,6 +1594,11 @@ fn finish_save(
     }
     if status.path.as_ref() == Some(&path) && !status.recording {
         status.finalizing = false;
+        status.phase = if report.recording_error.is_some() {
+            Phase::Error
+        } else {
+            Phase::Saved
+        };
         status.verified = verified;
         if let Some(bytes) = bytes {
             status.bytes = bytes;
@@ -1018,6 +1606,10 @@ fn finish_save(
         status.capture = report.capture;
         status.capture_content = report.capture_content;
         status.error = report.recording_error;
+        status.error_kind = status.error.as_deref().map(FailureKind::classify);
+        if status.error_kind.is_some() && status.error_stage.is_none() {
+            status.error_stage = Some(Phase::Verifying);
+        }
         status.state = if status.error.is_some() {
             "Save error"
         } else if status.capture.as_ref().is_some_and(|s| s.complete) {
@@ -1026,6 +1618,15 @@ fn finish_save(
             "Saved · incomplete"
         }
         .into();
+        let mut event = command_event(
+            operation.0,
+            operation.1,
+            &status,
+            "completed",
+            &status.state,
+        );
+        event.latency_us = Some(operation.2.elapsed().as_micros().min(u128::from(u64::MAX)) as u64);
+        journal.record(event);
         if status
             .capture
             .as_ref()
@@ -1088,6 +1689,10 @@ mod tests {
             Preferences {
                 mode,
                 directory: self.0.join("captures"),
+                storage: super::super::storage::Options {
+                    budget_bytes: None,
+                    reserve_bytes: 0,
+                },
                 options: RecordingOptions {
                     segment_bytes: 16_384,
                     session_bytes: 8 * 1024 * 1024,
@@ -1174,6 +1779,255 @@ mod tests {
     }
 
     #[test]
+    fn explicit_automatic_stop_and_hotkey_cover_udp_swofty_mixed_pause_and_no_new_frames() {
+        for source in [ActiveSource::Udp, ActiveSource::Swofty, ActiveSource::Mixed] {
+            let directory = Directory::new();
+            let mut service = directory.service(Mode::Automatic);
+            let mut snapshot = signal(Instant::now());
+            snapshot.sources.active = source;
+            snapshot.sources.analysis_active = Some(source);
+            let feed = service.feed();
+            feed.observe(&snapshot, Instant::now());
+            let started = wait(&service, |s| s.recording);
+            let first = started.path.clone().unwrap();
+            let mut frame = synthetic::session()[0].clone();
+            frame.context.identity.source = match source {
+                ActiveSource::Swofty => Source::Swofty,
+                ActiveSource::Mixed => Source::Mixed,
+                _ => Source::Udp,
+            };
+            frame.context.identity.source_epoch = snapshot.source_epoch;
+            frame.context.identity.session_uid = 1;
+            frame.context.identity.generation = 1;
+            feed.frame(frame);
+            snapshot.session.as_mut().unwrap().value.paused = true;
+            feed.observe(&snapshot, Instant::now());
+            service.toggle(Origin::Hotkey).unwrap();
+            service.stop_from(Origin::Ui).unwrap();
+            let saved = wait(&service, |s| s.phase == Phase::Saved && s.verified);
+            assert!(saved.automatic_suspended);
+            assert_eq!(saved.capture.as_ref().unwrap().frames, 1);
+            assert_eq!(saved.capture.as_ref().unwrap().datagrams, 0);
+            assert!(saved.capture.as_ref().unwrap().complete);
+            service.toggle(Origin::Hotkey).unwrap();
+            snapshot.session.as_mut().unwrap().value.paused = false;
+            for _ in 0..5 {
+                feed.observe(&snapshot, Instant::now());
+                thread::sleep(Duration::from_millis(25));
+            }
+            assert_eq!(service.status().path, Some(first.clone()));
+            assert!(!service.status().recording);
+            // Metadata and HUD availability do not define a new analytical session.
+            snapshot.session.as_mut().unwrap().value.track_id = 1;
+            snapshot.session.as_mut().unwrap().value.session_type = 0;
+            snapshot.sources.active = ActiveSource::Waiting;
+            feed.observe(&snapshot, Instant::now());
+            thread::sleep(Duration::from_millis(40));
+            assert!(service.status().automatic_suspended);
+            assert!(!service.status().recording);
+            snapshot.session.as_mut().unwrap().value.session_type = 18;
+            snapshot.sources.active = source;
+            if source == ActiveSource::Swofty {
+                snapshot.sources.live_reader.provider_restarts += 1;
+                snapshot.header.as_mut().unwrap().session_uid = 2;
+                snapshot.session_generation += 1;
+                feed.observe(&snapshot, Instant::now());
+                thread::sleep(Duration::from_millis(60));
+                assert!(
+                    !service.status().recording,
+                    "provider restart bypassed explicit stop"
+                );
+            }
+            snapshot.session_generation += 1;
+            feed.observe(&snapshot, Instant::now());
+            wait(&service, |s| s.recording && s.path.as_ref() != Some(&first));
+            service.stop_from(Origin::Ui).unwrap();
+            wait(&service, |s| s.phase == Phase::Saved);
+            snapshot.source_epoch += 1;
+            feed.observe(&snapshot, Instant::now());
+            wait(&service, |s| s.recording && !s.automatic_suspended);
+            service.finish().unwrap();
+            let trace = service.command_diagnostics();
+            assert!(
+                trace
+                    .events
+                    .iter()
+                    .any(|e| e.origin == Origin::Hotkey && e.stage == "worker_received")
+            );
+            assert!(
+                trace
+                    .events
+                    .iter()
+                    .any(|e| e.stage == "completed" && e.phase == Phase::Saved)
+            );
+        }
+    }
+
+    #[test]
+    fn automatic_stop_without_any_frame_saves_empty_capture_and_does_not_restart() {
+        let directory = Directory::new();
+        let mut service = directory.service(Mode::Automatic);
+        service
+            .feed()
+            .observe(&signal(Instant::now()), Instant::now());
+        wait(&service, |s| s.recording);
+        service.stop_manual().unwrap();
+        let saved = wait(&service, |s| s.phase == Phase::Saved);
+        assert_eq!(saved.capture.unwrap().frames, 0);
+        assert!(saved.verified && saved.automatic_suspended);
+        service.export_report().unwrap();
+        let export = wait(&service, |s| s.exported_report.is_some());
+        assert_eq!(export.exported_capture_id, export.capture_id);
+        service.finish().unwrap();
+    }
+
+    #[test]
+    fn stop_during_queued_start_cancels_without_opening_or_selecting_previous_capture() {
+        let directory = Directory::new();
+        let mut service = directory.service(Mode::Manual);
+        let (queued, inbox) = mpsc::sync_channel(16);
+        let worker = std::mem::replace(&mut service.commands, queued);
+        service.start_manual().unwrap();
+        assert_eq!(service.status().phase, Phase::Starting);
+        service.stop_manual().unwrap();
+        assert_eq!(service.status().phase, Phase::StopRequested);
+        service.stop_manual().unwrap();
+        for command in inbox.try_iter() {
+            worker.send(command).unwrap();
+        }
+        service.commands = worker;
+        wait(&service, |s| s.phase == Phase::Idle);
+        assert!(service.status().path.is_none());
+        assert!(!service.feed().recording());
+        service.finish().unwrap();
+    }
+
+    #[test]
+    fn stale_stop_target_is_rejected_without_leaving_current_capture_closing() {
+        let directory = Directory::new();
+        let mut service = directory.service(Mode::Manual);
+        service.start_manual().unwrap();
+        let started = wait(&service, |s| s.recording);
+        service.status.write().unwrap().phase = Phase::StopRequested;
+        let id = service.journal.next_id();
+        service
+            .commands
+            .send(Envelope {
+                id,
+                origin: Origin::Api,
+                capture_id: Some("previous-capture".into()),
+                requested: Instant::now(),
+                command: Command::Stop,
+            })
+            .unwrap();
+        wait(&service, |s| s.phase == Phase::Recording);
+        assert_eq!(service.status().capture_id, started.capture_id);
+        assert!(service.feed().recording());
+        assert!(
+            service
+                .command_diagnostics()
+                .events
+                .iter()
+                .any(|e| e.command_id == id
+                    && e.stage == "rejected"
+                    && e.detail == "Capture ID changed")
+        );
+        service.stop_manual().unwrap();
+        wait(&service, |s| s.phase == Phase::Saved && s.verified);
+        service.finish().unwrap();
+    }
+
+    #[test]
+    fn full_and_disconnected_control_queues_are_reported_without_false_state_transitions() {
+        let directory = Directory::new();
+        let mut service = directory.service(Mode::Manual);
+        let (queued, inbox) = mpsc::sync_channel(1);
+        let worker = std::mem::replace(&mut service.commands, queued);
+        service
+            .configure(directory.preferences(Mode::Manual))
+            .unwrap();
+        assert!(service.stop_manual().is_err());
+        assert_eq!(service.status().phase, Phase::Idle);
+        assert_eq!(
+            service.command_diagnostics().events.back().unwrap().stage,
+            "enqueue_failed"
+        );
+        drop(inbox);
+        assert!(service.start_manual().is_err());
+        assert_eq!(service.status().phase, Phase::Idle);
+        service.commands = worker;
+        service.finish().unwrap();
+    }
+
+    #[test]
+    fn archive_budget_failure_blocks_automatic_retry_until_configuration_changes() {
+        let directory = Directory::new();
+        let mut preferences = directory.preferences(Mode::Automatic);
+        preferences.storage.budget_bytes = Some(64 * 1024);
+        let mut service = RecorderService::start(
+            preferences.clone(),
+            Config::default(),
+            None,
+            None,
+            Arc::new(AtomicU64::new(0)),
+            Instant::now(),
+        )
+        .unwrap();
+        service
+            .feed()
+            .observe(&signal(Instant::now()), Instant::now());
+        let status = wait(&service, |s| s.phase == Phase::Error);
+        assert_eq!(status.error_kind, Some(FailureKind::ArchiveBudget));
+        let count = service
+            .command_diagnostics()
+            .events
+            .iter()
+            .filter(|e| e.detail == "Start")
+            .count();
+        thread::sleep(Duration::from_millis(100));
+        assert_eq!(
+            count,
+            service
+                .command_diagnostics()
+                .events
+                .iter()
+                .filter(|e| e.detail == "Start")
+                .count()
+        );
+        preferences.storage.budget_bytes = None;
+        service.configure(preferences).unwrap();
+        wait(&service, |s| s.recording);
+        service.stop_manual().unwrap();
+        wait(&service, |s| s.phase == Phase::Saved);
+        service.finish().unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn manifest_finalization_io_failure_keeps_primary_error_and_recoverable_segment() {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows::Win32::Storage::FileSystem::FILE_SHARE_READ;
+        let directory = Directory::new();
+        let mut service = directory.service(Mode::Manual);
+        service.start_manual().unwrap();
+        let path = wait(&service, |s| s.recording).path.unwrap();
+        service.feed().frame(synthetic::session()[0].clone());
+        let locked = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(FILE_SHARE_READ.0)
+            .open(super::super::segmented::manifest_path(&path))
+            .unwrap();
+        service.stop_manual().unwrap();
+        let failed = wait(&service, |s| s.phase == Phase::Error && !s.finalizing);
+        assert_eq!(failed.error_kind, Some(FailureKind::Finalization));
+        assert!(!failed.capture.unwrap().complete);
+        assert!(path.exists());
+        assert!(failed.error.unwrap().starts_with("Finalization:"));
+        drop(locked);
+        service.finish().unwrap();
+    }
+
+    #[test]
     fn manual_stop_drains_rotates_verifies_and_replays_every_accepted_frame() {
         let directory = Directory::new();
         let mut service = directory.service(Mode::Manual);
@@ -1226,6 +2080,11 @@ mod tests {
         let first = wait(&service, |s| s.recording).path.unwrap();
         service.feed().frame(synthetic::session()[0].clone());
         service.stop_manual().unwrap();
+        assert!(
+            service.start_manual().is_err(),
+            "Start must not overlap a closing capture"
+        );
+        wait(&service, |s| s.phase == Phase::Saved);
         service.start_manual().unwrap();
         let second = wait(&service, |s| s.recording && s.path.as_ref() != Some(&first))
             .path
@@ -1386,6 +2245,10 @@ mod tests {
             analysis_losses: Arc::new(AtomicU64::new(0)),
             saves: Vec::new(),
             pending_export: None,
+            journal: Journal::new(Instant::now()),
+            command_context: None,
+            explicit_block: None,
+            storage: service.storage.handle.clone(),
         }
     }
     fn finish_disk(disk: &mut Disk) {
@@ -1578,6 +2441,7 @@ mod tests {
         let first = disk.status.read().unwrap().path.clone();
         disk.lifecycle(now + DISCONNECT_GRACE);
         assert!(disk.current.is_none());
+        finish_disk(&mut disk);
         snapshot.last_packet = Some(now + Duration::from_secs(31));
         snapshot.session.as_mut().unwrap().received = now + Duration::from_secs(31);
         disk.feed.observe(&snapshot, now + Duration::from_secs(31));
@@ -1586,6 +2450,8 @@ mod tests {
         assert_ne!(first, second);
         snapshot.session_generation += 1;
         disk.feed.observe(&snapshot, now + Duration::from_secs(31));
+        disk.lifecycle(now + Duration::from_secs(31));
+        finish_disk(&mut disk);
         disk.lifecycle(now + Duration::from_secs(31));
         assert_ne!(second, disk.status.read().unwrap().path);
         finish_disk(&mut disk);

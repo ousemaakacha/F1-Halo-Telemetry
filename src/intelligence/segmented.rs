@@ -7,7 +7,7 @@ use super::{
 use serde::{Deserialize, Serialize};
 use std::{
     fs::{self, File, OpenOptions},
-    io::{self, Read, Write},
+    io::{self, BufReader, Read, Write},
     path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -116,12 +116,75 @@ fn write_manifest(path: &Path, manifest: &SessionManifest) -> io::Result<()> {
         file.write_all(&serde_json::to_vec_pretty(manifest)?)?;
         file.sync_all()?;
         drop(file);
-        crate::settings::replace_file(&temporary, path)
+        replace_manifest(&temporary, path)
     })();
     if result.is_err() && owned {
         let _ = fs::remove_file(&temporary);
     }
     result
+}
+
+#[cfg(windows)]
+fn replace_manifest(from: &Path, to: &Path) -> io::Result<()> {
+    use std::{
+        mem::{align_of, size_of},
+        os::windows::{ffi::OsStrExt, fs::OpenOptionsExt, io::AsRawHandle},
+    };
+    use windows::Win32::{Foundation::HANDLE, Storage::FileSystem::*};
+    let destination = std::path::absolute(to)?;
+    let name: Vec<u16> = destination.as_os_str().encode_wide().collect();
+    if name.len() > 32767 {
+        return Err(io::Error::other(
+            "Manifest path exceeds Windows length bound",
+        ));
+    }
+    let bytes = size_of::<FILE_RENAME_INFO>() + name.len() * size_of::<u16>();
+    // Word-aligned backing storage includes the variable-length UTF-16 filename.
+    assert!(align_of::<usize>() >= align_of::<FILE_RENAME_INFO>());
+    let mut buffer = vec![0usize; bytes.div_ceil(size_of::<usize>())];
+    let info = buffer.as_mut_ptr().cast::<FILE_RENAME_INFO>();
+    // Documented FileRenameInfoEx flags: replace existing + POSIX semantics.
+    // Existing readers retain their old object; new opens see the new manifest.
+    unsafe {
+        info.write(FILE_RENAME_INFO {
+            Anonymous: FILE_RENAME_INFO_0 { Flags: 0x1 | 0x2 },
+            RootDirectory: HANDLE::default(),
+            FileNameLength: (name.len() * 2) as u32,
+            FileName: [0],
+        });
+        std::ptr::copy_nonoverlapping(
+            name.as_ptr(),
+            std::ptr::addr_of_mut!((*info).FileName).cast::<u16>(),
+            name.len(),
+        );
+    }
+    let file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .access_mode(FILE_GENERIC_READ.0 | FILE_GENERIC_WRITE.0 | DELETE.0)
+        .share_mode(FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0 | FILE_SHARE_DELETE.0)
+        .open(from)?;
+    // SAFETY: the initialized, aligned buffer remains live and covers bytes bytes.
+    let result = unsafe {
+        SetFileInformationByHandle(
+            HANDLE(file.as_raw_handle()),
+            FileRenameInfoEx,
+            info.cast(),
+            bytes as u32,
+        )
+    };
+    match result {
+        Ok(()) => file.sync_all(),
+        Err(error) if matches!(error.code().0 as u32, 0x80070001 | 0x80070032 | 0x80070057) => {
+            drop(file);
+            crate::settings::replace_file(from, to)
+        }
+        Err(error) => Err(io::Error::other(error)),
+    }
+}
+#[cfg(not(windows))]
+fn replace_manifest(from: &Path, to: &Path) -> io::Result<()> {
+    crate::settings::replace_file(from, to)
 }
 
 #[cfg(windows)]
@@ -154,9 +217,13 @@ pub struct SessionRecorder {
     last_us: u64,
     last_space_check_us: u64,
     pub stats: CaptureStats,
+    archive_guard: Option<super::storage::Guard>,
 }
 
 impl SessionRecorder {
+    pub fn set_archive_guard(&mut self, guard: super::storage::Guard) {
+        self.archive_guard = Some(guard);
+    }
     pub fn bytes_written(&self) -> u64 {
         self.closed_bytes + self.writer.as_ref().map_or(0, |v| v.bytes)
     }
@@ -225,6 +292,7 @@ impl SessionRecorder {
             last_us: 0,
             last_space_check_us: 0,
             stats: CaptureStats::default(),
+            archive_guard: None,
         };
         if let Err(error) = recorder.open_segment(0) {
             if recorder.writer.is_none() && recorder.manifest.segments.is_empty() {
@@ -239,7 +307,12 @@ impl SessionRecorder {
         if self.manifest.segments.len() >= 4096 {
             return Err(io::Error::other("session segment count limit reached"));
         }
-        if free_bytes(&self.root)? < self.manifest.options.min_free_bytes + FOOTER_RESERVE {
+        let reserve = self
+            .manifest
+            .options
+            .min_free_bytes
+            .max(self.archive_guard.as_ref().map_or(0, |g| g.reserve_bytes()));
+        if free_bytes(&self.root)? < reserve + FOOTER_RESERVE {
             return Err(io::Error::other("insufficient free disk space"));
         }
         let index = self.manifest.segments.len();
@@ -291,6 +364,12 @@ impl SessionRecorder {
     }
 
     fn append(&mut self, kind: u8, at_us: u64, payload: &[u8]) -> io::Result<()> {
+        if let Some(guard) = &self.archive_guard {
+            guard.check(
+                self.bytes_written(),
+                payload.len() as u64 + 17 + FOOTER_RESERVE,
+            )?;
+        }
         if at_us < self.last_us || payload.len() > 1_048_576 {
             return Err(io::Error::other("record size or timestamp out of range"));
         }
@@ -320,9 +399,12 @@ impl SessionRecorder {
         }
         if at_us.saturating_sub(self.last_space_check_us) >= 1_000_000 {
             self.last_space_check_us = at_us;
-            if free_bytes(&self.root)?
-                < self.manifest.options.min_free_bytes + payload.len() as u64 + FOOTER_RESERVE
-            {
+            let reserve = self
+                .manifest
+                .options
+                .min_free_bytes
+                .max(self.archive_guard.as_ref().map_or(0, |g| g.reserve_bytes()));
+            if free_bytes(&self.root)? < reserve + payload.len() as u64 + FOOTER_RESERVE {
                 return Err(io::Error::other("insufficient free disk space"));
             }
         }
@@ -415,7 +497,8 @@ pub fn read_manifest(path: &Path) -> io::Result<SessionManifest> {
     if file.metadata()?.len() > 4 * 1024 * 1024 {
         return Err(io::Error::other("session manifest too large"));
     }
-    let manifest: SessionManifest = serde_json::from_reader(file.take(4 * 1024 * 1024 + 1))?;
+    let manifest: SessionManifest =
+        serde_json::from_reader(BufReader::new(file).take(4 * 1024 * 1024 + 1))?;
     manifest.options.validate()?;
     manifest
         .analysis_config

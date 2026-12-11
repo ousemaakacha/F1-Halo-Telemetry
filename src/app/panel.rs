@@ -8,7 +8,11 @@ use crate::{
     settings::*,
 };
 use layout::{Bounds, ResponsiveLayout};
-use std::{collections::BTreeMap, mem::size_of};
+use std::{
+    cell::{Cell, RefCell},
+    collections::BTreeMap,
+    mem::size_of,
+};
 use theme::{Page, Theme};
 use windows::{
     Win32::{
@@ -76,6 +80,18 @@ pub const REC_TOGGLE: u16 = 220;
 pub const REC_FOLDER: u16 = 221;
 pub const REC_EXPORT: u16 = 222;
 pub const REC_RESET: u16 = 223;
+pub const STORAGE_REFRESH: u16 = 230;
+pub const STORAGE_PROTECT: u16 = 231;
+pub const STORAGE_DELETE: u16 = 232;
+pub const STORAGE_FOLDER: u16 = 233;
+pub const STORAGE_REPORT: u16 = 234;
+const STORAGE_SUMMARY: u16 = 235;
+const STORAGE_LIST: u16 = 236;
+const STORAGE_DETAIL: u16 = 237;
+const STORAGE_BUDGET: u16 = 238;
+const STORAGE_RESERVE: u16 = 239;
+const STORAGE_LIMIT: u16 = 240;
+const STORAGE_SORT: u16 = 241;
 pub const REC_MODE: u16 = 180;
 const REC_DIRECTORY: u16 = 181;
 const REC_SEGMENT: u16 = 182;
@@ -100,6 +116,13 @@ fn layout_decimal(text: &str, current: f32, label: &str) -> std::result::Result<
         text.parse().map_err(|_| format!("{label}: invalid number"))
     }
 }
+pub fn same_ids(a: &[String], b: &[String]) -> bool {
+    let mut a = a.to_vec();
+    let mut b = b.to_vec();
+    a.sort();
+    b.sort();
+    a == b
+}
 
 fn opacity_percent(text: &str, current: f32) -> std::result::Result<f32, String> {
     let percent: f32 = text
@@ -122,6 +145,8 @@ pub struct Panel {
     tray: bool,
     icons: [Icon; 3],
     building_page: Option<Page>,
+    storage_ids: RefCell<Vec<String>>,
+    storage_revision: Cell<(u64, isize)>,
 }
 
 impl Panel {
@@ -205,6 +230,8 @@ impl Panel {
             tray: false,
             icons,
             building_page: None,
+            storage_ids: RefCell::new(Vec::new()),
+            storage_revision: Cell::new((u64::MAX, -1)),
         };
         panel.build()?;
         panel.theme.attach(hwnd);
@@ -260,8 +287,10 @@ impl Panel {
                     1
                 } else if class == w!("EDIT") {
                     2
-                } else {
+                } else if class == w!("COMBOBOX") {
                     3
+                } else {
+                    4
                 };
                 if !SetWindowSubclass(hwnd, Some(theme::control_proc), 1, kind).as_bool() {
                     return Err(windows::core::Error::from_thread());
@@ -360,7 +389,7 @@ impl Panel {
                 w!("BUTTON"),
                 page.title(),
                 theme::NAV + i as u16,
-                (16, 148 + i as i32 * 54, 184, 46),
+                (16, 148 + i as i32 * theme::NAV_STEP, 184, 42),
                 WS_TABSTOP | WINDOW_STYLE(BS_OWNERDRAW as u32),
             )?;
         }
@@ -529,7 +558,9 @@ impl Panel {
             "Idle",
             REC_STATUS,
             (264, 315, 580, 94),
-            WS_TABSTOP | WINDOW_STYLE((ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL) as u32),
+            WS_TABSTOP
+                | WS_VSCROLL
+                | WINDOW_STYLE((ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL) as u32),
         )?;
         self.label("Recordings folder", 264, 430, 580)?;
         self.edit(REC_DIRECTORY, 264, 454, 580)?;
@@ -542,6 +573,55 @@ impl Panel {
         self.button("Reset acquisition", REC_RESET, 670, 560, 174, false)?;
         self.button("Open folder", REC_FOLDER, 264, 604, 260, false)?;
         self.button("Export session report", REC_EXPORT, 554, 604, 290, false)?;
+
+        self.building_page = Some(Page::Storage);
+        self.control(
+            w!("EDIT"),
+            "Archive inventory pending",
+            STORAGE_SUMMARY,
+            (264, 232, 580, 96),
+            WS_TABSTOP
+                | WS_VSCROLL
+                | WINDOW_STYLE((ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL) as u32),
+        )?;
+        self.label("Global budget (MiB)", 264, 374, 180)?;
+        self.label("Disk reserve (MiB)", 454, 374, 180)?;
+        self.edit(STORAGE_BUDGET, 264, 396, 180)?;
+        self.edit(STORAGE_RESERVE, 454, 396, 180)?;
+        self.button("Enforce global budget", STORAGE_LIMIT, 650, 396, 194, true)?;
+        self.combo(STORAGE_SORT, 264, 434, 180, &["Newest", "Largest", "State"])?;
+        self.button("Refresh", STORAGE_REFRESH, 454, 434, 180, false)?;
+        self.button("Open folder", STORAGE_FOLDER, 650, 434, 194, false)?;
+        self.control(
+            w!("LISTBOX"),
+            "",
+            STORAGE_LIST,
+            (264, 484, 580, 66),
+            WS_TABSTOP
+                | WS_VSCROLL
+                | WS_HSCROLL
+                | WINDOW_STYLE((LBS_EXTENDEDSEL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT) as u32),
+        )?;
+        self.control(
+            w!("EDIT"),
+            "Select a capture. Automatic deletion is disabled.",
+            STORAGE_DETAIL,
+            (264, 556, 580, 34),
+            WS_TABSTOP
+                | WS_VSCROLL
+                | WINDOW_STYLE((ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL) as u32),
+        )?;
+        self.button("Protect", STORAGE_PROTECT, 264, 596, 160, false)?;
+        self.button("Open report", STORAGE_REPORT, 434, 596, 180, false)?;
+        self.button("Delete selected", STORAGE_DELETE, 624, 596, 220, false)?;
+        unsafe {
+            SendMessageW(
+                self.controls[&STORAGE_DETAIL],
+                EM_SETLIMITTEXT,
+                Some(WPARAM(32768)),
+                None,
+            );
+        }
 
         self.building_page = Some(Page::Diagnostics);
         self.control(
@@ -765,6 +845,21 @@ impl Panel {
         );
         self.check(REC_RAW, s.recording.raw_udp);
         self.check(REC_FRAMES, s.recording.normalized_frames);
+        self.set(
+            STORAGE_BUDGET,
+            &format!(
+                "{}",
+                s.storage.budget_bytes.unwrap_or(20 * 1024 * 1024 * 1024) / 1_048_576
+            ),
+        );
+        self.set(
+            STORAGE_RESERVE,
+            &format!("{}", s.storage.reserve_bytes / 1_048_576),
+        );
+        self.check(STORAGE_LIMIT, s.storage.budget_bytes.is_some());
+        if self.selected(STORAGE_SORT) < 0 {
+            self.select(STORAGE_SORT, 0);
+        }
     }
 
     pub fn read_recorder(&self, old: &Settings) -> std::result::Result<Settings, String> {
@@ -793,6 +888,22 @@ impl Panel {
         settings.recording.session_bytes = bytes(REC_BUDGET, "Session budget")?;
         settings.recording.raw_udp = self.checked(REC_RAW);
         settings.recording.normalized_frames = self.checked(REC_FRAMES);
+        let storage_bytes = |id, label: &str| -> std::result::Result<u64, String> {
+            let value: u64 = self
+                .text(id)
+                .trim()
+                .parse()
+                .map_err(|_| format!("{label}: enter whole MiB"))?;
+            value
+                .checked_mul(1_048_576)
+                .ok_or_else(|| format!("{label}: size too large"))
+        };
+        settings.storage.budget_bytes = if self.checked(STORAGE_LIMIT) {
+            Some(storage_bytes(STORAGE_BUDGET, "Global budget")?)
+        } else {
+            None
+        };
+        settings.storage.reserve_bytes = storage_bytes(STORAGE_RESERVE, "Disk reserve")?;
         if settings.recording_mode != Mode::Disabled
             && !settings.recording.raw_udp
             && !settings.recording.normalized_frames
@@ -817,6 +928,8 @@ impl Panel {
             REC_TOGGLE,
             if status.recording {
                 "Stop & Save"
+            } else if status.phase == crate::intelligence::recorder_diagnostics::Phase::Starting {
+                "Cancel start"
             } else {
                 "Start recording"
             },
@@ -824,20 +937,267 @@ impl Panel {
         unsafe {
             let _ = EnableWindow(
                 self.controls[&REC_TOGGLE],
-                status.mode == crate::intelligence::recorder_control::Mode::Manual,
+                !status.phase.closing()
+                    && (status.recording
+                        || status.phase
+                            == crate::intelligence::recorder_diagnostics::Phase::Starting
+                        || status.mode == crate::intelligence::recorder_control::Mode::Manual),
             );
-            let _ = EnableWindow(self.controls[&REC_RESET], !status.recording);
+            let _ = EnableWindow(
+                self.controls[&REC_RESET],
+                !status.recording && !status.phase.busy(),
+            );
             let _ = EnableWindow(
                 self.controls[&REC_EXPORT],
-                status.capture_id.is_some() && (!status.finalizing || status.recording),
+                status.capture_id.is_some()
+                    && !status.phase.busy()
+                    && (!status.finalizing || status.recording),
             );
         }
-        self.set(REC_STATUS, &format!("{}{} · {:02}:{:02}:{:02} · {:.2} MiB · {} segments\r\nFrames: {} · UDP: {} · Laps: {} valid / {} rejected · Source: {}\r\n{}\r\n{}",
+        self.set(REC_STATUS, &format!("Applied recorder: {:?} · {:?}{}\r\n{}{} · {:02}:{:02}:{:02} · {:.2} MiB · {} segments\r\nFrames: {} · UDP: {} · Laps: {} valid / {} rejected · Source: {}\r\n{}\r\n{}\r\nCommand: {}",
+            status.mode,status.phase,if status.automatic_suspended {" · Automatic suspended for current session"}else{""},
             status.state, if status.recording { format!(" — {}", status.progress.label()) } else { String::new() }, seconds / 3600, seconds / 60 % 60, seconds % 60, status.bytes as f64 / 1_048_576.0,
             status.segments, status.frames, status.datagrams, status.eligible_laps, status.rejected_laps,
             status.source.map(|s| format!("{s:?}")).unwrap_or_else(|| "Unavailable".into()),
             status.error.as_deref().or(status.last_save_error.as_deref()).or(status.export_error.as_deref()).or(status.warning.as_deref()).unwrap_or(if status.export_pending { "Export queued for selected capture; finalization in progress" } else { "" }),
-            format_args!("Capture: {} · {}", status.capture_id.as_deref().unwrap_or("Unavailable"), status.exported_report.as_ref().and_then(|p| p.file_name()).map(|p| format!("Report [{}]: {}", status.exported_capture_id.as_deref().unwrap_or("Unavailable"), p.to_string_lossy())).unwrap_or_else(|| status.path.as_ref().and_then(|p| p.file_name()).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default()))));
+            format_args!("Capture: {} · {}", status.capture_id.as_deref().unwrap_or("Unavailable"), status.exported_report.as_ref().and_then(|p| p.file_name()).map(|p| format!("Report [{}]: {}", status.exported_capture_id.as_deref().unwrap_or("Unavailable"), p.to_string_lossy())).unwrap_or_else(|| status.path.as_ref().and_then(|p| p.file_name()).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default())),
+            status.last_command.as_ref().map(|e|format!("{} {:?} {} {}",e.command_id,e.origin,e.stage,e.detail)).unwrap_or_else(||"None".into())));
+    }
+
+    pub fn storage_visible(&self) -> bool {
+        self.visible() && self.theme.page.get() == Page::Storage
+    }
+    pub fn storage_selection(&self) -> Vec<String> {
+        let list = self.controls[&STORAGE_LIST];
+        let count = unsafe { SendMessageW(list, LB_GETSELCOUNT, None, None) }.0;
+        if count <= 0 {
+            return Vec::new();
+        }
+        let mut indexes = vec![0i32; count.min(4096) as usize];
+        let count = unsafe {
+            SendMessageW(
+                list,
+                LB_GETSELITEMS,
+                Some(WPARAM(indexes.len())),
+                Some(LPARAM(indexes.as_mut_ptr() as isize)),
+            )
+        }
+        .0
+        .max(0) as usize;
+        let rows = self.storage_ids.borrow();
+        indexes
+            .into_iter()
+            .take(count)
+            .filter_map(|index| rows.get(index as usize).cloned())
+            .collect()
+    }
+    pub fn storage_status(
+        &self,
+        status: &crate::intelligence::storage::Status,
+        capture_budget: u64,
+        recorder: &crate::intelligence::recorder_control::RecorderStatus,
+    ) {
+        if !self.storage_visible() {
+            return;
+        }
+        let catalog = &status.catalog;
+        let gib = |bytes: u64| format!("{:.2} GiB", bytes as f64 / 1_073_741_824.0);
+        let warning = if catalog
+            .budget_bytes
+            .is_some_and(|budget| catalog.used_bytes >= budget)
+        {
+            "ARCHIVE BUDGET REACHED"
+        } else if catalog
+            .budget_bytes
+            .is_some_and(|budget| catalog.used_bytes >= budget - budget / 10)
+        {
+            "Archive budget above 90%"
+        } else {
+            "Automatic deletion disabled"
+        };
+        self.set(STORAGE_SUMMARY,&format!("{}\r\nUsed: {} / {} · Free volume: {} · {} captures\r\nProtected: {} · Unprotected: {} · Incomplete: {}\r\nUnclassified: {} · Reclaimable logical files: {} · Capture budget: {}\r\n{warning} · Measured: {} · {}",
+            catalog.root.display(),gib(catalog.used_bytes),catalog.budget_bytes.map(gib).unwrap_or_else(||"No global limit".into()),catalog.free_bytes.map(gib).unwrap_or_else(||"Unavailable".into()),catalog.sessions.len(),gib(catalog.protected_bytes),gib(catalog.unprotected_bytes),gib(catalog.incomplete_bytes),gib(catalog.unclassified_bytes),gib(catalog.reclaimable_bytes),gib(capture_budget),catalog.measured_unix_ms.map(crate::intelligence::storage::timestamp).unwrap_or_else(||"Pending".into()),status.result.as_deref().unwrap_or("")));
+        let selected = self.storage_selection();
+        let sort = self.selected(STORAGE_SORT);
+        if self.storage_revision.get() != (catalog.revision, sort) {
+            let mut rows: Vec<_> = catalog.sessions.iter().collect();
+            match sort {
+                1 => rows.sort_by_key(|s| std::cmp::Reverse(s.bytes)),
+                2 => rows
+                    .sort_by_key(|s| (s.protected, s.complete, s.phase.map(|p| format!("{p:?}")))),
+                _ => rows.sort_by_key(|s| std::cmp::Reverse(s.created_unix_ms)),
+            }
+            let list = self.controls[&STORAGE_LIST];
+            let mut ids = self.storage_ids.borrow_mut();
+            ids.clear();
+            unsafe {
+                SendMessageW(list, LB_RESETCONTENT, None, None);
+            }
+            for row in rows {
+                let selected_capture = recorder.capture_id.as_ref() == Some(&row.capture_id);
+                let frames = if selected_capture {
+                    recorder.frames
+                } else {
+                    row.frames
+                };
+                let phase = if selected_capture {
+                    Some(recorder.phase)
+                } else {
+                    row.phase
+                };
+                let caption = wide(&format!(
+                    "{} · {:.1} MiB · {} frames · {}{} · {}",
+                    crate::intelligence::storage::timestamp(row.created_unix_ms),
+                    row.bytes as f64 / 1_048_576.0,
+                    frames,
+                    if row.protected {
+                        "Protected"
+                    } else if row.complete {
+                        "Complete"
+                    } else {
+                        "Incomplete"
+                    },
+                    phase.map(|p| format!(" / {p:?}")).unwrap_or_default(),
+                    row.capture_id
+                ));
+                let index = ids.len();
+                ids.push(row.capture_id.clone());
+                unsafe {
+                    SendMessageW(
+                        list,
+                        LB_ADDSTRING,
+                        None,
+                        Some(LPARAM(caption.as_ptr() as isize)),
+                    );
+                    if selected.contains(&row.capture_id) {
+                        SendMessageW(
+                            list,
+                            LB_SETSEL,
+                            Some(WPARAM(1)),
+                            Some(LPARAM(index as isize)),
+                        );
+                    }
+                }
+            }
+            unsafe {
+                SendMessageW(list, LB_SETHORIZONTALEXTENT, Some(WPARAM(1400)), None);
+            }
+            self.storage_revision.set((catalog.revision, sort));
+        }
+        let selected = self.storage_selection();
+        let rows: Vec<_> = catalog
+            .sessions
+            .iter()
+            .filter(|s| selected.contains(&s.capture_id))
+            .collect();
+        let detail = if let Some(row) = rows.first() {
+            format!(
+                "Capture: {} · {} · {}\r\nTrack: {} · Session types: {:?} · Sources: {:?} · Algorithm: {}\r\nDuration: {} · Laps: {} · Segments: {} · Verified: {} · Locked protection: {}\r\n{}",
+                row.capture_id,
+                row.root.display(),
+                if row.complete {
+                    "Complete"
+                } else {
+                    "Incomplete"
+                },
+                if row.tracks.is_empty() {
+                    "Unavailable".into()
+                } else {
+                    row.tracks.join(", ")
+                },
+                row.game_modes,
+                row.sources,
+                row.algorithm,
+                row.duration_us
+                    .map(|v| format!("{:.1} s", v as f64 / 1_000_000.0))
+                    .unwrap_or_else(|| "Unavailable".into()),
+                row.laps
+                    .map(|v| v.to_string())
+                    .unwrap_or_else(|| "Unavailable".into()),
+                row.segments,
+                row.verified,
+                row.protection_locked,
+                row.deletion_block
+                    .as_deref()
+                    .unwrap_or("Eligible for reviewed manual cleanup")
+            )
+        } else {
+            format!(
+                "Select a capture. {} unclassified files remain non-deletable. {}",
+                catalog.unclassified.len(),
+                catalog.errors.join("; ")
+            )
+        };
+        let detail = if selected
+            .iter()
+            .any(|id| recorder.capture_id.as_ref() == Some(id))
+        {
+            format!(
+                "{detail}\r\nAuthoritative service: {:?} · {} frames · Recorder {:?}",
+                recorder.phase, recorder.frames, recorder.mode
+            )
+        } else {
+            detail
+        };
+        self.set(STORAGE_DETAIL, &detail);
+        let can_delete = !rows.is_empty()
+            && rows.len() == selected.len()
+            && rows.iter().all(|s| s.deletion_block.is_none())
+            && !status.busy
+            && !recorder.recording
+            && !recorder.phase.busy();
+        unsafe {
+            let _ = EnableWindow(self.controls[&STORAGE_DELETE], can_delete);
+            let _ = EnableWindow(
+                self.controls[&STORAGE_PROTECT],
+                !selected.is_empty() && !status.busy,
+            );
+            let _ = EnableWindow(
+                self.controls[&STORAGE_REPORT],
+                rows.len() == 1 && !status.busy,
+            );
+        }
+        self.set(
+            STORAGE_DELETE,
+            if status
+                .preview
+                .as_ref()
+                .is_some_and(|p| same_ids(&p.capture_ids, &selected))
+            {
+                "Review & delete"
+            } else {
+                "Delete selected"
+            },
+        );
+    }
+
+    pub fn confirm_storage_delete(
+        &self,
+        root: &std::path::Path,
+        preview: &crate::intelligence::storage::Preview,
+    ) -> bool {
+        let text = wide(&format!(
+            "Permanently delete {} selected captures?\r\nArchive: {}\r\nCapture IDs:\r\n{}\r\nFiles ({}):\r\n{}\r\nLogical file size: {} bytes. Actual volume space released may differ.\r\nDependencies verified; protected, active and ambiguous captures are blocked.\r\nThis operation is irreversible. Files will NOT go to the Recycle Bin.",
+            preview.capture_ids.len(),
+            root.display(),
+            preview.capture_ids.join("\r\n"),
+            preview.files.len(),
+            preview
+                .files
+                .iter()
+                .map(|f| format!("{} — {} bytes", f.name, f.bytes))
+                .collect::<Vec<_>>()
+                .join("\r\n"),
+            preview.bytes
+        ));
+        unsafe {
+            MessageBoxW(
+                Some(self.hwnd),
+                PCWSTR(text.as_ptr()),
+                w!("Delete selected recordings"),
+                MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2,
+            ) == IDYES
+        }
     }
 
     pub fn populate_layout(&self, s: &Settings) {
@@ -1723,6 +2083,44 @@ mod tests {
             ..Default::default()
         });
         assert_eq!(panel.text(REC_TOGGLE), "Stop & Save");
+        use crate::intelligence::recorder_diagnostics::Phase;
+        panel.recorder_status(&RecorderStatus {
+            mode: Mode::Automatic,
+            recording: true,
+            phase: Phase::Recording,
+            state: "REC".into(),
+            ..Default::default()
+        });
+        assert!(unsafe { IsWindowEnabled(panel.controls[&REC_TOGGLE]) }.as_bool());
+        assert!(
+            panel
+                .text(REC_STATUS)
+                .starts_with("Applied recorder: Automatic · Recording")
+        );
+        for phase in [
+            Phase::StopRequested,
+            Phase::Draining,
+            Phase::Finalizing,
+            Phase::Verifying,
+        ] {
+            panel.recorder_status(&RecorderStatus {
+                mode: Mode::Automatic,
+                recording: phase != Phase::Verifying,
+                phase,
+                finalizing: true,
+                capture_id: Some("closing-capture".into()),
+                ..Default::default()
+            });
+            assert!(!unsafe { IsWindowEnabled(panel.controls[&REC_TOGGLE]) }.as_bool());
+            assert!(!unsafe { IsWindowEnabled(panel.controls[&REC_RESET]) }.as_bool());
+            assert!(!unsafe { IsWindowEnabled(panel.controls[&REC_EXPORT]) }.as_bool());
+        }
+        panel.recorder_status(&RecorderStatus {
+            recording: true,
+            state: "REC".into(),
+            duration_us: 3_000_000,
+            ..Default::default()
+        });
         assert!(!unsafe { IsWindowEnabled(panel.controls[&REC_RESET]) }.as_bool());
         assert!(panel.text(REC_STATUS).contains("00:00:03"));
         panel.recorder_status(&RecorderStatus::default());

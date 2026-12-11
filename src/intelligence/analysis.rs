@@ -20,7 +20,7 @@ pub use lifecycle::{
 };
 use lifecycle::{PendingRewind, Suspension};
 
-pub const ALGORITHM_VERSION: &str = "rie-deterministic-7.2";
+pub const ALGORITHM_VERSION: &str = "rie-deterministic-7.3";
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]

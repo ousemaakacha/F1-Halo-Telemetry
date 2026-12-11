@@ -1,0 +1,2033 @@
+{
+  "schema_version": 1,
+  "algorithm_version": "rie-deterministic-7.3",
+  "build": {
+    "finished": "2026-12-11T10:15:32.6106378+01:00",
+    "started": "2026-12-11T10:12:20.9248408+01:00",
+    "success": true
+  },
+  "baseline_execution": [
+    {
+      "case": "intelligence",
+      "executable": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-2-sdk10-20261210\\target\\release\\deps\\intelligence-3a4a628c13b81b1a.exe",
+      "sha256": "73928737c0e777ac6976781b9a418af114d1940f98f3149f7d57f912d73c0840",
+      "exit_code": 0,
+      "seconds": 0.5529490999997506
+    },
+    {
+      "case": "intelligence_allocations",
+      "executable": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-2-sdk10-20261210\\target\\release\\deps\\intelligence_allocations-b386cf9595c99d3d.exe",
+      "sha256": "0923a5a5fc8f69e2791dc4b4967b927895707ccd7dced53ebb5bddae2c8a0868",
+      "exit_code": 0,
+      "seconds": 0.06917749999956868
+    },
+    {
+      "case": "recording",
+      "executable": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-2-sdk10-20261210\\target\\release\\deps\\recording-91758c70b4e0c6a3.exe",
+      "sha256": "80d420ada366497206f67b22e2495b7661bc33f3cb1e8613574b5799c293ae27",
+      "exit_code": 0,
+      "seconds": 3.0365111000010074
+    },
+    {
+      "case": "sources",
+      "executable": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-2-sdk10-20261210\\target\\release\\deps\\sources-081c2668ba87fbf5.exe",
+      "sha256": "e7725b5bc71133c2cae3630a33279afe92869193a6ad4cbe6d97edc6579a5892",
+      "exit_code": 0,
+      "seconds": 0.23238019999917015
+    },
+    {
+      "case": "parser",
+      "executable": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-2-sdk10-20261210\\target\\release\\deps\\parser-e48fce1ade037864.exe",
+      "sha256": "ff298f895cdc45678682eaca44bd0a0eb5e59b1f8824d06f2710e789bcae733e",
+      "exit_code": 0,
+      "seconds": 0.19280819999949017
+    },
+    {
+      "case": "gateway",
+      "executable": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-2-sdk10-20261210\\target\\release\\deps\\gateway-0ad641a89a399ef7.exe",
+      "sha256": "f50c5ffb4dffd8ae85bd4893d71d5b2210eb040bad2a7a3f9bdc3832771af494",
+      "exit_code": 0,
+      "seconds": 1.4773096999997506
+    }
+  ],
+  "benchmarks": {
+    "intelligence": {
+      "baseline": {
+        "engine": {
+          "mean_ns_per_frame": 1444.0,
+          "p95_batch_ns_per_frame": 2291.9,
+          "p99_batch_ns_per_frame": 2402.7
+        },
+        "report_with_track_us": {
+          "mean_us": 480
+        },
+        "normalize_snapshot": {
+          "mean_ns": 481.7,
+          "p95_ns": 600,
+          "p99_ns": 800
+        },
+        "serialize_observation": {
+          "mean_ns": 1916.8,
+          "p95_ns": 2000,
+          "p99_ns": 10200
+        },
+        "pass_through": {
+          "runs": 5,
+          "frames": 801,
+          "capture_bytes": 0,
+          "mean_pipeline_ms": 0.0,
+          "max_pipeline_ms": 0.001,
+          "mean_replay_ms": 0.0,
+          "max_replay_ms": 0.0
+        },
+        "analysis_and_report": {
+          "runs": 5,
+          "frames": 801,
+          "capture_bytes": 0,
+          "mean_pipeline_ms": 1.389,
+          "max_pipeline_ms": 2.708,
+          "mean_replay_ms": 0.0,
+          "max_replay_ms": 0.0
+        },
+        "raw_recorder_only": {
+          "runs": 5,
+          "frames": 801,
+          "capture_bytes": 1191900,
+          "mean_pipeline_ms": 7.857,
+          "max_pipeline_ms": 11.109,
+          "mean_replay_ms": 9.366,
+          "max_replay_ms": 10.08
+        },
+        "normalized_recorder_only": {
+          "runs": 5,
+          "frames": 801,
+          "capture_bytes": 998701,
+          "mean_pipeline_ms": 7.432,
+          "max_pipeline_ms": 8.214,
+          "mean_replay_ms": 12.755,
+          "max_replay_ms": 13.72
+        },
+        "analysis_raw_normalized_report": {
+          "runs": 5,
+          "frames": 801,
+          "capture_bytes": 2189790,
+          "mean_pipeline_ms": 14.86,
+          "max_pipeline_ms": 15.765,
+          "mean_replay_ms": 14.909,
+          "max_replay_ms": 16.258
+        }
+      },
+      "current": {
+        "engine": {
+          "mean_ns_per_frame": 794.0,
+          "p95_batch_ns_per_frame": 910.0,
+          "p99_batch_ns_per_frame": 940.2
+        },
+        "report_with_track_us": {
+          "mean_us": 91
+        },
+        "normalize_snapshot": {
+          "mean_ns": 398.5,
+          "p95_ns": 400,
+          "p99_ns": 500
+        },
+        "serialize_observation": {
+          "mean_ns": 1120.5,
+          "p95_ns": 1200,
+          "p99_ns": 1300
+        },
+        "pass_through": {
+          "runs": 5,
+          "frames": 801,
+          "capture_bytes": 0,
+          "mean_pipeline_ms": 0.0,
+          "max_pipeline_ms": 0.0,
+          "mean_replay_ms": 0.0,
+          "max_replay_ms": 0.0
+        },
+        "analysis_and_report": {
+          "runs": 5,
+          "frames": 801,
+          "capture_bytes": 0,
+          "mean_pipeline_ms": 0.736,
+          "max_pipeline_ms": 0.758,
+          "mean_replay_ms": 0.0,
+          "max_replay_ms": 0.0
+        },
+        "raw_recorder_only": {
+          "runs": 5,
+          "frames": 801,
+          "capture_bytes": 1191899,
+          "mean_pipeline_ms": 5.648,
+          "max_pipeline_ms": 6.718,
+          "mean_replay_ms": 4.884,
+          "max_replay_ms": 5.571
+        },
+        "normalized_recorder_only": {
+          "runs": 5,
+          "frames": 801,
+          "capture_bytes": 998700,
+          "mean_pipeline_ms": 5.65,
+          "max_pipeline_ms": 6.483,
+          "mean_replay_ms": 7.945,
+          "max_replay_ms": 8.179
+        },
+        "analysis_raw_normalized_report": {
+          "runs": 5,
+          "frames": 801,
+          "capture_bytes": 2189789,
+          "mean_pipeline_ms": 11.185,
+          "max_pipeline_ms": 12.123,
+          "mean_replay_ms": 8.534,
+          "max_replay_ms": 8.703
+        }
+      },
+      "changes": {
+        "report_with_track_us": {
+          "mean_us": {
+            "before": 480,
+            "after": 91,
+            "delta": -389,
+            "percent": -81.04166666666667
+          }
+        },
+        "engine": {
+          "p99_batch_ns_per_frame": {
+            "before": 2402.7,
+            "after": 940.2,
+            "delta": -1462.4999999999998,
+            "percent": -60.86902234985641
+          },
+          "p95_batch_ns_per_frame": {
+            "before": 2291.9,
+            "after": 910.0,
+            "delta": -1381.9,
+            "percent": -60.29495178672717
+          },
+          "mean_ns_per_frame": {
+            "before": 1444.0,
+            "after": 794.0,
+            "delta": -650.0,
+            "percent": -45.013850415512465
+          }
+        },
+        "serialize_observation": {
+          "mean_ns": {
+            "before": 1916.8,
+            "after": 1120.5,
+            "delta": -796.3,
+            "percent": -41.543196994991646
+          },
+          "p99_ns": {
+            "before": 10200,
+            "after": 1300,
+            "delta": -8900,
+            "percent": -87.25490196078431
+          },
+          "p95_ns": {
+            "before": 2000,
+            "after": 1200,
+            "delta": -800,
+            "percent": -40.0
+          }
+        },
+        "pass_through": {
+          "frames": {
+            "before": 801,
+            "after": 801,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "mean_replay_ms": {
+            "before": 0.0,
+            "after": 0.0,
+            "delta": 0.0,
+            "percent": null
+          },
+          "mean_pipeline_ms": {
+            "before": 0.0,
+            "after": 0.0,
+            "delta": 0.0,
+            "percent": null
+          },
+          "max_replay_ms": {
+            "before": 0.0,
+            "after": 0.0,
+            "delta": 0.0,
+            "percent": null
+          },
+          "max_pipeline_ms": {
+            "before": 0.001,
+            "after": 0.0,
+            "delta": -0.001,
+            "percent": -100.0
+          },
+          "capture_bytes": {
+            "before": 0,
+            "after": 0,
+            "delta": 0,
+            "percent": null
+          },
+          "runs": {
+            "before": 5,
+            "after": 5,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "analysis_and_report": {
+          "frames": {
+            "before": 801,
+            "after": 801,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "mean_replay_ms": {
+            "before": 0.0,
+            "after": 0.0,
+            "delta": 0.0,
+            "percent": null
+          },
+          "mean_pipeline_ms": {
+            "before": 1.389,
+            "after": 0.736,
+            "delta": -0.653,
+            "percent": -47.01223902087833
+          },
+          "max_replay_ms": {
+            "before": 0.0,
+            "after": 0.0,
+            "delta": 0.0,
+            "percent": null
+          },
+          "max_pipeline_ms": {
+            "before": 2.708,
+            "after": 0.758,
+            "delta": -1.9500000000000002,
+            "percent": -72.00886262924668
+          },
+          "capture_bytes": {
+            "before": 0,
+            "after": 0,
+            "delta": 0,
+            "percent": null
+          },
+          "runs": {
+            "before": 5,
+            "after": 5,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "analysis_raw_normalized_report": {
+          "frames": {
+            "before": 801,
+            "after": 801,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "mean_replay_ms": {
+            "before": 14.909,
+            "after": 8.534,
+            "delta": -6.375,
+            "percent": -42.7594070695553
+          },
+          "mean_pipeline_ms": {
+            "before": 14.86,
+            "after": 11.185,
+            "delta": -3.674999999999999,
+            "percent": -24.73082099596231
+          },
+          "max_replay_ms": {
+            "before": 16.258,
+            "after": 8.703,
+            "delta": -7.555,
+            "percent": -46.46943043424776
+          },
+          "max_pipeline_ms": {
+            "before": 15.765,
+            "after": 12.123,
+            "delta": -3.6420000000000012,
+            "percent": -23.101807802093255
+          },
+          "capture_bytes": {
+            "before": 2189790,
+            "after": 2189789,
+            "delta": -1,
+            "percent": -4.566647943127222e-05
+          },
+          "runs": {
+            "before": 5,
+            "after": 5,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "raw_recorder_only": {
+          "frames": {
+            "before": 801,
+            "after": 801,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "mean_replay_ms": {
+            "before": 9.366,
+            "after": 4.884,
+            "delta": -4.481999999999999,
+            "percent": -47.8539397821909
+          },
+          "mean_pipeline_ms": {
+            "before": 7.857,
+            "after": 5.648,
+            "delta": -2.2090000000000005,
+            "percent": -28.11505663739341
+          },
+          "max_replay_ms": {
+            "before": 10.08,
+            "after": 5.571,
+            "delta": -4.509,
+            "percent": -44.73214285714286
+          },
+          "max_pipeline_ms": {
+            "before": 11.109,
+            "after": 6.718,
+            "delta": -4.391,
+            "percent": -39.52651003690701
+          },
+          "capture_bytes": {
+            "before": 1191900,
+            "after": 1191899,
+            "delta": -1,
+            "percent": -8.389965601152127e-05
+          },
+          "runs": {
+            "before": 5,
+            "after": 5,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "normalized_recorder_only": {
+          "frames": {
+            "before": 801,
+            "after": 801,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "mean_replay_ms": {
+            "before": 12.755,
+            "after": 7.945,
+            "delta": -4.8100000000000005,
+            "percent": -37.71070168561349
+          },
+          "mean_pipeline_ms": {
+            "before": 7.432,
+            "after": 5.65,
+            "delta": -1.782,
+            "percent": -23.977395048439178
+          },
+          "max_replay_ms": {
+            "before": 13.72,
+            "after": 8.179,
+            "delta": -5.541,
+            "percent": -40.386297376093296
+          },
+          "max_pipeline_ms": {
+            "before": 8.214,
+            "after": 6.483,
+            "delta": -1.7310000000000008,
+            "percent": -21.073776479181895
+          },
+          "capture_bytes": {
+            "before": 998701,
+            "after": 998700,
+            "delta": -1,
+            "percent": -0.00010013006895848164
+          },
+          "runs": {
+            "before": 5,
+            "after": 5,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "normalize_snapshot": {
+          "mean_ns": {
+            "before": 481.7,
+            "after": 398.5,
+            "delta": -83.19999999999999,
+            "percent": -17.272161096117912
+          },
+          "p99_ns": {
+            "before": 800,
+            "after": 500,
+            "delta": -300,
+            "percent": -37.5
+          },
+          "p95_ns": {
+            "before": 600,
+            "after": 400,
+            "delta": -200,
+            "percent": -33.333333333333336
+          }
+        }
+      },
+      "current_executable": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\target\\release\\deps\\intelligence-3a4a628c13b81b1a.exe",
+      "sha256": "59d6a1ea04f1a7a005bca783b4db858c0b5bcfa1f7a19eeb7cce9ec337bd8f81",
+      "baseline_log": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\release-qa\\v7.2-baseline-intelligence.log",
+      "current_log": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\release-qa\\v7.3-verified-intelligence.log"
+    },
+    "intelligence_allocations": {
+      "baseline": {
+        "engine_801_frames": {
+          "allocation_or_reallocation_calls": 37,
+          "total_requested_bytes": 320091,
+          "peak_live_requested_bytes": 174939,
+          "remaining_bytes": 0
+        },
+        "report_with_track": {
+          "allocation_or_reallocation_calls": 71,
+          "total_requested_bytes": 157136,
+          "peak_live_requested_bytes": 94796,
+          "remaining_bytes": 0
+        },
+        "serialize_one_frame": {
+          "allocation_or_reallocation_calls": 5,
+          "total_requested_bytes": 3968,
+          "peak_live_requested_bytes": 2048,
+          "remaining_bytes": 0
+        }
+      },
+      "current": {
+        "engine_801_frames": {
+          "allocation_or_reallocation_calls": 37,
+          "total_requested_bytes": 320091,
+          "peak_live_requested_bytes": 174939,
+          "remaining_bytes": 0
+        },
+        "report_with_track": {
+          "allocation_or_reallocation_calls": 71,
+          "total_requested_bytes": 157136,
+          "peak_live_requested_bytes": 94796,
+          "remaining_bytes": 0
+        },
+        "serialize_one_frame": {
+          "allocation_or_reallocation_calls": 5,
+          "total_requested_bytes": 3968,
+          "peak_live_requested_bytes": 2048,
+          "remaining_bytes": 0
+        }
+      },
+      "changes": {
+        "report_with_track": {
+          "peak_live_requested_bytes": {
+            "before": 94796,
+            "after": 94796,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "total_requested_bytes": {
+            "before": 157136,
+            "after": 157136,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "remaining_bytes": {
+            "before": 0,
+            "after": 0,
+            "delta": 0,
+            "percent": null
+          },
+          "allocation_or_reallocation_calls": {
+            "before": 71,
+            "after": 71,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "serialize_one_frame": {
+          "peak_live_requested_bytes": {
+            "before": 2048,
+            "after": 2048,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "total_requested_bytes": {
+            "before": 3968,
+            "after": 3968,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "remaining_bytes": {
+            "before": 0,
+            "after": 0,
+            "delta": 0,
+            "percent": null
+          },
+          "allocation_or_reallocation_calls": {
+            "before": 5,
+            "after": 5,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "engine_801_frames": {
+          "peak_live_requested_bytes": {
+            "before": 174939,
+            "after": 174939,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "total_requested_bytes": {
+            "before": 320091,
+            "after": 320091,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "remaining_bytes": {
+            "before": 0,
+            "after": 0,
+            "delta": 0,
+            "percent": null
+          },
+          "allocation_or_reallocation_calls": {
+            "before": 37,
+            "after": 37,
+            "delta": 0,
+            "percent": 0.0
+          }
+        }
+      },
+      "current_executable": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\target\\release\\deps\\intelligence_allocations-b386cf9595c99d3d.exe",
+      "sha256": "026e74ad23a466509855aa8a5b60b4410dc232aa2b9ba12344e6de0eda584a87",
+      "baseline_log": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\release-qa\\v7.2-baseline-intelligence_allocations.log",
+      "current_log": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\release-qa\\v7.3-verified-intelligence_allocations.log"
+    },
+    "recording": {
+      "baseline": {
+        "single_segment": {
+          "runs": 3,
+          "frames": 801,
+          "segments": 1,
+          "segment_bytes": 268435456,
+          "total_bytes": 1000670,
+          "mean_write_ms": 28.314,
+          "max_write_ms": 35.762,
+          "mean_replay_ms": 11.03,
+          "max_replay_ms": 15.867
+        },
+        "forced_rotation": {
+          "runs": 3,
+          "frames": 801,
+          "segments": 17,
+          "segment_bytes": 65536,
+          "total_bytes": 1019329,
+          "mean_write_ms": 142.57,
+          "max_write_ms": 147.827,
+          "mean_replay_ms": 25.399,
+          "max_replay_ms": 27.064
+        },
+        "long_simulated_session": {
+          "runs": 3,
+          "frames": 16020,
+          "segments": 20,
+          "segment_bytes": 1048576,
+          "total_bytes": 20046512,
+          "mean_write_ms": 465.417,
+          "max_write_ms": 471.042,
+          "mean_replay_ms": 140.713,
+          "max_replay_ms": 146.316
+        },
+        "0": {
+          "frames": 100,
+          "start_request_us": 0.3,
+          "stop_request_us": 0.4,
+          "stop_save_verify_ms": 21.688,
+          "complete": "true"
+        },
+        "1": {
+          "frames": 100,
+          "start_request_us": 0.6,
+          "stop_request_us": 0.6,
+          "stop_save_verify_ms": 24.979,
+          "complete": "true"
+        },
+        "2": {
+          "frames": 100,
+          "start_request_us": 0.2,
+          "stop_request_us": 0.4,
+          "stop_save_verify_ms": 20.412,
+          "complete": "true"
+        }
+      },
+      "current": {
+        "single_segment": {
+          "runs": 3,
+          "frames": 801,
+          "segments": 1,
+          "segment_bytes": 268435456,
+          "total_bytes": 1000664,
+          "mean_write_ms": 21.246,
+          "max_write_ms": 23.808,
+          "mean_replay_ms": 4.052,
+          "max_replay_ms": 4.101
+        },
+        "forced_rotation": {
+          "runs": 3,
+          "frames": 801,
+          "segments": 17,
+          "segment_bytes": 65536,
+          "total_bytes": 1019275,
+          "mean_write_ms": 181.841,
+          "max_write_ms": 185.427,
+          "mean_replay_ms": 5.777,
+          "max_replay_ms": 5.925
+        },
+        "long_simulated_session": {
+          "runs": 3,
+          "frames": 16020,
+          "segments": 20,
+          "segment_bytes": 1048576,
+          "total_bytes": 20046449,
+          "mean_write_ms": 446.86,
+          "max_write_ms": 465.16,
+          "mean_replay_ms": 79.818,
+          "max_replay_ms": 82.173
+        },
+        "command_run_0": {
+          "worker_takeup_us": 39,
+          "stop_saved_us": 11836
+        },
+        "0": {
+          "frames": 100,
+          "start_request_us": 6.9,
+          "stop_request_us": 2.6,
+          "stop_save_verify_ms": 12.006,
+          "complete": "true"
+        },
+        "command_run_1": {
+          "worker_takeup_us": 6,
+          "stop_saved_us": 10953
+        },
+        "1": {
+          "frames": 100,
+          "start_request_us": 3.0,
+          "stop_request_us": 2.2,
+          "stop_save_verify_ms": 11.098,
+          "complete": "true"
+        },
+        "command_run_2": {
+          "worker_takeup_us": 5,
+          "stop_saved_us": 11298
+        },
+        "2": {
+          "frames": 100,
+          "start_request_us": 2.8,
+          "stop_request_us": 4.4,
+          "stop_save_verify_ms": 11.441,
+          "complete": "true"
+        }
+      },
+      "changes": {
+        "forced_rotation": {
+          "frames": {
+            "before": 801,
+            "after": 801,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "mean_replay_ms": {
+            "before": 25.399,
+            "after": 5.777,
+            "delta": -19.622,
+            "percent": -77.25501003976535
+          },
+          "segments": {
+            "before": 17,
+            "after": 17,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "total_bytes": {
+            "before": 1019329,
+            "after": 1019275,
+            "delta": -54,
+            "percent": -0.005297602638598686
+          },
+          "max_replay_ms": {
+            "before": 27.064,
+            "after": 5.925,
+            "delta": -21.139,
+            "percent": -78.10744900975466
+          },
+          "segment_bytes": {
+            "before": 65536,
+            "after": 65536,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "mean_write_ms": {
+            "before": 142.57,
+            "after": 181.841,
+            "delta": 39.271000000000015,
+            "percent": 27.54506558181946
+          },
+          "max_write_ms": {
+            "before": 147.827,
+            "after": 185.427,
+            "delta": 37.599999999999994,
+            "percent": 25.43513701827136
+          },
+          "runs": {
+            "before": 3,
+            "after": 3,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "single_segment": {
+          "frames": {
+            "before": 801,
+            "after": 801,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "mean_replay_ms": {
+            "before": 11.03,
+            "after": 4.052,
+            "delta": -6.978,
+            "percent": -63.26382592928377
+          },
+          "segments": {
+            "before": 1,
+            "after": 1,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "total_bytes": {
+            "before": 1000670,
+            "after": 1000664,
+            "delta": -6,
+            "percent": -0.0005995982691575641
+          },
+          "max_replay_ms": {
+            "before": 15.867,
+            "after": 4.101,
+            "delta": -11.766000000000002,
+            "percent": -74.15390432974097
+          },
+          "segment_bytes": {
+            "before": 268435456,
+            "after": 268435456,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "mean_write_ms": {
+            "before": 28.314,
+            "after": 21.246,
+            "delta": -7.068000000000001,
+            "percent": -24.962915872006786
+          },
+          "max_write_ms": {
+            "before": 35.762,
+            "after": 23.808,
+            "delta": -11.954,
+            "percent": -33.42654213970137
+          },
+          "runs": {
+            "before": 3,
+            "after": 3,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "0": {
+          "frames": {
+            "before": 100,
+            "after": 100,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "start_request_us": {
+            "before": 0.3,
+            "after": 6.9,
+            "delta": 6.6000000000000005,
+            "percent": 2200.0000000000005
+          },
+          "stop_request_us": {
+            "before": 0.4,
+            "after": 2.6,
+            "delta": 2.2,
+            "percent": 550.0
+          },
+          "stop_save_verify_ms": {
+            "before": 21.688,
+            "after": 12.006,
+            "delta": -9.681999999999999,
+            "percent": -44.642198450756176
+          }
+        },
+        "2": {
+          "frames": {
+            "before": 100,
+            "after": 100,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "start_request_us": {
+            "before": 0.2,
+            "after": 2.8,
+            "delta": 2.5999999999999996,
+            "percent": 1299.9999999999998
+          },
+          "stop_request_us": {
+            "before": 0.4,
+            "after": 4.4,
+            "delta": 4.0,
+            "percent": 1000.0
+          },
+          "stop_save_verify_ms": {
+            "before": 20.412,
+            "after": 11.441,
+            "delta": -8.970999999999998,
+            "percent": -43.94963746815598
+          }
+        },
+        "long_simulated_session": {
+          "frames": {
+            "before": 16020,
+            "after": 16020,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "mean_replay_ms": {
+            "before": 140.713,
+            "after": 79.818,
+            "delta": -60.894999999999996,
+            "percent": -43.276029933268426
+          },
+          "segments": {
+            "before": 20,
+            "after": 20,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "total_bytes": {
+            "before": 20046512,
+            "after": 20046449,
+            "delta": -63,
+            "percent": -0.0003142691356927685
+          },
+          "max_replay_ms": {
+            "before": 146.316,
+            "after": 82.173,
+            "delta": -64.143,
+            "percent": -43.838677929959815
+          },
+          "segment_bytes": {
+            "before": 1048576,
+            "after": 1048576,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "mean_write_ms": {
+            "before": 465.417,
+            "after": 446.86,
+            "delta": -18.55699999999996,
+            "percent": -3.9871770906520276
+          },
+          "max_write_ms": {
+            "before": 471.042,
+            "after": 465.16,
+            "delta": -5.881999999999948,
+            "percent": -1.2487209208520533
+          },
+          "runs": {
+            "before": 3,
+            "after": 3,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "1": {
+          "frames": {
+            "before": 100,
+            "after": 100,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "start_request_us": {
+            "before": 0.6,
+            "after": 3.0,
+            "delta": 2.4,
+            "percent": 400.0
+          },
+          "stop_request_us": {
+            "before": 0.6,
+            "after": 2.2,
+            "delta": 1.6,
+            "percent": 266.6666666666667
+          },
+          "stop_save_verify_ms": {
+            "before": 24.979,
+            "after": 11.098,
+            "delta": -13.880999999999998,
+            "percent": -55.570679370671364
+          }
+        }
+      },
+      "current_executable": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\target\\release\\deps\\recording-91758c70b4e0c6a3.exe",
+      "sha256": "2e77dfe3e8c338b14884b23680b1d619324a0e35c251f75af657eed9c1873c35",
+      "baseline_log": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\release-qa\\v7.2-baseline-recording.log",
+      "current_log": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\release-qa\\v7.3-verified-recording.log"
+    },
+    "sources": {
+      "baseline": {
+        "parse_official": {
+          "samples": 20000,
+          "mean_ns": 23.5,
+          "p95_ns": 100,
+          "p99_ns": 100
+        },
+        "parse_live": {
+          "samples": 20000,
+          "mean_ns": 438.6,
+          "p95_ns": 500,
+          "p99_ns": 500
+        },
+        "normalize_live": {
+          "samples": 20000,
+          "mean_ns": 306.7,
+          "p95_ns": 400,
+          "p99_ns": 500
+        },
+        "waiting": {
+          "samples": 20000,
+          "mean_ns": 288.4,
+          "p95_ns": 300,
+          "p99_ns": 400
+        },
+        "waiting_hud_and_analysis": {
+          "samples": 20000,
+          "mean_ns": 813.3,
+          "p95_ns": 700,
+          "p99_ns": 900
+        },
+        "udp_only": {
+          "samples": 20000,
+          "mean_ns": 257.5,
+          "p95_ns": 300,
+          "p99_ns": 400
+        },
+        "udp_only_hud_and_analysis": {
+          "samples": 20000,
+          "mean_ns": 650.4,
+          "p95_ns": 800,
+          "p99_ns": 1000
+        },
+        "swofty_only": {
+          "samples": 20000,
+          "mean_ns": 588.2,
+          "p95_ns": 700,
+          "p99_ns": 800
+        },
+        "swofty_only_hud_and_analysis": {
+          "samples": 20000,
+          "mean_ns": 1024.5,
+          "p95_ns": 1200,
+          "p99_ns": 1500
+        },
+        "mixed": {
+          "samples": 20000,
+          "mean_ns": 745.3,
+          "p95_ns": 1000,
+          "p99_ns": 1200
+        },
+        "mixed_hud_and_analysis": {
+          "samples": 20000,
+          "mean_ns": 1237.2,
+          "p95_ns": 1500,
+          "p99_ns": 1800
+        }
+      },
+      "current": {
+        "parse_official": {
+          "samples": 20000,
+          "mean_ns": 29.5,
+          "p95_ns": 100,
+          "p99_ns": 100
+        },
+        "parse_live": {
+          "samples": 20000,
+          "mean_ns": 299.8,
+          "p95_ns": 300,
+          "p99_ns": 400
+        },
+        "normalize_live": {
+          "samples": 20000,
+          "mean_ns": 259.5,
+          "p95_ns": 300,
+          "p99_ns": 300
+        },
+        "waiting": {
+          "samples": 20000,
+          "mean_ns": 194.2,
+          "p95_ns": 200,
+          "p99_ns": 200
+        },
+        "waiting_hud_and_analysis": {
+          "samples": 20000,
+          "mean_ns": 470.4,
+          "p95_ns": 500,
+          "p99_ns": 600
+        },
+        "udp_only": {
+          "samples": 20000,
+          "mean_ns": 206.0,
+          "p95_ns": 300,
+          "p99_ns": 300
+        },
+        "udp_only_hud_and_analysis": {
+          "samples": 20000,
+          "mean_ns": 529.9,
+          "p95_ns": 700,
+          "p99_ns": 700
+        },
+        "swofty_only": {
+          "samples": 20000,
+          "mean_ns": 425.3,
+          "p95_ns": 500,
+          "p99_ns": 500
+        },
+        "swofty_only_hud_and_analysis": {
+          "samples": 20000,
+          "mean_ns": 713.0,
+          "p95_ns": 800,
+          "p99_ns": 1000
+        },
+        "mixed": {
+          "samples": 20000,
+          "mean_ns": 532.0,
+          "p95_ns": 600,
+          "p99_ns": 600
+        },
+        "mixed_hud_and_analysis": {
+          "samples": 20000,
+          "mean_ns": 838.7,
+          "p95_ns": 900,
+          "p99_ns": 1100
+        }
+      },
+      "changes": {
+        "swofty_only_hud_and_analysis": {
+          "p99_ns": {
+            "before": 1500,
+            "after": 1000,
+            "delta": -500,
+            "percent": -33.333333333333336
+          },
+          "mean_ns": {
+            "before": 1024.5,
+            "after": 713.0,
+            "delta": -311.5,
+            "percent": -30.40507564665691
+          },
+          "p95_ns": {
+            "before": 1200,
+            "after": 800,
+            "delta": -400,
+            "percent": -33.333333333333336
+          },
+          "samples": {
+            "before": 20000,
+            "after": 20000,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "swofty_only": {
+          "p99_ns": {
+            "before": 800,
+            "after": 500,
+            "delta": -300,
+            "percent": -37.5
+          },
+          "mean_ns": {
+            "before": 588.2,
+            "after": 425.3,
+            "delta": -162.90000000000003,
+            "percent": -27.694661679700783
+          },
+          "p95_ns": {
+            "before": 700,
+            "after": 500,
+            "delta": -200,
+            "percent": -28.57142857142857
+          },
+          "samples": {
+            "before": 20000,
+            "after": 20000,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "parse_live": {
+          "p99_ns": {
+            "before": 500,
+            "after": 400,
+            "delta": -100,
+            "percent": -19.999999999999996
+          },
+          "mean_ns": {
+            "before": 438.6,
+            "after": 299.8,
+            "delta": -138.8,
+            "percent": -31.64614683082535
+          },
+          "p95_ns": {
+            "before": 500,
+            "after": 300,
+            "delta": -200,
+            "percent": -40.0
+          },
+          "samples": {
+            "before": 20000,
+            "after": 20000,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "udp_only_hud_and_analysis": {
+          "p99_ns": {
+            "before": 1000,
+            "after": 700,
+            "delta": -300,
+            "percent": -30.000000000000004
+          },
+          "mean_ns": {
+            "before": 650.4,
+            "after": 529.9,
+            "delta": -120.5,
+            "percent": -18.527060270602703
+          },
+          "p95_ns": {
+            "before": 800,
+            "after": 700,
+            "delta": -100,
+            "percent": -12.5
+          },
+          "samples": {
+            "before": 20000,
+            "after": 20000,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "waiting_hud_and_analysis": {
+          "p99_ns": {
+            "before": 900,
+            "after": 600,
+            "delta": -300,
+            "percent": -33.333333333333336
+          },
+          "mean_ns": {
+            "before": 813.3,
+            "after": 470.4,
+            "delta": -342.9,
+            "percent": -42.16156399852453
+          },
+          "p95_ns": {
+            "before": 700,
+            "after": 500,
+            "delta": -200,
+            "percent": -28.57142857142857
+          },
+          "samples": {
+            "before": 20000,
+            "after": 20000,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "udp_only": {
+          "p99_ns": {
+            "before": 400,
+            "after": 300,
+            "delta": -100,
+            "percent": -25.0
+          },
+          "mean_ns": {
+            "before": 257.5,
+            "after": 206.0,
+            "delta": -51.5,
+            "percent": -19.999999999999996
+          },
+          "p95_ns": {
+            "before": 300,
+            "after": 300,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "samples": {
+            "before": 20000,
+            "after": 20000,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "mixed": {
+          "p99_ns": {
+            "before": 1200,
+            "after": 600,
+            "delta": -600,
+            "percent": -50.0
+          },
+          "mean_ns": {
+            "before": 745.3,
+            "after": 532.0,
+            "delta": -213.29999999999995,
+            "percent": -28.61934791359184
+          },
+          "p95_ns": {
+            "before": 1000,
+            "after": 600,
+            "delta": -400,
+            "percent": -40.0
+          },
+          "samples": {
+            "before": 20000,
+            "after": 20000,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "mixed_hud_and_analysis": {
+          "p99_ns": {
+            "before": 1800,
+            "after": 1100,
+            "delta": -700,
+            "percent": -38.888888888888886
+          },
+          "mean_ns": {
+            "before": 1237.2,
+            "after": 838.7,
+            "delta": -398.5,
+            "percent": -32.209828645328166
+          },
+          "p95_ns": {
+            "before": 1500,
+            "after": 900,
+            "delta": -600,
+            "percent": -40.0
+          },
+          "samples": {
+            "before": 20000,
+            "after": 20000,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "waiting": {
+          "p99_ns": {
+            "before": 400,
+            "after": 200,
+            "delta": -200,
+            "percent": -50.0
+          },
+          "mean_ns": {
+            "before": 288.4,
+            "after": 194.2,
+            "delta": -94.19999999999999,
+            "percent": -32.6629680998613
+          },
+          "p95_ns": {
+            "before": 300,
+            "after": 200,
+            "delta": -100,
+            "percent": -33.333333333333336
+          },
+          "samples": {
+            "before": 20000,
+            "after": 20000,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "normalize_live": {
+          "p99_ns": {
+            "before": 500,
+            "after": 300,
+            "delta": -200,
+            "percent": -40.0
+          },
+          "mean_ns": {
+            "before": 306.7,
+            "after": 259.5,
+            "delta": -47.19999999999999,
+            "percent": -15.389631561786754
+          },
+          "p95_ns": {
+            "before": 400,
+            "after": 300,
+            "delta": -100,
+            "percent": -25.0
+          },
+          "samples": {
+            "before": 20000,
+            "after": 20000,
+            "delta": 0,
+            "percent": 0.0
+          }
+        },
+        "parse_official": {
+          "p99_ns": {
+            "before": 100,
+            "after": 100,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "mean_ns": {
+            "before": 23.5,
+            "after": 29.5,
+            "delta": 6.0,
+            "percent": 25.531914893617014
+          },
+          "p95_ns": {
+            "before": 100,
+            "after": 100,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "samples": {
+            "before": 20000,
+            "after": 20000,
+            "delta": 0,
+            "percent": 0.0
+          }
+        }
+      },
+      "current_executable": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\target\\release\\deps\\sources-081c2668ba87fbf5.exe",
+      "sha256": "358f7348c9d1844fc7b41ff496eacbc4a65c9f887e5f2d25145938d75e1df098",
+      "baseline_log": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\release-qa\\v7.2-baseline-sources.log",
+      "current_log": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\release-qa\\v7.3-verified-sources.log"
+    },
+    "parser": {
+      "baseline": {
+        "parser": {
+          "parses": 2000000,
+          "mean_ns": 67.24,
+          "packets_per_second": 14871735
+        }
+      },
+      "current": {
+        "parser": {
+          "parses": 2000000,
+          "mean_ns": 48.13,
+          "packets_per_second": 20775336
+        }
+      },
+      "changes": {
+        "parser": {
+          "mean_ns": {
+            "before": 67.24,
+            "after": 48.13,
+            "delta": -19.109999999999992,
+            "percent": -28.420582986317655
+          },
+          "parses": {
+            "before": 2000000,
+            "after": 2000000,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "packets_per_second": {
+            "before": 14871735,
+            "after": 20775336,
+            "delta": 5903601,
+            "percent": 39.69678722758305
+          }
+        }
+      },
+      "current_executable": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\target\\release\\deps\\parser-e48fce1ade037864.exe",
+      "sha256": "1b7f89c2368857fd4b7d73e59414041f6a9e1add621317762ac9fdfa52125d38",
+      "baseline_log": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\release-qa\\v7.2-baseline-parser.log",
+      "current_log": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\release-qa\\v7.3-verified-parser.log"
+    },
+    "gateway": {
+      "baseline": {
+        "64": {
+          "datagrams": 5000,
+          "mean_us": 20.844,
+          "p95_us": 32.4,
+          "p99_us": 109.2,
+          "output_errors": 0
+        },
+        "1448": {
+          "datagrams": 5000,
+          "mean_us": 21.784,
+          "p95_us": 37.9,
+          "p99_us": 110.9,
+          "output_errors": 0
+        },
+        "4096": {
+          "datagrams": 5000,
+          "mean_us": 20.803,
+          "p95_us": 32.6,
+          "p99_us": 77.4,
+          "output_errors": 0
+        }
+      },
+      "current": {
+        "64": {
+          "datagrams": 5000,
+          "mean_us": 14.44,
+          "p95_us": 19.6,
+          "p99_us": 21.8,
+          "output_errors": 0
+        },
+        "1448": {
+          "datagrams": 5000,
+          "mean_us": 14.8,
+          "p95_us": 19.0,
+          "p99_us": 20.9,
+          "output_errors": 0
+        },
+        "4096": {
+          "datagrams": 5000,
+          "mean_us": 14.798,
+          "p95_us": 14.9,
+          "p99_us": 20.4,
+          "output_errors": 0
+        }
+      },
+      "changes": {
+        "64": {
+          "p95_us": {
+            "before": 32.4,
+            "after": 19.6,
+            "delta": -12.799999999999997,
+            "percent": -39.50617283950617
+          },
+          "datagrams": {
+            "before": 5000,
+            "after": 5000,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "mean_us": {
+            "before": 20.844,
+            "after": 14.44,
+            "delta": -6.404000000000002,
+            "percent": -30.723469583573216
+          },
+          "output_errors": {
+            "before": 0,
+            "after": 0,
+            "delta": 0,
+            "percent": null
+          },
+          "p99_us": {
+            "before": 109.2,
+            "after": 21.8,
+            "delta": -87.4,
+            "percent": -80.03663003663004
+          }
+        },
+        "1448": {
+          "p95_us": {
+            "before": 37.9,
+            "after": 19.0,
+            "delta": -18.9,
+            "percent": -49.86807387862796
+          },
+          "datagrams": {
+            "before": 5000,
+            "after": 5000,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "mean_us": {
+            "before": 21.784,
+            "after": 14.8,
+            "delta": -6.983999999999998,
+            "percent": -32.06022769004774
+          },
+          "output_errors": {
+            "before": 0,
+            "after": 0,
+            "delta": 0,
+            "percent": null
+          },
+          "p99_us": {
+            "before": 110.9,
+            "after": 20.9,
+            "delta": -90.0,
+            "percent": -81.15419296663661
+          }
+        },
+        "4096": {
+          "p95_us": {
+            "before": 32.6,
+            "after": 14.9,
+            "delta": -17.700000000000003,
+            "percent": -54.29447852760736
+          },
+          "datagrams": {
+            "before": 5000,
+            "after": 5000,
+            "delta": 0,
+            "percent": 0.0
+          },
+          "mean_us": {
+            "before": 20.803,
+            "after": 14.798,
+            "delta": -6.005000000000001,
+            "percent": -28.866028938133926
+          },
+          "output_errors": {
+            "before": 0,
+            "after": 0,
+            "delta": 0,
+            "percent": null
+          },
+          "p99_us": {
+            "before": 77.4,
+            "after": 20.4,
+            "delta": -57.00000000000001,
+            "percent": -73.64341085271317
+          }
+        }
+      },
+      "current_executable": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\target\\release\\deps\\gateway-0ad641a89a399ef7.exe",
+      "sha256": "64067bda86c5ccd937a75fb66c43c38f8176c5f0b847f3db921af39ab75d9aa6",
+      "baseline_log": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\release-qa\\v7.2-baseline-gateway.log",
+      "current_log": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\release-qa\\v7.3-verified-gateway.log"
+    },
+    "storage": {
+      "baseline": {},
+      "current": {
+        "catalog_20_captures": {
+          "allocation_or_reallocation_calls": 48473,
+          "total_requested_bytes": 6451423,
+          "peak_live_requested_bytes": 404810,
+          "remaining_bytes": 0
+        },
+        "catalog_scan": {
+          "captures": 20,
+          "runs": 10,
+          "mean_ms": 18.943,
+          "min_ms": 18.407,
+          "max_ms": 19.558,
+          "serialized_catalog_bytes": 37622
+        },
+        "archive_guard": {
+          "checks": 100000,
+          "mean_ns": 26.973
+        }
+      },
+      "changes": {},
+      "current_executable": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\target\\release\\deps\\storage-ef7e977ff3d8216b.exe",
+      "sha256": "13b8303d6d745f53f5f24c15bf9aab4e625b449e61048165fb4c800f737833ee",
+      "baseline_log": null,
+      "current_log": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\release-qa\\v7.3-verified-storage.log"
+    }
+  },
+  "native_render_demo": [
+    {
+      "case": "v7.2",
+      "command": [
+        "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-2-sdk10-20261210\\target\\release\\f1-halo-telemetry.exe",
+        "--config",
+        "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\release-qa\\native-render\\v7.2-settings.json",
+        "--demo",
+        "--fps",
+        "60",
+        "--no-settings",
+        "--quit-after",
+        "12",
+        "--diagnostics",
+        "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\release-qa\\native-render\\v7.2-diagnostics.json"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 12.170218100000056,
+      "synthetic_only": true,
+      "archive_read_only": true,
+      "game_fps_measured": false,
+      "optical_latency_measured": false,
+      "sha256": "4c2a08206029a53a59441577291b2ad6251b8d887e59d7ed48023b590fbfc3a4",
+      "build": {
+        "algorithm_version": "rie-deterministic-7.2",
+        "application_version": "0.2.0",
+        "build_id": "rie-00f6a6f8079e-0.2.0-6fde12e158bcf2d1-release",
+        "configuration": "release",
+        "dirty": true,
+        "executable_fnv1a64": "c214860bc5648d5d",
+        "executable_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-2-sdk10-20261210\\target\\release\\f1-halo-telemetry.exe",
+        "fingerprint_error": null,
+        "git_revision": "00f6a6f8079e357d7149c738ccefa0611e989631",
+        "process_id": 17088,
+        "schema_version": 2,
+        "target": "x86_64-pc-windows-gnu",
+        "test_sources": false
+      },
+      "metrics": {
+        "device_recreations": 0,
+        "draw_cpu_ms_p50": 2.5296,
+        "draw_cpu_ms_p95": 3.0176,
+        "effective_render_hz": 60.00273829139658,
+        "frame_interval_ms_p50": 16.660899999999998,
+        "frame_interval_ms_p95": 17.081699999999998,
+        "frame_interval_ms_p99": 17.135399999999997,
+        "gpu_ms_p95": 6.371328,
+        "note": "Receive-to-present measures UDP receive or shared-memory read to Present submission, not producer-to-display or optical latency. GPU time covers overlay command execution only. No in-game FPS impact measured.",
+        "presentation_failures": 0,
+        "process_cpu_percent": 1.7576336314841026,
+        "receive_to_present_submit_ms_mean": 13.174272957746483,
+        "receive_to_present_submit_ms_p95": 13.709900000000001,
+        "receive_to_present_submit_ms_p99": 14.0869,
+        "render_samples": 710,
+        "total_rendered_frames": 710,
+        "unique_telemetry_frames": 710,
+        "working_set_bytes": 70348800
+      },
+      "network": {
+        "accepted": 5880,
+        "duplicates": 0,
+        "flashbacks": 0,
+        "malformed": 0,
+        "per_packet": [
+          720,
+          720,
+          720,
+          0,
+          720,
+          0,
+          720,
+          720,
+          0,
+          0,
+          120,
+          720,
+          0,
+          0,
+          0,
+          0,
+          720,
+          0
+        ],
+        "received": 0,
+        "reordered": 0,
+        "restarts": 0,
+        "sessions": 1,
+        "unsupported": 0
+      },
+      "intelligence": {
+        "analysis": {
+          "aligned_input_observations": 0,
+          "aligned_position_observations": 0,
+          "associated_input_lap_samples": 0,
+          "boundaries_pending": 0,
+          "boundaries_reconciled": 0,
+          "boundaries_unresolved": 0,
+          "boundary_wait_max_us": 0,
+          "context_changes": 1,
+          "discontinuities": 0,
+          "driving_unique_lap_samples": 0,
+          "duplicate_input_observations": 0,
+          "eligible_laps": 0,
+          "flashback_events": 0,
+          "flashbacks": 0,
+          "frames": 721,
+          "gap_observations": 0,
+          "history_confirmations": 0,
+          "history_duplicate_observations": 0,
+          "history_invalidations": 0,
+          "history_late_first_matches": 0,
+          "history_match_attempts": 0,
+          "history_matched_record_observations": 0,
+          "history_unique_unmatched_analytical_laps": 0,
+          "history_unique_updates": 721,
+          "history_unmatched_laps": 0,
+          "history_updates": 721,
+          "inactive_observations": 0,
+          "interruption_episodes": 0,
+          "invalid_frames": 0,
+          "lap_observations": 0,
+          "last_rejection": null,
+          "late_input_associations": 0,
+          "missing_lap_clock_frames": 721,
+          "omitted_sessions": 0,
+          "pauses": 0,
+          "prestart_observations": 0,
+          "progress_reversal_observations": 0,
+          "rejected_laps": 0,
+          "supported_rollbacks": 0,
+          "unique_input_samples": 721,
+          "unresolved_rollbacks": 0,
+          "verified_pause_resumes": 0
+        },
+        "analysis_error": null,
+        "dropped_inputs": 0,
+        "recorded_bytes": 0,
+        "recorded_datagrams": 0,
+        "recorded_frames": 0,
+        "recorded_segments": 0,
+        "recorder": {
+          "bytes": 0,
+          "capture": null,
+          "capture_content": null,
+          "capture_id": null,
+          "datagrams": 0,
+          "duration_us": 0,
+          "eligible_laps": 0,
+          "error": null,
+          "export_error": null,
+          "export_pending": false,
+          "exported_capture_id": null,
+          "exported_report": null,
+          "finalizing": false,
+          "frames": 0,
+          "last_save_error": null,
+          "last_saved": null,
+          "mode": "Disabled",
+          "path": null,
+          "progress": "WaitingForTelemetry",
+          "recording": false,
+          "rejected_laps": 0,
+          "segments": 0,
+          "source": null,
+          "state": "Idle",
+          "verified": false,
+          "warning": null
+        },
+        "recording": false,
+        "recording_error": null,
+        "segment_limit_bytes": 268435456,
+        "session_budget_bytes": 4294967296,
+        "timings": {
+          "analysis": {
+            "max_ns": 77200,
+            "samples": 721,
+            "total_ns": 4754300
+          },
+          "queue_wait": {
+            "max_ns": 24300,
+            "samples": 721,
+            "total_ns": 7995300
+          },
+          "recorder": {
+            "max_ns": 0,
+            "samples": 0,
+            "total_ns": 0
+          }
+        }
+      }
+    },
+    {
+      "case": "v7.3",
+      "command": [
+        "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\target\\release\\f1-halo-telemetry.exe",
+        "--config",
+        "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\release-qa\\native-render\\v7.3-settings.json",
+        "--demo",
+        "--fps",
+        "60",
+        "--no-settings",
+        "--quit-after",
+        "12",
+        "--diagnostics",
+        "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\release-qa\\native-render\\v7.3-diagnostics.json"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 12.273053700000219,
+      "synthetic_only": true,
+      "archive_read_only": true,
+      "game_fps_measured": false,
+      "optical_latency_measured": false,
+      "sha256": "690568e9fc7d0421db30f32241fb099d83ec18e8f2ec6f0ab3fd5fbcccf2f22c",
+      "build": {
+        "algorithm_version": "rie-deterministic-7.3",
+        "application_version": "0.2.0",
+        "build_id": "rie-07bcea3df586-0.2.0-a50540438087317f-release",
+        "configuration": "release",
+        "dirty": true,
+        "executable_fnv1a64": "427b8b20f39a0408",
+        "executable_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\target\\release\\f1-halo-telemetry.exe",
+        "fingerprint_error": null,
+        "git_revision": "07bcea3df586ccb6a77e41e5a91d6d1ad2c51be4",
+        "process_id": 14012,
+        "schema_version": 2,
+        "target": "x86_64-pc-windows-gnu",
+        "test_sources": false
+      },
+      "metrics": {
+        "device_recreations": 0,
+        "draw_cpu_ms_p50": 2.5456,
+        "draw_cpu_ms_p95": 3.0364,
+        "effective_render_hz": 60.00047052555165,
+        "frame_interval_ms_p50": 16.6637,
+        "frame_interval_ms_p95": 17.0646,
+        "frame_interval_ms_p99": 17.171300000000002,
+        "gpu_ms_p95": 6.025216,
+        "note": "Receive-to-present measures UDP receive or shared-memory read to Present submission, not producer-to-display or optical latency. GPU time covers overlay command execution only. No in-game FPS impact measured.",
+        "presentation_failures": 0,
+        "process_cpu_percent": 1.9854864600874444,
+        "receive_to_present_submit_ms_mean": 10.298189577464798,
+        "receive_to_present_submit_ms_p95": 10.8369,
+        "receive_to_present_submit_ms_p99": 11.3604,
+        "render_samples": 710,
+        "total_rendered_frames": 710,
+        "unique_telemetry_frames": 710,
+        "working_set_bytes": 73580544
+      },
+      "network": {
+        "accepted": 5880,
+        "duplicates": 0,
+        "flashbacks": 0,
+        "malformed": 0,
+        "per_packet": [
+          720,
+          720,
+          720,
+          0,
+          720,
+          0,
+          720,
+          720,
+          0,
+          0,
+          120,
+          720,
+          0,
+          0,
+          0,
+          0,
+          720,
+          0
+        ],
+        "received": 0,
+        "reordered": 0,
+        "restarts": 0,
+        "sessions": 1,
+        "unsupported": 0
+      },
+      "intelligence": {
+        "analysis": {
+          "aligned_input_observations": 0,
+          "aligned_position_observations": 0,
+          "associated_input_lap_samples": 0,
+          "boundaries_pending": 0,
+          "boundaries_reconciled": 0,
+          "boundaries_unresolved": 0,
+          "boundary_wait_max_us": 0,
+          "context_changes": 1,
+          "discontinuities": 0,
+          "driving_unique_lap_samples": 0,
+          "duplicate_input_observations": 0,
+          "eligible_laps": 0,
+          "flashback_events": 0,
+          "flashbacks": 0,
+          "frames": 721,
+          "gap_observations": 0,
+          "history_confirmations": 0,
+          "history_duplicate_observations": 0,
+          "history_invalidations": 0,
+          "history_late_first_matches": 0,
+          "history_match_attempts": 0,
+          "history_matched_record_observations": 0,
+          "history_unique_unmatched_analytical_laps": 0,
+          "history_unique_updates": 721,
+          "history_unmatched_laps": 0,
+          "history_updates": 721,
+          "inactive_observations": 0,
+          "interruption_episodes": 0,
+          "invalid_frames": 0,
+          "lap_observations": 0,
+          "last_rejection": null,
+          "late_input_associations": 0,
+          "missing_lap_clock_frames": 721,
+          "omitted_sessions": 0,
+          "pauses": 0,
+          "prestart_observations": 0,
+          "progress_reversal_observations": 0,
+          "rejected_laps": 0,
+          "supported_rollbacks": 0,
+          "unique_input_samples": 721,
+          "unresolved_rollbacks": 0,
+          "verified_pause_resumes": 0
+        },
+        "analysis_error": null,
+        "dropped_inputs": 0,
+        "recorded_bytes": 0,
+        "recorded_datagrams": 0,
+        "recorded_frames": 0,
+        "recorded_segments": 0,
+        "recorder": {
+          "automatic_suspended": false,
+          "bytes": 0,
+          "capture": null,
+          "capture_content": null,
+          "capture_id": null,
+          "datagrams": 0,
+          "duration_us": 0,
+          "eligible_laps": 0,
+          "error": null,
+          "error_kind": null,
+          "error_stage": null,
+          "export_error": null,
+          "export_pending": false,
+          "exported_capture_id": null,
+          "exported_report": null,
+          "finalizing": false,
+          "frames": 0,
+          "last_command": null,
+          "last_save_error": null,
+          "last_saved": null,
+          "mode": "Disabled",
+          "path": null,
+          "phase": "Idle",
+          "progress": "WaitingForTelemetry",
+          "recording": false,
+          "rejected_laps": 0,
+          "segments": 0,
+          "source": null,
+          "source_epoch": null,
+          "state": "Idle",
+          "verified": false,
+          "warning": null
+        },
+        "recording": false,
+        "recording_error": null,
+        "segment_limit_bytes": 268435456,
+        "session_budget_bytes": 4294967296,
+        "timings": {
+          "analysis": {
+            "max_ns": 84300,
+            "samples": 721,
+            "total_ns": 4275300
+          },
+          "queue_wait": {
+            "max_ns": 88600,
+            "samples": 721,
+            "total_ns": 8720700
+          },
+          "recorder": {
+            "max_ns": 0,
+            "samples": 0,
+            "total_ns": 0
+          }
+        }
+      }
+    }
+  ],
+  "actual_archive_scan_us": 144072,
+  "actual_archive_files": 205,
+  "notes": [
+    "Sequential executions on the same host; desktop load, wall time and warm-cache state uncontrolled.",
+    "Comparisons describe these runs; they do not establish causal differences or statistical superiority.",
+    "Synthetic CPU, memory, disk, private mapping and native demo measurements are not real-session validation.",
+    "Requested Rust heap allocations exclude OS handles/caches, COM and GPU heaps.",
+    "Catalog serialization size is not resident heap usage.",
+    "Game FPS, optical latency and a physical disk-full event were not measured."
+  ]
+}

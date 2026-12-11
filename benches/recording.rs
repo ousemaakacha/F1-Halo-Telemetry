@@ -117,6 +117,10 @@ fn controlled_recording() {
         fs::create_dir(&directory).unwrap();
         let mut service = RecorderService::start(
             Preferences {
+                storage: f1_halo_telemetry::intelligence::storage::Options {
+                    budget_bytes: None,
+                    reserve_bytes: 0,
+                },
                 mode: Mode::Manual,
                 directory: directory.clone(),
                 options: RecordingOptions {
@@ -151,11 +155,32 @@ fn controlled_recording() {
         assert!(stats.complete);
         assert_eq!(stats.frames, 100);
         assert!(service.status().verified);
+        let trace = service.command_diagnostics();
+        let stop = trace
+            .events
+            .iter()
+            .find(|e| e.stage == "requested" && e.detail == "Stop")
+            .unwrap()
+            .command_id;
+        let takeup = trace
+            .events
+            .iter()
+            .find(|e| e.command_id == stop && e.stage == "worker_received")
+            .and_then(|e| e.latency_us)
+            .unwrap();
+        let saved = trace
+            .events
+            .iter()
+            .find(|e| e.command_id == stop && e.stage == "completed")
+            .and_then(|e| e.latency_us)
+            .unwrap();
+        println!("recorder_command_latency,{run},{takeup},{saved}");
         println!(
             "{run},100,{start_us:.3},{stop_us:.3},{:.3},{}",
             request.elapsed().as_secs_f64() * 1000.0,
             stats.complete
         );
+        drop(service);
         assert_eq!(
             fs::canonicalize(&directory).unwrap().parent().unwrap(),
             fs::canonicalize(std::env::temp_dir()).unwrap()

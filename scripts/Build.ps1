@@ -77,7 +77,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Build strumenti di test fallita.' }
     }
     if ($Bench) {
-        foreach ($benchmark in @('intelligence', 'intelligence_allocations', 'recording', 'sources', 'parser', 'gateway')) {
+        foreach ($benchmark in @('intelligence', 'intelligence_allocations', 'recording', 'sources', 'parser', 'gateway', 'storage')) {
             & cargo "+$toolchain" bench --locked --bench $benchmark
             if ($LASTEXITCODE -ne 0) { throw "Benchmark $benchmark fallito." }
         }

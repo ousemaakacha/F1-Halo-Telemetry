@@ -1,5 +1,20 @@
 # Race Intelligence — progetto tecnico
 
+## Affidabilità recorder v7.3 — 11 dicembre 2026
+
+`rie-deterministic-7.3` conserva analisi e ammissione dei giri della v7.2.
+Estende il contratto del recorder: Stop qualsiasi cattura attiva, Start manuale
+soltanto Manual, correlazione del comando alla cattura e sospensione Automatic
+dopo Stop esplicito. Non esiste una state machine UI indipendente: il pannello
+legge le fasi del servizio, fino a Saved dopo verifica o Error con causa/fase.
+
+Storage usa metadati esterni ai frame: catalogo asincrono, protezioni persistenti,
+budget globale e riserva distinti dai limiti per cattura. L'inventario non
+certifica nuovamente tutti i checksum; cleanup li verifica sotto lock prima
+di agire. Quote applicative campionate, filesystem non verificati e prove reali
+residue rimangono limiti espliciti. Frame schema 2 conservato; Fase 2 chiusa.
+[Report completo](RIE_V7_3_RECORDER_STORAGE_REPORT.md).
+
 ## Hotfix v7.1 — 10 dicembre 2026
 
 `rie-deterministic-7.1` corregge acquisizione Live compatibile, distinzione del

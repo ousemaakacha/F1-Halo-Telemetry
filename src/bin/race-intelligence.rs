@@ -28,6 +28,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         Some("build-info") if arguments.len()==1 => {
             println!("{}",serde_json::to_string_pretty(f1_halo_telemetry::runtime::identity())?);
         }
+        Some("storage-inventory") if arguments.len()==3=>{
+            let inventory=f1_halo_telemetry::intelligence::storage::scan(Path::new(&arguments[1]),&Default::default(),1,None)?;
+            save_report(Path::new(&arguments[2]),&inventory)?;
+            println!("{} captures; {} unique logical bytes; {} protected bytes; {} reclaimable logical bytes. Read-only inventory.",inventory.sessions.len(),inventory.used_bytes,inventory.protected_bytes,inventory.reclaimable_bytes);
+        }
         Some("demo") if arguments.len() == 3 => {
             let mut recorder = Recorder::create(Path::new(&arguments[1]), DEFAULT_CAPTURE_LIMIT)?;
             let mut engine = Engine::default();
@@ -105,7 +110,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
             println!("{} frames replayed; {} eligible laps. Capture complete: {}.", engine.diagnostics().frames, engine.diagnostics().eligible_laps, replay.complete());
         }
-        _ => return Err("race-intelligence\n  demo <new-capture.f1rie> <new-report.json>\n  record <new-capture.f1rie> <seconds> [port] [recording-options.json]\n  analyze <capture.f1rie> <new-report.json> [calibration.json]\n  reparse-udp <capture-or-manifest> <new-report.json>\n  recover-udp-inputs <capture-or-manifest> <new-report.json>\n  bundle <capture-or-manifest> <new-directory> [annotations.json]\n  replay <capture.f1rie> <speed>\n  prepare <capture.f1rie> <new-annotations.json>\n  timeline <capture.f1rie> <new-timeline.csv>\n  evaluate <capture.f1rie> <annotations.json> <new-evaluation.json> [calibration.json]\n  compare <before-evaluation.json> <after-evaluation.json> <new-comparison.json>\n  calibration-template <new-calibration.json>\nFiles are never overwritten. The synthetic demo is not real-session validation.".into()),
+        _ => return Err("race-intelligence\n  demo <new-capture.f1rie> <new-report.json>\n  record <new-capture.f1rie> <seconds> [port] [recording-options.json]\n  analyze <capture.f1rie> <new-report.json> [calibration.json]\n  reparse-udp <capture-or-manifest> <new-report.json>\n  recover-udp-inputs <capture-or-manifest> <new-report.json>\n  bundle <capture-or-manifest> <new-directory> [annotations.json]\n  replay <capture.f1rie> <speed>\n  prepare <capture.f1rie> <new-annotations.json>\n  timeline <capture.f1rie> <new-timeline.csv>\n  evaluate <capture.f1rie> <annotations.json> <new-evaluation.json> [calibration.json]\n  compare <before-evaluation.json> <after-evaluation.json> <new-comparison.json>\n  calibration-template <new-calibration.json>\n  storage-inventory <archive-directory> <new-inventory.json>\nFiles are never overwritten. The synthetic demo is not real-session validation.".into()),
     }
     Ok(())
 }

@@ -1,0 +1,244 @@
+{
+  "schema_version": 1,
+  "assessed_date": "2026-12-11",
+  "timezone": "Europe/Rome",
+  "application_version": "0.2.0",
+  "algorithm_version": "rie-deterministic-7.3",
+  "frame_schema_version": 2,
+  "build_id": "rie-07bcea3df586-0.2.0-a50540438087317f-release",
+  "parent_commit": "07bcea3df586ccb6a77e41e5a91d6d1ad2c51be4",
+  "branch": "feature/swofty-telemetry",
+  "dirty": true,
+  "artifact_directory": ".cache\\rie-v7-3-20261210-6a1e\\release-qa",
+  "source_content_map_sha256": "6bbf7842bcb8e5ed715fea2e99166f275e95c1ef17b4ba6c66121a0c0b8f62a2",
+  "release_binaries": {
+    "f1-halo-telemetry.exe": {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\target\\release\\f1-halo-telemetry.exe",
+      "relative_path": ".cache\\rie-v7-3-20261210-6a1e\\target\\release\\f1-halo-telemetry.exe",
+      "bytes": 4199424,
+      "sha256": "690568e9fc7d0421db30f32241fb099d83ec18e8f2ec6f0ab3fd5fbcccf2f22c"
+    },
+    "race-intelligence.exe": {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\target\\release\\race-intelligence.exe",
+      "relative_path": ".cache\\rie-v7-3-20261210-6a1e\\target\\release\\race-intelligence.exe",
+      "bytes": 3214336,
+      "sha256": "153ca90478435f9b85a669bc0d107641c7cd673a11639653ca275aa15a5c5a10"
+    },
+    "f1-telemetry-gateway.exe": {
+      "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\target\\release\\f1-telemetry-gateway.exe",
+      "relative_path": ".cache\\rie-v7-3-20261210-6a1e\\target\\release\\f1-telemetry-gateway.exe",
+      "bytes": 622080,
+      "sha256": "43354dce585607bc945cbc794779c57572801e6a7dc3fd36b14a93f46c39d7ed"
+    }
+  },
+  "runtime_cli": {
+    "application_version": "0.2.0",
+    "algorithm_version": "rie-deterministic-7.3",
+    "build_id": "rie-07bcea3df586-0.2.0-a50540438087317f-release",
+    "git_revision": "07bcea3df586ccb6a77e41e5a91d6d1ad2c51be4",
+    "dirty": true,
+    "executable_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\target\\release\\race-intelligence.exe",
+    "executable_fnv1a64": "a04008aa146058fd",
+    "fingerprint_error": null,
+    "process_id": 3620,
+    "configuration": "release",
+    "target": "x86_64-pc-windows-gnu",
+    "test_sources": false,
+    "schema_version": 2
+  },
+  "release_test_sources": false,
+  "local_implementation": "COMPLETED",
+  "local_validation": "PASS_WITH_DOCUMENTED_LIMITATIONS",
+  "real_validation_v7_3": "NOT_TESTED",
+  "phase_1_gate": "CLOSED",
+  "phase_2_gate": "CLOSED",
+  "phase_2_authorized_to_start": false,
+  "phase_2_implemented": false,
+  "checks": {
+    "formatting": "PASS",
+    "cargo_check": "PASS",
+    "clippy_warnings_denied": "PASS",
+    "tests_passed": 415,
+    "tests_failed": 0,
+    "tests_ignored": 0,
+    "baseline_tests_preserved": 393,
+    "new_tests": 22,
+    "release": "PASS",
+    "examples": "PASS",
+    "benchmarks_passed": 7,
+    "historical_replays_passed": 41,
+    "additional_real_capture_replays_passed": 7,
+    "whole_analysis_allowed_difference": "/algorithm_version",
+    "unexplained_analysis_differences": 0,
+    "private_source_scenarios_passed": 7,
+    "launcher_guards_passed": 7,
+    "native_private_ui": {
+      "synthetic_only": true,
+      "private_sdk10": true,
+      "actual_native_button_stop": true,
+      "actual_native_hotkey_stop": true,
+      "actual_native_reset_after_saved": true,
+      "no_same_key_restart": true,
+      "captures": [
+        {
+          "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\delivery\\native-controls-extended\\captures\\sessione-1796979670640-18896-0.f1rie",
+          "identity": {
+            "recorder_application_version": "0.2.0",
+            "recorder_algorithm_version": "rie-deterministic-7.3",
+            "recorder_executable_fnv1a64": "daf3a84acb5b9a2b",
+            "capture_id": "18f0277d593ef664-49d0",
+            "recording_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\delivery\\native-controls-extended\\captures\\sessione-1796979670640-18896-0.f1rie",
+            "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\delivery\\native-controls-extended\\captures\\sessione-1796979670640-18896-0.f1rie.manifest.json",
+            "started_unix_ms": 1796979670642,
+            "finalized_unix_ms": 1796979689307,
+            "source_epoch_start": 0,
+            "source_epoch_end": 0,
+            "recorder_build": {
+              "application_version": "0.2.0",
+              "algorithm_version": "rie-deterministic-7.3",
+              "build_id": "rie-07bcea3df586-0.2.0-d70a6cc44e3b8e87-debug",
+              "git_revision": "07bcea3df586ccb6a77e41e5a91d6d1ad2c51be4",
+              "dirty": true,
+              "executable_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\target\\debug\\f1-halo-telemetry.exe",
+              "executable_fnv1a64": "daf3a84acb5b9a2b",
+              "fingerprint_error": null,
+              "process_id": 18896,
+              "configuration": "debug",
+              "target": "x86_64-pc-windows-gnu",
+              "test_sources": true,
+              "schema_version": 2
+            }
+          },
+          "capture": {
+            "frames": 1153,
+            "datagrams": 0,
+            "dropped_inputs": 0,
+            "complete": true,
+            "error": null
+          }
+        },
+        {
+          "path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\delivery\\native-controls-extended\\captures\\sessione-1796979722815-18896-2.f1rie",
+          "identity": {
+            "recorder_application_version": "0.2.0",
+            "recorder_algorithm_version": "rie-deterministic-7.3",
+            "recorder_executable_fnv1a64": "daf3a84acb5b9a2b",
+            "capture_id": "18f027897f18e7f8-49d0",
+            "recording_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\delivery\\native-controls-extended\\captures\\sessione-1796979722815-18896-2.f1rie",
+            "manifest_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\delivery\\native-controls-extended\\captures\\sessione-1796979722815-18896-2.f1rie.manifest.json",
+            "started_unix_ms": 1796979722817,
+            "finalized_unix_ms": 1796979737270,
+            "source_epoch_start": 1,
+            "source_epoch_end": 1,
+            "recorder_build": {
+              "application_version": "0.2.0",
+              "algorithm_version": "rie-deterministic-7.3",
+              "build_id": "rie-07bcea3df586-0.2.0-d70a6cc44e3b8e87-debug",
+              "git_revision": "07bcea3df586ccb6a77e41e5a91d6d1ad2c51be4",
+              "dirty": true,
+              "executable_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\target\\debug\\f1-halo-telemetry.exe",
+              "executable_fnv1a64": "daf3a84acb5b9a2b",
+              "fingerprint_error": null,
+              "process_id": 18896,
+              "configuration": "debug",
+              "target": "x86_64-pc-windows-gnu",
+              "test_sources": true,
+              "schema_version": 2
+            }
+          },
+          "capture": {
+            "frames": 895,
+            "datagrams": 0,
+            "dropped_inputs": 0,
+            "complete": true,
+            "error": null
+          }
+        }
+      ],
+      "export_capture_ids": [
+        "18f0277d593ef664-49d0",
+        "18f027897f18e7f8-49d0"
+      ],
+      "zero_udp": true,
+      "zero_losses": true,
+      "protected_ids": [
+        "18f027897f18e7f8-49d0"
+      ],
+      "storage_page_visually_checked": true,
+      "new_release_real_game_validation": false,
+      "normal_timed_exit": true,
+      "test_build": {
+        "application_version": "0.2.0",
+        "algorithm_version": "rie-deterministic-7.3",
+        "build_id": "rie-07bcea3df586-0.2.0-d70a6cc44e3b8e87-debug",
+        "git_revision": "07bcea3df586ccb6a77e41e5a91d6d1ad2c51be4",
+        "dirty": true,
+        "executable_path": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\target\\debug\\race-intelligence.exe",
+        "executable_fnv1a64": "50442ea05b956f5c",
+        "fingerprint_error": null,
+        "process_id": 15884,
+        "configuration": "debug",
+        "target": "x86_64-pc-windows-gnu",
+        "test_sources": true,
+        "schema_version": 2
+      },
+      "source_scope": "Functional native run on unchanged recorder/storage backend; final change only adds STORAGE_LIMIT to toggle painter.",
+      "original_evidence_directory": "C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\.cache\\rie-v7-3-20261210-6a1e\\delivery\\native-controls-extended"
+    },
+    "final_release_budget_ui": {
+      "build_id": "rie-07bcea3df586-0.2.0-a50540438087317f-release",
+      "final_release": true,
+      "visible_on_off_verified": true,
+      "disabled_budget_persisted": true,
+      "restored_budget_bytes": 21474836480,
+      "reserve_bytes": 2147483648,
+      "normal_timed_exit": true,
+      "no_recording_created": true
+    }
+  },
+  "storage": {
+    "archive": "\\\\?\\C:\\Users\\akach\\Documents\\ChatGPT\\F1 ZEBBILEMETRY\\exports",
+    "files": 205,
+    "captures": 19,
+    "used_bytes": 13858596331,
+    "protected_bytes": 13831373273,
+    "unprotected_bytes": 0,
+    "unclassified_bytes": 27223058,
+    "incomplete_bytes": 2188047534,
+    "reclaimable_bytes": 0,
+    "free_bytes_at_inventory": 1063937626112,
+    "scan_us": 144072,
+    "locked_ids": 24,
+    "locked_paths": 217,
+    "automatic_deletion": false,
+    "real_cleanup_performed": false,
+    "default_budget_bytes": 21474836480,
+    "default_reserve_bytes": 2147483648,
+    "finalization_margin_bytes": 67108864
+  },
+  "preservation": {
+    "original_files": 364,
+    "sha256_size_mtime_unchanged": true,
+    "compiled_inputs": 129,
+    "head_branch_unchanged": true,
+    "archive_files_unchanged": 205,
+    "no_commit_push": true,
+    "report": ".cache\\rie-v7-3-20261210-6a1e\\release-qa\\preservation-verified.json"
+  },
+  "limitations": [
+    "Original single click was not observed; no demonstrated original UDP dependency, deadlock or reset corruption.",
+    "Physical symlink creation unavailable on host: Windows error 1314; generic reparse refusal tested through junctions.",
+    "Replay CaptureIdentity source_epoch_start/end are null: original run/acquisition windows and frame analysis retain epochs.",
+    "Global budget is sampled application policy, not an OS quota; external concurrent writes remain possible.",
+    "Filesystem/power-loss guarantees beyond the tested local Windows volume are not certified.",
+    "Game FPS and optical latency not measured; new game validation pending."
+  ],
+  "required_real_tests": [
+    "A Swofty-only Automatic",
+    "B Swofty-only Manual",
+    "C two UDP/Mixed Manual captures",
+    "D sacrificial storage",
+    "Test 5 Swofty-only Cold Start",
+    "Remaining prior real-world validation"
+  ]
+}

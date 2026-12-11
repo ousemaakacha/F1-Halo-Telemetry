@@ -868,6 +868,7 @@ impl App {
                         mode: self.settings.recording_mode,
                         directory: self.settings.recording_directory.clone(),
                         options: self.settings.recording.clone(),
+                        storage: self.settings.storage.clone(),
                     },
                     serde_json::to_value(&self.settings).map_err(|e| e.to_string())?,
                 )
@@ -1029,17 +1030,10 @@ impl App {
                 if self.hotkeys[0].is_some_and(|binding| binding.id == id) {
                     self.set_edit(!self.edit)?;
                 } else if self.hotkeys[2].is_some_and(|binding| binding.id == id) {
-                    if self.settings.recording_mode
-                        == crate::intelligence::recorder_control::Mode::Manual
-                    {
-                        if let Some(recorder) = &self.receiver.intelligence.recorder {
-                            if recorder.status().recording {
-                                recorder.stop_manual()
-                            } else {
-                                recorder.start_manual()
-                            }
+                    if let Some(recorder) = &self.receiver.intelligence.recorder {
+                        recorder
+                            .toggle(crate::intelligence::recorder_diagnostics::Origin::Hotkey)
                             .map_err(|e| e.to_string())?;
-                        }
                     }
                 } else if self.hotkeys[1].is_some_and(|binding| binding.id == id) {
                     self.set_overlays_visible(!self.overlays_visible)?;
@@ -1091,155 +1085,212 @@ impl App {
                 self.sync_layout()?;
             }
             Action::CycleTyres => self.cycle_tyres()?,
-            Action::Command(command) => {
-                match command {
-                    command if self.panel.navigate(command) => (),
-                    panel::APPLY => self.apply()?,
-                    panel::REC_TOGGLE => {
-                        let active = self.receiver.intelligence.status().recorder.recording;
-                        if active {
-                            if let Some(recorder) = &self.receiver.intelligence.recorder {
-                                recorder.stop_manual().map_err(|e| e.to_string())?;
-                                self.panel.result(
-                                    "Stop & Save requested. Live telemetry and analysis continue.",
-                                );
-                            }
-                        } else {
-                            let updated = self.panel.read_recorder(&self.settings)?;
-                            updated.save(&self.config)?;
-                            self.settings = updated;
-                            self.configure_recorder()?;
-                            if let Some(recorder) = &self.receiver.intelligence.recorder {
-                                recorder.start_manual().map_err(|e| e.to_string())?;
+            Action::Command(command) => match command {
+                command if self.panel.navigate(command) => (),
+                panel::APPLY => self.apply()?,
+                panel::REC_TOGGLE => {
+                    let status = self.receiver.intelligence.status().recorder;
+                    if status.recording || status.phase.busy() {
+                        if let Some(recorder) = &self.receiver.intelligence.recorder {
+                            recorder
+                                .toggle(crate::intelligence::recorder_diagnostics::Origin::Ui)
+                                .map_err(|e| e.to_string())?;
+                            self.panel.result(
+                                "Stop & Save requested. Live telemetry and analysis continue.",
+                            );
+                        }
+                    } else {
+                        let updated = self.panel.read_recorder(&self.settings)?;
+                        updated.save(&self.config)?;
+                        self.settings = updated;
+                        self.configure_recorder()?;
+                        if let Some(recorder) = &self.receiver.intelligence.recorder {
+                            if self.settings.recording_mode
+                                == crate::intelligence::recorder_control::Mode::Manual
+                            {
+                                recorder
+                                    .start_from(
+                                        crate::intelligence::recorder_diagnostics::Origin::Ui,
+                                    )
+                                    .map_err(|e| e.to_string())?;
                                 self.panel.result(
                                     "Recording requested. Status updates when the file is open.",
                                 );
+                            } else {
+                                self.panel.result("Recorder mode applied. Automatic follows observed sessions; Manual enables Start.");
                             }
                         }
                     }
-                    panel::REC_FOLDER => {
-                        if let Some(recorder) = &self.receiver.intelligence.recorder {
-                            recorder.open_folder().map_err(|e| e.to_string())?;
+                }
+                panel::REC_FOLDER => {
+                    if let Some(recorder) = &self.receiver.intelligence.recorder {
+                        recorder
+                            .open_folder_from(crate::intelligence::recorder_diagnostics::Origin::Ui)
+                            .map_err(|e| e.to_string())?;
+                    }
+                }
+                panel::STORAGE_REFRESH
+                | panel::STORAGE_PROTECT
+                | panel::STORAGE_DELETE
+                | panel::STORAGE_FOLDER
+                | panel::STORAGE_REPORT => {
+                    if let Some(recorder) = &self.receiver.intelligence.recorder {
+                        let storage = &recorder.storage.handle;
+                        let selected = self.panel.storage_selection();
+                        match command {
+                            panel::STORAGE_REFRESH => storage.refresh(),
+                            panel::STORAGE_PROTECT => storage.protect(selected),
+                            panel::STORAGE_FOLDER => storage.open_folder(),
+                            panel::STORAGE_REPORT => selected
+                                .first()
+                                .cloned()
+                                .ok_or_else(|| std::io::Error::other("Select a capture"))
+                                .and_then(|id| storage.open_report(id)),
+                            _ => {
+                                let status = storage.status();
+                                if let Some(preview) = status
+                                    .preview
+                                    .as_ref()
+                                    .filter(|p| panel::same_ids(&p.capture_ids, &selected))
+                                {
+                                    if self
+                                        .panel
+                                        .confirm_storage_delete(&status.catalog.root, preview)
+                                    {
+                                        storage.delete(preview.token)
+                                    } else {
+                                        Ok(())
+                                    }
+                                } else {
+                                    storage.preview(selected)
+                                }
+                            }
                         }
+                        .map_err(|e| e.to_string())?;
                     }
-                    panel::REC_EXPORT => {
-                        if let Some(recorder) = &self.receiver.intelligence.recorder {
-                            recorder.export_report().map_err(|e| e.to_string())?;
-                        }
-                        self.panel.result("Session report export requested; the path appears in Telemetry Recorder.");
+                }
+                panel::REC_EXPORT => {
+                    if let Some(recorder) = &self.receiver.intelligence.recorder {
+                        recorder
+                            .export_from(crate::intelligence::recorder_diagnostics::Origin::Ui)
+                            .map_err(|e| e.to_string())?;
                     }
-                    panel::REC_RESET => {
-                        if self.receiver.intelligence.status().recorder.recording {
-                            self.panel
-                                .result("Stop & Save before resetting acquisition.");
-                        } else {
-                            self.receiver.source(&self.settings, self.demo)?;
-                            self.snapshot = Snapshot::default();
-                            self.session_active = false;
-                            self.dirty = true;
-                            self.next_frame = Instant::now();
-                            self.panel
-                                .result("Acquisition reset. Waiting for fresh telemetry.");
-                        }
-                    }
-                    panel::REAR_VIEW | panel::SIDE_VIEW => self.apply_view_filters()?,
-                    panel::SAVE_PROFILE => self.halo_profile(true)?,
-                    panel::LOAD_PROFILE => self.halo_profile(false)?,
-                    panel::F1_TV_AUTO | panel::F1_TV_RACE | panel::F1_TV_TT => {
-                        let mode = match command {
-                            panel::F1_TV_RACE => hud::halo::LeftPanel::Race,
-                            panel::F1_TV_TT => hud::halo::LeftPanel::TimeTrial,
-                            _ => hud::halo::LeftPanel::Auto,
-                        };
-                        self.f1_tv_panel.select(mode, &self.snapshot);
-                        self.dirty = true;
-                        self.next_frame = Instant::now();
-                    }
-                    panel::EDIT => self.set_edit(!self.edit)?,
-                    panel::TOGGLE_OVERLAYS => self.set_overlays_visible(!self.overlays_visible)?,
-                    panel::SHOW => {
-                        if self.panel.visible() {
-                            self.panel.hide();
-                        } else {
-                            self.panel.populate(&self.settings, self.demo);
-                            self.panel.show();
-                        }
-                    }
-                    panel::LAYOUT => {
-                        let (halo_visible, tyres_visible, radar_visible, turns_visible) = (
-                            self.settings.halo.visible,
-                            self.settings.tyres.visible,
-                            self.settings.radar.visible,
-                            self.settings.turns.visible,
-                        );
-                        let defaults = Settings::default();
-                        self.settings.halo = defaults.halo;
-                        self.settings.tyres = defaults.tyres;
-                        self.settings.radar = defaults.radar;
-                        self.settings.turns = defaults.turns;
-                        self.settings.halo.visible = halo_visible;
-                        self.settings.tyres.visible = tyres_visible;
-                        self.settings.radar.visible = radar_visible;
-                        self.settings.turns.visible = turns_visible;
-                        default_layout(&mut self.settings);
-                        self.apply_layouts()?;
-                        self.sync_layout()?;
-                    }
-                    panel::RESET => {
-                        let mut defaults = Settings::default();
-                        default_layout(&mut defaults);
-                        defaults.halo_profiles = self.settings.halo_profiles.clone();
-                        defaults.active_halo_profile = self.settings.active_halo_profile.clone();
-                        self.panel.populate(&defaults, false);
-                        self.panel.result(
-                            "Defaults loaded into the panel. Choose Apply and save to use them.",
-                        );
-                    }
-                    panel::EXPORT => {
-                        let path = self
-                            .config
-                            .parent()
-                            .unwrap_or(std::path::Path::new("."))
-                            .join("diagnostics.json");
-                        self.export(&path)?;
+                    self.panel.result(
+                        "Session report export requested; the path appears in Telemetry Recorder.",
+                    );
+                }
+                panel::REC_RESET => {
+                    let status = self.receiver.intelligence.status().recorder;
+                    if status.recording || status.phase.busy() {
                         self.panel
-                            .result(&format!("Diagnostics: {}", path.display()));
-                    }
-                    panel::EXIT => self.quit = true,
-                    panel::CYCLE => self.cycle_tyres()?,
-                    panel::TOGGLE_HALO
-                    | panel::TOGGLE_TYRES
-                    | panel::TOGGLE_RADAR
-                    | panel::TOGGLE_TURNS
-                    | panel::TURNS => {
-                        let layout = match command {
-                            panel::TOGGLE_HALO => &mut self.settings.halo,
-                            panel::TOGGLE_TYRES => &mut self.settings.tyres,
-                            panel::TOGGLE_RADAR => &mut self.settings.radar,
-                            _ => &mut self.settings.turns,
-                        };
-                        layout.visible = if command == panel::TURNS {
-                            self.panel.checked(panel::TURNS)
-                        } else {
-                            !layout.visible
-                        };
-                        self.apply_layouts()?;
-                        self.sync_layout()?;
-                    }
-                    panel::TOGGLE_DEMO => {
-                        let demo = !self.demo;
-                        self.receiver.source(&self.settings, demo)?;
-                        self.demo = demo;
+                            .result("Stop & Save before resetting acquisition.");
+                    } else {
+                        self.receiver.source(&self.settings, self.demo)?;
                         self.snapshot = Snapshot::default();
                         self.session_active = false;
-                        self.time_trial = false;
-                        self.apply_layouts()?;
-                        self.panel.check(panel::DEMO, self.demo);
                         self.dirty = true;
+                        self.next_frame = Instant::now();
+                        self.panel
+                            .result("Acquisition reset. Waiting for fresh telemetry.");
                     }
-                    _ => (),
                 }
-            }
+                panel::REAR_VIEW | panel::SIDE_VIEW => self.apply_view_filters()?,
+                panel::SAVE_PROFILE => self.halo_profile(true)?,
+                panel::LOAD_PROFILE => self.halo_profile(false)?,
+                panel::F1_TV_AUTO | panel::F1_TV_RACE | panel::F1_TV_TT => {
+                    let mode = match command {
+                        panel::F1_TV_RACE => hud::halo::LeftPanel::Race,
+                        panel::F1_TV_TT => hud::halo::LeftPanel::TimeTrial,
+                        _ => hud::halo::LeftPanel::Auto,
+                    };
+                    self.f1_tv_panel.select(mode, &self.snapshot);
+                    self.dirty = true;
+                    self.next_frame = Instant::now();
+                }
+                panel::EDIT => self.set_edit(!self.edit)?,
+                panel::TOGGLE_OVERLAYS => self.set_overlays_visible(!self.overlays_visible)?,
+                panel::SHOW => {
+                    if self.panel.visible() {
+                        self.panel.hide();
+                    } else {
+                        self.panel.populate(&self.settings, self.demo);
+                        self.panel.show();
+                    }
+                }
+                panel::LAYOUT => {
+                    let (halo_visible, tyres_visible, radar_visible, turns_visible) = (
+                        self.settings.halo.visible,
+                        self.settings.tyres.visible,
+                        self.settings.radar.visible,
+                        self.settings.turns.visible,
+                    );
+                    let defaults = Settings::default();
+                    self.settings.halo = defaults.halo;
+                    self.settings.tyres = defaults.tyres;
+                    self.settings.radar = defaults.radar;
+                    self.settings.turns = defaults.turns;
+                    self.settings.halo.visible = halo_visible;
+                    self.settings.tyres.visible = tyres_visible;
+                    self.settings.radar.visible = radar_visible;
+                    self.settings.turns.visible = turns_visible;
+                    default_layout(&mut self.settings);
+                    self.apply_layouts()?;
+                    self.sync_layout()?;
+                }
+                panel::RESET => {
+                    let mut defaults = Settings::default();
+                    default_layout(&mut defaults);
+                    defaults.halo_profiles = self.settings.halo_profiles.clone();
+                    defaults.active_halo_profile = self.settings.active_halo_profile.clone();
+                    self.panel.populate(&defaults, false);
+                    self.panel.result(
+                        "Defaults loaded into the panel. Choose Apply and save to use them.",
+                    );
+                }
+                panel::EXPORT => {
+                    let path = self
+                        .config
+                        .parent()
+                        .unwrap_or(std::path::Path::new("."))
+                        .join("diagnostics.json");
+                    self.export(&path)?;
+                    self.panel
+                        .result(&format!("Diagnostics: {}", path.display()));
+                }
+                panel::EXIT => self.quit = true,
+                panel::CYCLE => self.cycle_tyres()?,
+                panel::TOGGLE_HALO
+                | panel::TOGGLE_TYRES
+                | panel::TOGGLE_RADAR
+                | panel::TOGGLE_TURNS
+                | panel::TURNS => {
+                    let layout = match command {
+                        panel::TOGGLE_HALO => &mut self.settings.halo,
+                        panel::TOGGLE_TYRES => &mut self.settings.tyres,
+                        panel::TOGGLE_RADAR => &mut self.settings.radar,
+                        _ => &mut self.settings.turns,
+                    };
+                    layout.visible = if command == panel::TURNS {
+                        self.panel.checked(panel::TURNS)
+                    } else {
+                        !layout.visible
+                    };
+                    self.apply_layouts()?;
+                    self.sync_layout()?;
+                }
+                panel::TOGGLE_DEMO => {
+                    let demo = !self.demo;
+                    self.receiver.source(&self.settings, demo)?;
+                    self.demo = demo;
+                    self.snapshot = Snapshot::default();
+                    self.session_active = false;
+                    self.time_trial = false;
+                    self.apply_layouts()?;
+                    self.panel.check(panel::DEMO, self.demo);
+                    self.dirty = true;
+                }
+                _ => (),
+            },
         }
         Ok(())
     }
@@ -1332,6 +1383,15 @@ impl App {
             .unwrap_or("device unavailable");
         let intelligence = self.receiver.intelligence.status();
         self.panel.recorder_status(&intelligence.recorder);
+        if self.panel.storage_visible() {
+            if let Some(recorder) = &self.receiver.intelligence.recorder {
+                self.panel.storage_status(
+                    &recorder.storage.handle.status(),
+                    self.settings.recording.session_bytes,
+                    &intelligence.recorder,
+                );
+            }
+        }
         let udp_error = self
             .snapshot
             .last_parse_error

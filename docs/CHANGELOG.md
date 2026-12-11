@@ -1,5 +1,19 @@
 # Modifiche RIE
 
+## RIE v7.3 — 11 dicembre 2026
+
+- BUG-014: Stop e hotkey disponibili in Automatic/Manual, indipendenti da UDP;
+  sospensione Automatic sulla sessione corrente dopo Stop esplicito.
+- Lifecycle autorevole, comandi correlati alla cattura e journal bounded;
+  blocco delle operazioni premature durante drain/finalizzazione/verifica.
+- Storage Management nativo con inventario asincrono, budget globale, riserva
+  disco, protezioni persistenti e cleanup manuale con anteprima/rivalidazione.
+- Sostituzione manifest compatibile con snapshot lettori aperti; nessun cambio
+  ai criteri analitici, parser, fusione, addon o frame schema 2.
+- Release e launcher isolati. Risultati completi nel
+  [report](RIE_V7_3_RECORDER_STORAGE_REPORT.md); nuova validazione reale pendente,
+  Fase 2 chiusa, nessuna cancellazione reale o commit/push.
+
 ## RIE v7.2 — 10 dicembre 2026
 
 - SDK 10 legacy compatibile verificato contro SDK 7/9 e mapping reali read-only;

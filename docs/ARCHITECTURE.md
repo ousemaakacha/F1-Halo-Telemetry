@@ -1,5 +1,27 @@
 # Architettura e scelte native
 
+## Recorder e storage — RIE v7.3, 11 dicembre 2026
+
+Il servizio recorder mantiene lo stato autorevole e un journal bounded dei
+comandi. UI e hotkey inviano comandi con ID, origine e Capture ID attraverso
+la coda esistente; Stop non dipende dalla modalità Manual o dall'arrivo di UDP.
+Stop esplicito sospende Automatic sulla SessionKey corrente. Il blocco si
+conserva su pausa/fallback/riconnessione del provider e si libera per una nuova
+sessione o epoca valida. Starting e chiusura impediscono operazioni concorrenti;
+Saved segue drain, sync, finalizzazione e verifica Replay.
+
+Un worker storage distinto mantiene catalogo e protezioni, aggiorna il ledger
+globale e gestisce anteprime/cleanup manuale. Il writer controlla il ledger
+senza scansioni nel percorso dei record. La lease copre anche verifica e
+sidecar, serializzando mutazioni e cleanup. Quest'ultimo rivalida protezioni,
+metadati e identità, blocca directory e file e verifica Replay prima della
+rimozione per handle. Nessuna retention automatica e nessuna nuova dipendenza.
+
+Parser, fusione, ammissione dei giri, schema 2 e rendering Direct2D restano nei
+confini precedenti. L'unico cambio in `analysis.rs` è la versione algoritmo.
+[Politiche e limiti storage](STORAGE_MANAGEMENT.md),
+[report ed evidenze](RIE_V7_3_RECORDER_STORAGE_REPORT.md).
+
 ## SDK 10 nella vista legacy — RIE v7.2
 
 Il mapping Live esistente mantiene envelope1,17888 byte e32 vetture. Il corpo

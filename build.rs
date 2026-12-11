@@ -29,6 +29,7 @@ fn build_metadata(output: &Path) {
         "build.rs",
         "Cargo.toml",
         "Cargo.lock",
+        "validation/protected-datasets-v7.3.json",
     ] {
         println!("cargo:rerun-if-changed={path}");
         collect(Path::new(path), &mut files);

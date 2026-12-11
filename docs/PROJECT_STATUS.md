@@ -1,5 +1,74 @@
 # Stato Race Performance Intelligence
 
+## Stato corrente RIE v7.3 — post-audit, 11 dicembre 2026
+
+**Protezioni PASS (9/9). Automatic + Hotkey PASS nel test reale dichiarato e
+corroborato da report, journal e log. Validation Gate CLOSED; Fase 2 CLOSED,
+non autorizzata.** Nessuna nuova build o modifica funzionale.
+Build confermata: `rie-07bcea3df586-0.2.0-a50540438087317f-release`.
+
+Registro persistente valido, riletto in due processi CLI dopo gli startup
+applicativi osservati: tutti i 9 ID dell'audit hanno `protected=true`,
+`protection_locked=false` e cleanup bloccato da `Protected dataset`.
+AUD-01 chiuso per questi 9 ID. I 43 file associati sono invariati rispetto
+al precedente audit. Nessuna protezione reale modificata da questo controllo.
+
+Report `sessione-1796986270213-1944-3.report.json`, Capture ID
+`18f02d7869728770-798`: Automatic, Stop Hotkey #7, 2.415 frame, 0 UDP/perdite,
+complete e integrity_verified true, export finalizzato. Presa in carico 6,662 ms;
+Stop fino a Saved verificato 46,146 ms. Stesso processo ed epoca 0 delle catture
+precedenti; guida/pausa senza riavvio sulla stessa chiave, nuovi Start Lifecycle
+su generation distinte. Nuova sessione autentica attestata dall'utente, coerente
+con log Waiting/TT; nessun video indipendente del menu dichiarato.
+
+Il PID 1944 ha prodotto 3 catture, inclusa un'intermedia di 30 frame/459,231 ms
+con generation diversa. Tutte complete, verificate e isolate: **3 replay/4.921
+frame PASS**, intera analysis e footer uguali ai rispettivi run. Il precedente
+totale di 415 test/57 replay/7 benchmark PASS resta storico e non è stato
+rieseguito. I 129 input compilati e gli SHA ufficiali sono invariati; audit e
+snapshot storici del gate preservati.
+
+Le 3 nuove catture PID 1944 non hanno ancora Protect persistente: cleanup oggi
+bloccato dai JSON irrisolti. **Prossima azione utente: proteggere questi 3 ID**
+(elenco nel report). Prossimo test reale residuo: parte B Manual/Hotkey da Saved.
+Restano riconnessione controllata, prove reali del gate, endurance, online, FPS,
+annotazioni e limiti storage già documentati. Nessun commit/push o sviluppo v7.4.
+
+[Post-audit aggiornato](RIE_V7_3_POST_AUDIT_UPDATE.md),
+[audit storico invariato](RIE_V7_3_FINAL_VALIDATION_AUDIT.md),
+[evidenze nuove](../.cache/rie-v7-3-post-audit-20261211-1944/post-audit-evidence.json).
+
+## Recorder e storage RIE v7.3 — 11 dicembre 2026
+
+Implementazione locale completata, nuova validazione in gioco **NOT_TESTED**.
+**415 test/0 falliti/0 ignorati**, inclusi tutti i 393 precedenti e 22 nuovi;
+fmt/check/Clippy `-D warnings`, Release ordinaria, esempi e **7 benchmark PASS**.
+`scripts/Build.ps1 -Test -Examples -Bench`, 2026-12-11T10:12:20.9248408+01:00–2026-12-11T10:15:32.6106378+01:00.
+**41 replay storici +7 reali**: intera analysis identica salvo versione;
+**7 scenari privati SDK7/9/10** e UI nativa Automatic Stop/hotkey/Reset/Export/
+Storage/Protect PASS, senza controllo del gioco. Release senza test-sources.
+
+BUG-014: Stop disponibile indipendentemente da Manual/Automatic/UDP; Automatic
+sospeso sulla SessionKey dopo Stop esplicito, ripresa su nuova sessione/epoca.
+Fasi autorevoli e journal bounded. Storage asincrono, budget globale 20 GiB e
+riserva 2 GiB distinti dai limiti esistenti; protezioni locked 24 ID / 217 percorsi e
+cleanup manuale con anteprima/lock/rivalidazione. Nessuna cancellazione automatica.
+Scansione reale corretta con BufReader:19,87s→144.07ms.
+
+Archivio: 205 file / 19 catture, 13858596331B (12.91GiB),
+recuperabile sicuro 0 B. **364 originali invariati SHA/size/mtime**,129 input congelati,
+HEAD/branch preservati; nessun commit/push o cleanup reale. Test4 originale già
+salvato,40.680 frame, 0 UDP/losses, 93,82 MiB; analisi conservata.
+Build ID `rie-07bcea3df586-0.2.0-a50540438087317f-release`; SHA app
+`690568e9fc7d0421db30f32241fb099d83ec18e8f2ec6f0ab3fd5fbcccf2f22c`.
+
+[Avvio v7.3](../Avvia-RIE-v7.3.cmd), [report completo](RIE_V7_3_RECORDER_STORAGE_REPORT.md),
+[gate](RIE_V7_3_VALIDATION_GATE.json), [test reali A–D e Cold Start](RIE_V7_3_REAL_WORLD_TEST_PLAN.md).
+Fase1 **CHIUSA**, Fase2 **BLOCCATA**. Symlink fisico non creato: privilegi host1314;
+barriera reparse verificata con junction. FPS gioco/lat.ottica non misurati.
+
+
+
 ## Hotfix RIE v7.2 — 10 dicembre 2026
 
 `rie-deterministic-7.2`: compatibilità SDK10 verificata prima con header pubblici

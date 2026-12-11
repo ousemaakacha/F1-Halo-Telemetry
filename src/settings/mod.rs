@@ -183,6 +183,7 @@ pub struct Settings {
     pub recording: crate::intelligence::segmented::RecordingOptions,
     pub recording_mode: crate::intelligence::recorder_control::Mode,
     pub recording_directory: PathBuf,
+    pub storage: crate::intelligence::storage::Options,
 }
 
 impl Default for Settings {
@@ -229,6 +230,7 @@ impl Default for Settings {
             recording: Default::default(),
             recording_mode: Default::default(),
             recording_directory: PathBuf::from("exports"),
+            storage: Default::default(),
         }
     }
 }
@@ -298,6 +300,7 @@ impl Settings {
     }
 
     pub fn validate(&self) -> Result<(), String> {
+        self.storage.validate().map_err(|e| e.to_string())?;
         self.recording.validate().map_err(|e| e.to_string())?;
         if self.recording_directory.as_os_str().is_empty() {
             return Err("Choose a recordings folder".into());

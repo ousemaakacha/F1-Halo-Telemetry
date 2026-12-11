@@ -9,6 +9,7 @@ use windows::Win32::{
 pub const WIDTH: i32 = 1180;
 pub const HEIGHT: i32 = 780;
 pub const NAV: u16 = 400;
+pub const NAV_STEP: i32 = 48;
 const BACK: u32 = 0x1a2e52;
 const SIDE: u32 = 0x22375b;
 const CARD: u32 = 0x23395e;
@@ -29,10 +30,11 @@ pub enum Page {
     Shortcuts,
     Diagnostics,
     Recorder,
+    Storage,
 }
 
 impl Page {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Layout,
         Self::Tyres,
         Self::Radar,
@@ -40,6 +42,7 @@ impl Page {
         Self::Colours,
         Self::Connection,
         Self::Recorder,
+        Self::Storage,
         Self::Shortcuts,
         Self::Diagnostics,
     ];
@@ -55,6 +58,7 @@ impl Page {
             Self::Shortcuts => "Shortcuts",
             Self::Diagnostics => "Diagnostics",
             Self::Recorder => "Telemetry Recorder",
+            Self::Storage => "Storage Management",
         }
     }
 
@@ -69,6 +73,7 @@ impl Page {
             Self::Shortcuts => "Keep overlay controls within reach while you drive.",
             Self::Diagnostics => "Live receiver, rendering and battery information.",
             Self::Recorder => "Choose a mode, record telemetry and verify your saved sessions.",
+            Self::Storage => "Archive budget, protected datasets and manual session cleanup.",
         }
     }
 }
@@ -325,7 +330,15 @@ impl Theme {
             let checked = SendMessageW(hwnd, BM_GETCHECK, None, None).0 == 1;
             let toggle = matches!(
                 id,
-                DEMO | HALO | TYRES | RADAR | TURNS | REAR_VIEW | SIDE_VIEW | REC_RAW | REC_FRAMES
+                DEMO | HALO
+                    | TYRES
+                    | RADAR
+                    | TURNS
+                    | REAR_VIEW
+                    | SIDE_VIEW
+                    | REC_RAW
+                    | REC_FRAMES
+                    | STORAGE_LIMIT
             );
             let state = SendMessageW(hwnd, BM_GETSTATE, None, None).0;
             let pressed = state & 4 != 0;
@@ -733,6 +746,10 @@ impl Theme {
                     );
                     p.card((244, 420, 620, 230), "");
                 }
+                Page::Storage => {
+                    p.card((244, 196, 620, 148), "Archive overview");
+                    p.card((244, 346, 620, 294), "");
+                }
                 Page::Diagnostics => {
                     p.card((244, 196, 620, 138), "Automatic ERS capacity");
                     p.card((244, 354, 620, 286), "Live diagnostics");
@@ -946,6 +963,11 @@ impl Painter<'_> {
             Page::Recorder => {
                 self.round((15, 13, 23, 23), SIDE, colour, 5);
                 self.round((21, 19, 11, 11), colour, colour, 11);
+            }
+            Page::Storage => {
+                self.round((14, 13, 25, 22), SIDE, colour, 4);
+                self.line(15, 21, 38, 21, colour);
+                self.line(29, 28, 34, 28, colour);
             }
             Page::Diagnostics => {
                 for (x, y, h) in [(16, 25, 9), (25, 17, 17), (34, 11, 23)] {
