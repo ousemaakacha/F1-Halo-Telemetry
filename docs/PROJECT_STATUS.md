@@ -1,42 +1,83 @@
 # Stato Race Performance Intelligence
 
-## Stato corrente RIE v7.3 — post-audit, 11 dicembre 2026
+## Stato corrente RIE v7.3 — Double Flashback, 12 dicembre 2026
 
-**Protezioni PASS (9/9). Automatic + Hotkey PASS nel test reale dichiarato e
-corroborato da report, journal e log. Validation Gate CLOSED; Fase 2 CLOSED,
-non autorizzata.** Nessuna nuova build o modifica funzionale.
-Build confermata: `rie-07bcea3df586-0.2.0-a50540438087317f-release`.
+**V6-B Double Flashback Same Lap PASS. Esclusione giro 2 EXPECTED BEHAVIOR.
+Replay/integrità/protezione PASS. Validation Gate globale CLOSED;
+Fase 2 CLOSED, non autorizzata.**
+Build invariata: `rie-07bcea3df586-0.2.0-a50540438087317f-release`.
 
-Registro persistente valido, riletto in due processi CLI dopo gli startup
-applicativi osservati: tutti i 9 ID dell'audit hanno `protected=true`,
-`protection_locked=false` e cleanup bloccato da `Protected dataset`.
-AUD-01 chiuso per questi 9 ID. I 43 file associati sono invariati rispetto
-al precedente audit. Nessuna protezione reale modificata da questo controllo.
+Cattura Manual `18f0a1cd656b2780-fb8`, report
+`sessione-1797114524213-4024-1.report.json`. Manifest, parti, run e diagnostica
+individuati tramite Capture ID nei JSON e confermati negli header, senza
+inferire i percorsi dai nomi. Dominio EA UID 2167616535688398980, player 21,
+generation 2/epoca 0 invariati; Practice 1, track 0/5276 m, formato 2026/year 25.
 
-Report `sessione-1796986270213-1944-3.report.json`, Capture ID
-`18f02d7869728770-798`: Automatic, Stop Hotkey #7, 2.415 frame, 0 UDP/perdite,
-complete e integrity_verified true, export finalizzato. Presa in carico 6,662 ms;
-Stop fino a Saved verificato 46,146 ms. Stesso processo ed epoca 0 delle catture
-precedenti; guida/pausa senza riavvio sulla stessa chiave, nuovi Start Lifecycle
-su generation distinte. Nuova sessione autentica attestata dall'utente, coerente
-con log Waiting/TT; nessun video indipendente del menu dichiarato.
+History raw conferma **1:22.884 / 1:21.907 / 1:21.049**, flags validi 0x0F,
+tre Confirmed. Giri 1/3 eligible; giro 2 Coherent e descrittivo, ma escluso
+soltanto per **flashback**, con flashbacks=2. Due eventi/rollback supportati,
+zero irrisolti, progress_reversal_observations=0, **un solo completato rifiutato**.
 
-Il PID 1944 ha prodotto 3 catture, inclusa un'intermedia di 30 frame/459,231 ms
-con generation diversa. Tutte complete, verificate e isolate: **3 replay/4.921
-frame PASS**, intera analysis e footer uguali ai rispettivi run. Il precedente
-totale di 415 test/57 replay/7 benchmark PASS resta storico e non è stato
-rieseguito. I 129 input compilati e gli SHA ufficiali sono invariati; audit e
-snapshot storici del gate preservati.
+Entrambi i restore target sono nel giro 2: **frame 8997 / 242,2324676513672 s**
+e **frame 10922 / 274,23101806640625 s**. Timeline **0→1 e 1→2**. Ricostruzione
+separata: **128 e 171 campioni annullati, 299 unici**, nessuna sovrapposizione
+o intersezione con il ramo finale. Prefissi conservati 113/483; giro 2 finale
+949 campioni, provenienza 113/370/466 dalle timeline 0/1/2, ramo monotono.
 
-Le 3 nuove catture PID 1944 non hanno ancora Protect persistente: cleanup oggi
-bloccato dai JSON irrisolti. **Prossima azione utente: proteggere questi 3 ID**
-(elenco nel report). Prossimo test reale residuo: parte B Manual/Hotkey da Saved.
-Restano riconnessione controllata, prove reali del gate, endurance, online, FPS,
-annotazioni e limiti storage già documentati. Nessun commit/push o sviluppo v7.4.
+**Riferimento e riferimento confermato finali: giro 3**, 1:21.049. Comparison
+effettivamente pubblicato sul **giro 1 contro il 3: +1835 ms**; giro 3 senza
+autoconfronto, giro 2 senza comparison. Nessun comparison storico del giro 3
+contro il precedente riferimento 1 dedotto. Setup completo e BB **56%**,
+compound/meteo/TC/ABS compatibili; 1054 punti trace e 51 microsettori
+ricalcolati dai soli giri puliti. Pace count 2, mean/median 81966,5 ms.
+Track model assente: soltanto due eligible contro il minimo invariato di tre.
+Fuel/età gomme diversi non certificano accuratezza o causalità del coach.
 
-[Post-audit aggiornato](RIE_V7_3_POST_AUDIT_UPDATE.md),
-[audit storico invariato](RIE_V7_3_FINAL_VALIDATION_AUDIT.md),
-[evidenze nuove](../.cache/rie-v7-3-post-audit-20261211-1944/post-audit-evidence.json).
+Avvio Waiting con tre contesti iniziali senza giri/riferimenti: UDP UID 0
+(213 frame), due contesti Live (342 frame). Il contesto EA contiene 121508
+frame; totale **101349 Mixed, 20372 Udp, 342 Swofty**. UID Live distinto,
+SDK 10. Un raw BUTN UID 0 è un placeholder iniziale, non una sessione guidata.
+Una riconnessione per reader nel delta, zero provider restart; rifiuti di
+lettura/fusione documentati senza equipararli a perdite recorder.
+
+**122063 frame, 134399 raw UDP, tre segmenti/630114079 B**, complete e
+integrity_verified true, 0 input persi. Intera analysis export/run/replay
+normalizzato identica. Reparse raw coerente sulle invarianti e comparison
+integrale: 164 differenze nel contesto canonico abbinato, 651 nell'intera
+analysis con contesti iniziali; nessuna falsa differenza di generation EA.
+Journal 18 eventi/0 omessi, Start Hotkey, Stop Ui e Saved in **2,893513 s**.
+Export finalizzato, protezione persistente true/locked false, registro valido,
+blocco cleanup `Protected dataset` su due inventari da processi CLI nuovi.
+
+Recuperi metadata dopo **4,987383 e 4,990059 s**, margini **12,617/9,941 ms**
+entro il budget invariato di 5 s; ritardi maggiori non certificati. Caution
+osservata solo nel giro 4 incompleto, dopo il completamento del giro 3:
+nessuna contaminazione dei tre completati. Nessun nuovo bug P0–P3 confermato.
+
+Chiusi i due Flashback nello stesso giro con tagli disgiunti e riferimenti
+puliti. V6-A, V6-B in giri distinti e Cross-Finish restano PASS nei rispettivi
+perimetri. Restano revoca di riferimento già eligible, secondo target
+anteriore al primo anchor, revoca tardiva History, interruzioni/riconnessione
+Automatic, altre modalità/piste, online/traffico/privacy, endurance/prestazioni,
+annotazioni coach e limiti storage/ambiente del vecchio audit. Gate storici invariati.
+
+**Unico prossimo test: revoca di un best lap già Confirmed ed eligible**,
+tramite un Flashback oltre linea. Due giri puliti con il secondo più veloce,
+History prima del restore, target prima della linea del giro 2, nuova
+percorrenza/conferma; Saved/Export/Protect e note originali. L'audit deve
+verificare che il best fosse davvero eligible prima della revoca: il vecchio
+Cross-Finish revocava un giro già escluso. Protocollo preciso nella certificazione.
+
+Nessuna nuova build, modifica Rust/UI, dati, Protected o impostazioni;
+nessun Reset acquisition, avvio/arresto di RIE/F1/Swofty/gateway, commit/push,
+v7.4 o apertura Fase 2. 129 input compilati e release preservati; verifica
+prima/dopo su 601 originali, con la sola sezione corrente qui aggiornata.
+Cronologia e modifiche preesistenti preservate. I precedenti check di
+compilazione/test/benchmark non sono stati rieseguiti nell'audit documentale.
+
+[Certificazione Double Flashback](RIE_V7_3_V6B_DOUBLE_FLASHBACK_CERTIFICATION.md),
+[Cross-Finish precedente](RIE_V7_3_V6B_CROSS_FINISH_CERTIFICATION.md),
+[evidenze](../.cache/rie-v7-3-v6b-double-20261212-4024/certification-evidence.json).
 
 ## Recorder e storage RIE v7.3 — 11 dicembre 2026
 
