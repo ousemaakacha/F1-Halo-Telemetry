@@ -1,83 +1,60 @@
 # Stato Race Performance Intelligence
 
-## Stato corrente RIE v7.3 — Double Flashback, 12 dicembre 2026
+## Stato corrente RIE v7.3 — V6-C Diagnostic Instrumentation, 13 dicembre 2026
 
-**V6-B Double Flashback Same Lap PASS. Esclusione giro 2 EXPECTED BEHAVIOR.
-Replay/integrità/protezione PASS. Validation Gate globale CLOSED;
-Fase 2 CLOSED, non autorizzata.**
-Build invariata: `rie-07bcea3df586-0.2.0-a50540438087317f-release`.
+**Candidata diagnostica READY_FOR_CONTROLLED_REAL_V6C. Prova reale NOT_TESTED.
+V6-C storico PARTIAL. Validation Gate globale CLOSED; Fase 2 CLOSED.**
 
-Cattura Manual `18f0a1cd656b2780-fb8`, report
-`sessione-1797114524213-4024-1.report.json`. Manifest, parti, run e diagnostica
-individuati tramite Capture ID nei JSON e confermati negli header, senza
-inferire i percorsi dai nomi. Dominio EA UID 2167616535688398980, player 21,
-generation 2/epoca 0 invariati; Practice 1, track 0/5276 m, formato 2026/year 25.
+Build isolata `rie-36e033e9e8cc-0.2.0-64b66b41be7078a3-release`,
+app 0.2.0, algoritmo `rie-deterministic-7.3`, Frame 2, test_sources=false.
+EXE: `.cache/rie-v7-3-v6c-diagnostics-20261213/target/release/f1-halo-telemetry.exe`.
+SHA-256: `4f195366017f9e454d0f5b707df2954e57199061aa4537200041a64f40f72a7b`.
+La release validata `rie-07bcea3df586-0.2.0-a50540438087317f-release` resta
+invariata e non sostituita. Nessun programma in uso avviato o riavviato.
 
-History raw conferma **1:22.884 / 1:21.907 / 1:21.049**, flags validi 0x0F,
-tre Confirmed. Giri 1/3 eligible; giro 2 Coherent e descrittivo, ma escluso
-soltanto per **flashback**, con flashbacks=2. Due eventi/rollback supportati,
-zero irrisolti, progress_reversal_observations=0, **un solo completato rifiutato**.
+**SessionKey corrente/bloccata/realmente valutata esportabile da Saved:**
+tupla completa source_epoch/session_uid/session_generation/live_source,
+mode applicato, phase, sospensione, Capture ID, explicit block e contatori
+Start Lifecycle/catture. Sequenza analitica monotona, origine EA opzionale,
+età/freschezza, ripubblicazione e contesto cached restano distinti. Il nuovo
+export osserva lo stato; non esegue lifecycle aggiuntivi o riarmo.
 
-Entrambi i restore target sono nel giro 2: **frame 8997 / 242,2324676513672 s**
-e **frame 10922 / 274,23101806640625 s**. Timeline **0→1 e 1→2**. Ricostruzione
-separata: **128 e 171 campioni annullati, 299 unici**, nessuna sovrapposizione
-o intersezione con il ramo finale. Prefissi conservati 113/483; giro 2 finale
-949 campioni, provenienza 113/370/466 dalle timeline 0/1/2, ramo monotono.
+**UDP Missing/Ready/Stale bounded:** 32 eventi, Instant originale accepted,
+deadline FAST_TTL 500 ms, transizioni osservate con Unix ms, primo accepted
+di ritorno e gap accepted-to-accepted. Received e accepted rimangono separati;
+Live/Official non attestano un ritorno EA. Il silenzio viene osservato senza
+pubblicare frame sintetici. Età pubblicazione, skip ed espulsioni sono espliciti.
+Journal originale a 128 eventi, aggiornato fino al nuovo Export. Analysis,
+acquisition, capture e sidecar storici non diventano dati runtime del nuovo export.
 
-**Riferimento e riferimento confermato finali: giro 3**, 1:21.049. Comparison
-effettivamente pubblicato sul **giro 1 contro il 3: +1835 ms**; giro 3 senza
-autoconfronto, giro 2 senza comparison. Nessun comparison storico del giro 3
-contro il precedente riferimento 1 dedotto. Setup completo e BB **56%**,
-compound/meteo/TC/ABS compatibili; 1054 punti trace e 51 microsettori
-ricalcolati dai soli giri puliti. Pace count 2, mean/median 81966,5 ms.
-Track model assente: soltanto due eligible contro il minimo invariato di tre.
-Fuel/età gomme diversi non certificano accuratezza o causalità del coach.
+**427 test PASS / 0 FAIL / 0 ignored / 1 filtered**, inclusi 13 nuovi;
+serie mirata 16/0. Escluso soltanto il test preesistente che avvia l'EXE gateway,
+vietato dalla richiesta; non viene dichiarato PASS. Fmt, check all-targets,
+Clippy all-targets/all-features `-D warnings`, release e quattro benchmark PASS.
+**56 replay PASS / 0 FAIL / zero differenze nell'intera analysis** nella stessa
+modalità. Le differenze raw/normalizzato storiche restano documentate.
+Diagnostica UDP: zero allocazioni Rust su 100.000 receipt e poll sintetici.
+Prestazioni locali e limiti di misura sono nel report; nessuna prova FPS/gioco.
 
-Avvio Waiting con tre contesti iniziali senza giri/riferimenti: UDP UID 0
-(213 frame), due contesti Live (342 frame). Il contesto EA contiene 121508
-frame; totale **101349 Mixed, 20372 Udp, 342 Swofty**. UID Live distinto,
-SDK 10. Un raw BUTN UID 0 è un placeholder iniziale, non una sessione guidata.
-Una riconnessione per reader nel delta, zero provider restart; rifiuti di
-lettura/fusione documentati senza equipararli a perdite recorder.
+**948 originali verificati; 323 file exports e dataset Protected invariati.**
+Cinque input compilati modificati, un file nuovo; 124 input originali invariati.
+Policy Signal/lifecycle, parser, SourceManager, normalizzazione, schema Frame,
+motore e storage invariati. Prefisso e cronologia successiva di questo documento
+conservati byte per byte. Certificazioni e snapshot gate storici immutati.
+Nessun cambio gateway/porte/Protected, cattura reale, Reset, cancellazione,
+migrazione, distribuzione, commit/push o sviluppo v7.4.
 
-**122063 frame, 134399 raw UDP, tre segmenti/630114079 B**, complete e
-integrity_verified true, 0 input persi. Intera analysis export/run/replay
-normalizzato identica. Reparse raw coerente sulle invarianti e comparison
-integrale: 164 differenze nel contesto canonico abbinato, 651 nell'intera
-analysis con contesti iniziali; nessuna falsa differenza di generation EA.
-Journal 18 eventi/0 omessi, Start Hotkey, Stop Ui e Saved in **2,893513 s**.
-Export finalizzato, protezione persistente true/locked false, registro valido,
-blocco cleanup `Protected dataset` su due inventari da processi CLI nuovi.
+Il Disabled volontario successivo del pilota resta chiarito, non un bug.
+Stop & Save e replay/integrità/protezione storici restano PASS; B PARTIAL,
+C/D INCONCLUSIVE nella certificazione V6-C, che non viene riscritta.
+Un solo prossimo passo prioritario: **eseguire il V6-C reale controllato sulla
+candidata, conservando i nuovi export E0/E1/E2 secondo il §15 del report**.
 
-Recuperi metadata dopo **4,987383 e 4,990059 s**, margini **12,617/9,941 ms**
-entro il budget invariato di 5 s; ritardi maggiori non certificati. Caution
-osservata solo nel giro 4 incompleto, dopo il completamento del giro 3:
-nessuna contaminazione dei tre completati. Nessun nuovo bug P0–P3 confermato.
-
-Chiusi i due Flashback nello stesso giro con tagli disgiunti e riferimenti
-puliti. V6-A, V6-B in giri distinti e Cross-Finish restano PASS nei rispettivi
-perimetri. Restano revoca di riferimento già eligible, secondo target
-anteriore al primo anchor, revoca tardiva History, interruzioni/riconnessione
-Automatic, altre modalità/piste, online/traffico/privacy, endurance/prestazioni,
-annotazioni coach e limiti storage/ambiente del vecchio audit. Gate storici invariati.
-
-**Unico prossimo test: revoca di un best lap già Confirmed ed eligible**,
-tramite un Flashback oltre linea. Due giri puliti con il secondo più veloce,
-History prima del restore, target prima della linea del giro 2, nuova
-percorrenza/conferma; Saved/Export/Protect e note originali. L'audit deve
-verificare che il best fosse davvero eligible prima della revoca: il vecchio
-Cross-Finish revocava un giro già escluso. Protocollo preciso nella certificazione.
-
-Nessuna nuova build, modifica Rust/UI, dati, Protected o impostazioni;
-nessun Reset acquisition, avvio/arresto di RIE/F1/Swofty/gateway, commit/push,
-v7.4 o apertura Fase 2. 129 input compilati e release preservati; verifica
-prima/dopo su 601 originali, con la sola sezione corrente qui aggiornata.
-Cronologia e modifiche preesistenti preservate. I precedenti check di
-compilazione/test/benchmark non sono stati rieseguiti nell'audit documentale.
-
-[Certificazione Double Flashback](RIE_V7_3_V6B_DOUBLE_FLASHBACK_CERTIFICATION.md),
-[Cross-Finish precedente](RIE_V7_3_V6B_CROSS_FINISH_CERTIFICATION.md),
-[evidenze](../.cache/rie-v7-3-v6b-double-20261212-4024/certification-evidence.json).
+[Report diagnostico](RIE_V7_3_V6C_DIAGNOSTIC_INSTRUMENTATION_REPORT.md),
+[QA](../.cache/rie-v7-3-v6c-diagnostics-20261213/qa-summary.json),
+[build e hash](../.cache/rie-v7-3-v6c-diagnostics-20261213/candidate-build.json),
+[replay](../.cache/rie-v7-3-v6c-diagnostics-20261213/replays/results.json),
+[conservazione](../.cache/rie-v7-3-v6c-diagnostics-20261213/preservation-final.json).
 
 ## Recorder e storage RIE v7.3 — 11 dicembre 2026
 

@@ -83,6 +83,38 @@ fn main() {
     println!(
         "case,allocation_or_reallocation_calls,total_requested_bytes,peak_live_requested_bytes,remaining_bytes"
     );
+    {
+        use f1_halo_telemetry::{
+            telemetry::{Header, Snapshot},
+            udp::diagnostics::{Observer, Shared},
+        };
+        use std::time::{Duration, Instant};
+        let clock = Instant::now();
+        let mut observer = Observer::new(Shared::new(clock), clock);
+        let mut snapshot = Snapshot::default();
+        let mut header = Header {
+            format: 2026,
+            session_uid: 42,
+            packet_id: 6,
+            ..Default::default()
+        };
+        count("udp_diagnostics_100k_receipts_and_silence_polls", || {
+            for frame in 1..=100_000 {
+                let at = clock + Duration::from_millis(u64::from(frame));
+                snapshot.counters.received += 1;
+                snapshot.counters.accepted += 1;
+                header.frame = frame;
+                observer.received(black_box(&snapshot), Some(black_box(header)), at);
+                observer.tick(at);
+            }
+            observer.tick(clock + Duration::from_secs(101));
+        });
+        assert_eq!(
+            CALLS.load(Ordering::Relaxed),
+            0,
+            "UDP diagnostic hot path must not allocate"
+        );
+    }
     count("engine_801_frames", || {
         let mut engine = Engine::default();
         for frame in &frames {

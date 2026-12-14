@@ -32,6 +32,7 @@ fn main() {
         "Synthetic CPU operations only; no socket, mapping, rendering, optical latency or game FPS."
     );
     println!("case,samples,mean_ns,p95_ns,p99_ns");
+    diagnostic_benchmarks();
     let bytes = include_bytes!("../tests/fixtures/swofty-live-v1.bin");
     measure("parse_official", || {
         black_box(parse_official(black_box(include_bytes!(
@@ -76,4 +77,42 @@ fn main() {
             black_box(manager.snapshots(black_box(&source), black_box(now)));
         });
     }
+}
+
+fn diagnostic_benchmarks() {
+    use f1_halo_telemetry::{
+        telemetry::Header,
+        udp::diagnostics::{Observer, Shared},
+    };
+    use std::time::Duration;
+    let start = Instant::now();
+    let shared = Shared::new(start);
+    let mut observer = Observer::new(shared, start);
+    let mut snapshot = Snapshot::default();
+    let mut header = Header {
+        format: 2026,
+        session_uid: 42,
+        packet_id: 6,
+        ..Default::default()
+    };
+    measure("udp_diagnostics_accepted", || {
+        header.frame += 1;
+        snapshot.counters.accepted += 1;
+        snapshot.counters.received += 1;
+        observer.received(
+            black_box(&snapshot),
+            Some(black_box(header)),
+            Instant::now(),
+        );
+    });
+    measure("udp_diagnostics_silence_poll", || {
+        observer.tick(Instant::now())
+    });
+    let mut synthetic_at = Instant::now();
+    measure("udp_diagnostics_gap_transitions", || {
+        synthetic_at += Duration::from_secs(1);
+        observer.tick(synthetic_at);
+        header.frame += 1;
+        observer.received(black_box(&snapshot), Some(black_box(header)), synthetic_at);
+    });
 }

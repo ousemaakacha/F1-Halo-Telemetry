@@ -50,6 +50,12 @@ pub struct Feed {
 }
 
 impl Feed {
+    pub(crate) fn udp_diagnostics(&self) -> Option<crate::udp::diagnostics::Observer> {
+        self.controlled.as_ref().map(|feed| {
+            crate::udp::diagnostics::Observer::new(feed.udp_diagnostics.clone(), Instant::now())
+        })
+    }
+
     pub fn snapshot(&self, snapshot: Snapshot, now: Instant) {
         self.observation(snapshot, now, true);
     }
@@ -282,7 +288,7 @@ impl Worker {
                         }
                         Input::Snapshot(snapshot, now, preceding_losses, analyze) => {
                             if let Some(feed) = &controlled {
-                                feed.observe(&snapshot, now);
+                                feed.observe_analytical(&snapshot, now, analyze);
                             }
                             acquisition =
                                 Some(AcquisitionDiagnostics::observe(&snapshot, start, now));

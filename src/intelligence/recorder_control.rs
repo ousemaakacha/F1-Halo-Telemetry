@@ -10,6 +10,7 @@ use super::{
 };
 use crate::telemetry::sources::AnalysisState;
 use crate::telemetry::{Connection, Snapshot, sources::ActiveSource, state::DAMAGE_TTL};
+use crate::udp::diagnostics::{Shared as UdpDiagnostics, Timestamp, micros};
 use serde::{Deserialize, Serialize};
 use std::{
     fs, io,
@@ -200,6 +201,62 @@ pub struct Preferences {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct SessionKey(u64, u64, u64, bool);
 
+// Diagnostic projection only. SessionKey equality and lifecycle policy remain authoritative.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+struct SessionKeyDiagnostic {
+    source_epoch: u64,
+    session_uid: u64,
+    session_generation: u64,
+    live_source: bool,
+}
+impl From<SessionKey> for SessionKeyDiagnostic {
+    fn from(key: SessionKey) -> Self {
+        Self {
+            source_epoch: key.0,
+            session_uid: key.1,
+            session_generation: key.2,
+            live_source: key.3,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+enum ObservationKind {
+    NewEaPacket,
+    RepublishedSnapshot,
+    RepeatedEaContext,
+    CachedSignal,
+    LiveObservation,
+    Unavailable,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Observation {
+    sequence: u64,
+    observed: Instant,
+    processed: Instant,
+    ea_received: Option<Instant>,
+    session_received: Option<Instant>,
+    ea_accepted: u64,
+    kind: ObservationKind,
+    republished: bool,
+    new_ea_receipt: bool,
+    analytical_ingest_requested: bool,
+    received_fallback: bool,
+}
+
+#[derive(Clone, Copy, Debug, Serialize)]
+struct LifecycleEvaluation {
+    sequence: u64,
+    evaluated: Timestamp,
+    observation_sequence: u64,
+    key: Option<SessionKeyDiagnostic>,
+    valid_at_observation: bool,
+    signal_age_us: u64,
+    blocked_key_before: Option<SessionKeyDiagnostic>,
+    explicit_block_before: bool,
+}
+
 #[derive(Clone, Copy, Debug)]
 struct Signal {
     key: Option<SessionKey>,
@@ -208,6 +265,7 @@ struct Signal {
     paused: bool,
     received: Instant,
     provider_restarts: u64,
+    observation: Observation,
 }
 impl Signal {
     fn from_snapshot(snapshot: &Snapshot, now: Instant) -> Self {
@@ -237,6 +295,26 @@ impl Signal {
             paused: session.is_some_and(|s| s.value.paused) || live.is_some_and(|s| s.value.paused),
             received: snapshot.last_packet.unwrap_or(now),
             provider_restarts: snapshot.sources.live_reader.provider_restarts,
+            observation: Observation {
+                sequence: 0,
+                observed: now,
+                processed: Instant::now(),
+                // A Swofty snapshot also has last_packet; it must never attest an EA receipt.
+                ea_received: snapshot.last_packet.filter(|_| {
+                    !live_source
+                        && snapshot.source != Connection::Demo
+                        && snapshot
+                            .header
+                            .is_some_and(|h| matches!(h.format, 2025 | 2026))
+                }),
+                session_received: session.map(|s| s.received),
+                ea_accepted: snapshot.counters.accepted,
+                kind: ObservationKind::Unavailable,
+                republished: false,
+                new_ea_receipt: false,
+                analytical_ingest_requested: true,
+                received_fallback: snapshot.last_packet.is_none(),
+            },
         }
     }
 }
@@ -258,6 +336,7 @@ pub struct RecorderFeed {
     signal: Arc<Mutex<Option<Signal>>>,
     acquisition: Arc<Mutex<Option<AcquisitionDiagnostics>>>,
     clock: Instant,
+    pub(crate) udp_diagnostics: UdpDiagnostics,
 }
 impl RecorderFeed {
     pub fn recording(&self) -> bool {
@@ -285,9 +364,40 @@ impl RecorderFeed {
         }
     }
     pub fn observe(&self, snapshot: &Snapshot, now: Instant) {
+        self.observe_analytical(snapshot, now, true);
+    }
+    pub(crate) fn observe_analytical(&self, snapshot: &Snapshot, now: Instant, analyze: bool) {
         // Called on the RIE worker; this copy-only lock must not drop a one-shot SEND.
-        *self.signal.lock().unwrap_or_else(|e| e.into_inner()) =
-            Some(Signal::from_snapshot(snapshot, now));
+        {
+            let mut current = self.signal.lock().unwrap_or_else(|e| e.into_inner());
+            let mut signal = Signal::from_snapshot(snapshot, now);
+            let o = &mut signal.observation;
+            o.sequence = current.map_or(1, |s| s.observation.sequence.saturating_add(1));
+            let repeated_ea = o.ea_received.is_some()
+                && current.is_some_and(|s| {
+                    s.observation.ea_received == o.ea_received
+                        && s.observation.ea_accepted == o.ea_accepted
+                });
+            o.analytical_ingest_requested = analyze;
+            o.republished = repeated_ea && !analyze;
+            o.new_ea_receipt = o.ea_received.is_some() && !repeated_ea;
+            o.kind = if o.ea_received.is_some_and(|at| {
+                now.saturating_duration_since(at) > crate::telemetry::state::FAST_TTL
+            }) {
+                ObservationKind::CachedSignal
+            } else if o.new_ea_receipt {
+                ObservationKind::NewEaPacket
+            } else if signal.key.is_some_and(|key| key.3) {
+                ObservationKind::LiveObservation
+            } else if o.republished {
+                ObservationKind::RepublishedSnapshot
+            } else if o.ea_received.is_some() {
+                ObservationKind::RepeatedEaContext
+            } else {
+                ObservationKind::Unavailable
+            };
+            *current = Some(signal);
+        }
         if let Ok(mut acquisition) = self.acquisition.try_lock() {
             *acquisition = Some(AcquisitionDiagnostics::observe(snapshot, self.clock, now));
         }
@@ -349,6 +459,7 @@ impl RecorderService {
             signal: Arc::new(Mutex::new(None)),
             acquisition: Arc::new(Mutex::new(None)),
             clock,
+            udp_diagnostics: UdpDiagnostics::new(clock),
         };
         let mut disk = Disk {
             preferences,
@@ -369,6 +480,9 @@ impl RecorderService {
             journal: journal.clone(),
             command_context: None,
             explicit_block: None,
+            last_evaluation: None,
+            captures_opened: 0,
+            lifecycle_start_attempts: 0,
             storage: storage.handle.clone(),
         };
         let thread = thread::Builder::new()
@@ -629,6 +743,9 @@ struct Disk {
     journal: Journal,
     command_context: Option<(u64, Origin, Instant)>,
     explicit_block: Option<Signal>,
+    last_evaluation: Option<LifecycleEvaluation>,
+    captures_opened: u64,
+    lifecycle_start_attempts: u64,
     storage: super::storage::Handle,
 }
 fn command_event(
@@ -727,6 +844,12 @@ impl Disk {
                 "Start",
             ));
         }
+        if self
+            .command_context
+            .is_some_and(|(_, origin, _)| origin == Origin::Lifecycle)
+        {
+            self.lifecycle_start_attempts = self.lifecycle_start_attempts.saturating_add(1);
+        }
         self.begin_inner(explicit, key);
         self.command_context = previous;
     }
@@ -793,6 +916,7 @@ impl Disk {
         })();
         match result {
             Ok(capture) => {
+                self.captures_opened = self.captures_opened.saturating_add(1);
                 let mut status = self.status.write().unwrap_or_else(|e| e.into_inner());
                 let stop_requested = status.phase == Phase::StopRequested;
                 *status = RecorderStatus {
@@ -1076,6 +1200,21 @@ impl Disk {
         }
         let signal = *self.feed.signal.lock().unwrap_or_else(|e| e.into_inner());
         let Some(signal) = signal else { return };
+        self.last_evaluation = Some(LifecycleEvaluation {
+            sequence: self
+                .last_evaluation
+                .map_or(1, |e| e.sequence.saturating_add(1)),
+            evaluated: Timestamp::observe(self.clock, now),
+            observation_sequence: signal.observation.sequence,
+            key: signal.key.map(Into::into),
+            valid_at_observation: signal.valid,
+            signal_age_us: now
+                .saturating_duration_since(signal.received)
+                .as_micros()
+                .min(u128::from(u64::MAX)) as u64,
+            blocked_key_before: self.blocked_key.map(Into::into),
+            explicit_block_before: self.explicit_block.is_some(),
+        });
         if let Some(mut blocked) = self.explicit_block {
             if let (Some(previous), Some(current)) = (blocked.key, signal.key) {
                 if current.0 != previous.0 {
@@ -1197,6 +1336,68 @@ impl Disk {
             };
         }
     }
+    fn runtime_diagnostics(&self, now: Instant) -> serde_json::Value {
+        // Export observes existing state only; it must not evaluate or rearm the lifecycle.
+        let signal = *self.feed.signal.lock().unwrap_or_else(|e| e.into_inner());
+        let status = self
+            .status
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+        let current_signal = signal.map(|s| {
+            let o = s.observation;
+            let age = |at: Instant| now.saturating_duration_since(at).as_micros().min(u128::from(u64::MAX)) as u64;
+            let ea_fresh = o.ea_received.is_some_and(|at| now.saturating_duration_since(at) <= crate::telemetry::state::FAST_TTL);
+            let session_fresh = o.session_received.is_some_and(|at| now.saturating_duration_since(at) <= DAMAGE_TTL);
+            serde_json::json!({
+                "key": s.key.map(SessionKeyDiagnostic::from),
+                "observation_sequence": o.sequence,
+                "observed_monotonic_us": micros(self.clock, o.observed),
+                "processed_monotonic_us": micros(self.clock, o.processed),
+                "observation_age_us": age(o.observed),
+                "observation_kind": o.kind,
+                "republished_snapshot": o.republished,
+                "new_ea_receipt": o.new_ea_receipt,
+                "analytical_ingest_requested": o.analytical_ingest_requested,
+                "ea_original_received_monotonic_us": o.ea_received.map(|at| micros(self.clock, at)),
+                "ea_age_us": o.ea_received.map(age),
+                "ea_accepted_at_observation": o.ea_accepted,
+                "ea_fresh_at_observation": o.ea_received.is_some_and(|at| o.observed.saturating_duration_since(at) <= crate::telemetry::state::FAST_TTL),
+                "ea_fresh_at_export": ea_fresh,
+                "cached_ea_at_export": o.ea_received.is_some() && !ea_fresh,
+                "session_original_received_monotonic_us": o.session_received.map(|at| micros(self.clock, at)),
+                "session_age_us": o.session_received.map(age),
+                "session_fresh_at_export": session_fresh,
+                "valid_at_observation": s.valid,
+                "valid_at_export": s.valid && session_fresh,
+                "policy_received_monotonic_us": micros(self.clock, s.received),
+                "policy_received_uses_observation_fallback": o.received_fallback,
+                "signal_age_us": age(s.received), "ended": s.ended, "paused": s.paused,
+                "provider_restarts": s.provider_restarts,
+            })
+        });
+        serde_json::json!({
+            "schema_version": 1,
+            "scope": "current_runtime_at_export_not_historical_capture",
+            "observed": Timestamp::observe(self.clock, now),
+            "build": crate::runtime::identity(),
+            "recorder": {
+                "applied_mode": self.preferences.mode, "phase": status.phase,
+                "automatic_suspended": status.automatic_suspended,
+                "selected_capture_id": status.capture_id,
+                "current_signal": current_signal,
+                "blocked_key": self.blocked_key.map(SessionKeyDiagnostic::from),
+                "explicit_block": self.explicit_block.is_some(),
+                "explicit_block_key": self.explicit_block.and_then(|s| s.key).map(SessionKeyDiagnostic::from),
+                "active_capture_key": self.current.as_ref().and_then(|c| c.key).map(SessionKeyDiagnostic::from),
+                "last_lifecycle_evaluation": self.last_evaluation,
+                "captures_opened": self.captures_opened,
+                "lifecycle_start_attempts": self.lifecycle_start_attempts,
+                "analysis_queue_dropped_inputs": self.analysis_losses.load(SeqCst),
+            },
+            "udp": self.feed.udp_diagnostics.snapshot(now),
+        })
+    }
     fn write_export(
         &self,
         mut report: serde_json::Value,
@@ -1212,6 +1413,7 @@ impl Disk {
         fs::create_dir_all(&self.preferences.directory)?;
         report["export"] = serde_json::json!({"capture_id":capture_id,"exported_unix_ms":crate::runtime::unix_ms(),"exporting_build":crate::runtime::identity(),"finalized":finalized});
         report["recorder_commands"] = serde_json::to_value(self.journal.snapshot())?;
+        report["runtime_diagnostics"] = self.runtime_diagnostics(Instant::now());
         let bytes = serde_json::to_vec_pretty(&report)?.len() as u64;
         if let Some(capture) = &self.current {
             if let Some(lease) = &capture.storage_lease {
@@ -2248,6 +2450,9 @@ mod tests {
             journal: Journal::new(Instant::now()),
             command_context: None,
             explicit_block: None,
+            last_evaluation: None,
+            captures_opened: 0,
+            lifecycle_start_attempts: 0,
             storage: service.storage.handle.clone(),
         }
     }
@@ -2615,6 +2820,254 @@ mod tests {
                 .unwrap()
                 .contains("No analytical frames")
         );
+    }
+
+    #[test]
+    fn diagnostic_signal_preserves_complete_key_and_original_ea_receive_time() {
+        let directory = Directory::new();
+        let disk = disk(&directory);
+        let now = Instant::now();
+        let mut snapshot = signal(now);
+        snapshot.header.as_mut().unwrap().format = 2025;
+        snapshot.source_epoch = 9;
+        snapshot.session_generation = 12;
+        snapshot.counters.accepted = 1;
+        disk.feed.observe(&snapshot, now);
+        let first = disk.runtime_diagnostics(now);
+        let signal = &first["recorder"]["current_signal"];
+        assert_eq!(
+            signal["key"],
+            serde_json::json!({"source_epoch":9,"session_uid":1,"session_generation":12,"live_source":false})
+        );
+        assert_eq!(signal["observation_kind"], "NewEaPacket");
+        assert_eq!(signal["new_ea_receipt"], true);
+        let original = signal["ea_original_received_monotonic_us"].clone();
+        disk.feed
+            .observe_analytical(&snapshot, now + Duration::from_millis(100), false);
+        let repeated = disk.runtime_diagnostics(now + Duration::from_millis(100));
+        let repeated = &repeated["recorder"]["current_signal"];
+        assert_eq!(repeated["observation_kind"], "RepublishedSnapshot");
+        assert_eq!(repeated["observation_sequence"], 2);
+        assert_eq!(repeated["new_ea_receipt"], false);
+        assert_eq!(repeated["ea_original_received_monotonic_us"], original);
+        assert_eq!(repeated["ea_age_us"], 100_000);
+        disk.feed.observe(&snapshot, now + Duration::from_secs(3));
+        let cached = disk.runtime_diagnostics(now + Duration::from_secs(3));
+        let cached = &cached["recorder"]["current_signal"];
+        assert_eq!(cached["observation_kind"], "CachedSignal");
+        assert_eq!(cached["ea_original_received_monotonic_us"], original);
+        assert_eq!(cached["ea_fresh_at_export"], false);
+        assert_eq!(cached["valid_at_export"], false);
+        assert_eq!(cached["ea_age_us"], 3_000_000);
+        // A newly received packet may already be stale when a delayed analytical worker sees it.
+        snapshot.last_packet = Some(now + Duration::from_secs(4));
+        snapshot.counters.accepted += 1;
+        disk.feed.observe(&snapshot, now + Duration::from_secs(7));
+        let delayed = disk.runtime_diagnostics(now + Duration::from_secs(7));
+        let delayed = &delayed["recorder"]["current_signal"];
+        assert_eq!(delayed["observation_kind"], "CachedSignal");
+        assert_eq!(delayed["new_ea_receipt"], true);
+        assert_eq!(delayed["republished_snapshot"], false);
+    }
+
+    #[test]
+    fn diagnostic_missing_or_live_signal_never_invents_an_ea_receipt_from_fallback() {
+        let directory = Directory::new();
+        let disk = disk(&directory);
+        let now = Instant::now();
+        let mut snapshot = signal(now);
+        snapshot.last_packet = None;
+        disk.feed.observe(&snapshot, now);
+        let missing = disk.runtime_diagnostics(now);
+        let missing = &missing["recorder"]["current_signal"];
+        assert!(missing["ea_original_received_monotonic_us"].is_null());
+        assert_eq!(missing["policy_received_uses_observation_fallback"], true);
+        snapshot.last_packet = Some(now);
+        snapshot.header.as_mut().unwrap().format = 2026;
+        snapshot.sources.analysis_active = Some(ActiveSource::Swofty);
+        disk.feed.observe(&snapshot, now);
+        let live = disk.runtime_diagnostics(now);
+        assert_eq!(
+            live["recorder"]["current_signal"]["key"]["live_source"],
+            true
+        );
+        assert!(live["recorder"]["current_signal"]["ea_original_received_monotonic_us"].is_null());
+        assert_eq!(
+            live["recorder"]["current_signal"]["observation_kind"],
+            "LiveObservation"
+        );
+    }
+
+    #[test]
+    fn diagnostic_export_tracks_actual_evaluation_without_running_extra_lifecycle() {
+        let directory = Directory::new();
+        let mut disk = disk(&directory);
+        let now = Instant::now();
+        let mut snapshot = signal(now);
+        disk.feed.observe(&snapshot, now);
+        disk.lifecycle(now);
+        let evaluated = disk.last_evaluation.unwrap();
+        assert_eq!(evaluated.sequence, 1);
+        snapshot.session_generation += 1;
+        disk.feed.observe(&snapshot, now + Duration::from_millis(1));
+        disk.export().unwrap();
+        let path = disk.status.read().unwrap().exported_report.clone().unwrap();
+        let report: serde_json::Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+        let recorder = &report["runtime_diagnostics"]["recorder"];
+        assert_eq!(
+            recorder["last_lifecycle_evaluation"]["observation_sequence"],
+            1
+        );
+        assert_eq!(recorder["current_signal"]["observation_sequence"], 2);
+        assert_eq!(
+            recorder["last_lifecycle_evaluation"]["key"]["session_generation"],
+            1
+        );
+        assert_eq!(recorder["current_signal"]["key"]["session_generation"], 2);
+        assert_eq!(disk.last_evaluation.unwrap().sequence, 1);
+        assert_eq!(disk.captures_opened, 1);
+        disk.preferences.mode = Mode::Disabled;
+        disk.lifecycle(now);
+        assert_eq!(disk.last_evaluation.unwrap().sequence, 1);
+        finish_disk(&mut disk);
+    }
+
+    #[test]
+    fn diagnostic_saved_exports_refresh_runtime_and_journal_preserving_protected_history() {
+        let directory = Directory::new();
+        let mut service = directory.service(Mode::Automatic);
+        let feed = service.feed();
+        let now = Instant::now();
+        let mut snapshot = signal(now);
+        snapshot.header.as_mut().unwrap().format = 2025;
+        snapshot.counters.accepted = 1;
+        feed.observe(&snapshot, now);
+        wait(&service, |s| s.recording);
+        let mut frame = synthetic::session()[0].clone();
+        frame.context.identity.source = Source::Udp;
+        frame.context.identity.session_uid = 1;
+        frame.context.identity.generation = 1;
+        frame.context.identity.source_epoch = 0;
+        feed.frame(frame);
+        service.stop_from(Origin::Ui).unwrap();
+        let saved = wait(&service, |s| s.phase == Phase::Saved && s.verified);
+        let path = saved.path.clone().unwrap();
+        let manifest = read_manifest(&super::super::segmented::manifest_path(&path)).unwrap();
+        // Only this synthetic temporary registry is changed by the test.
+        service
+            .storage
+            .handle
+            .protect(vec![manifest.recording_id])
+            .unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !service
+            .storage
+            .handle
+            .status()
+            .catalog
+            .sessions
+            .iter()
+            .any(|s| s.protected)
+        {
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(2));
+        }
+        service.export_report().unwrap();
+        let first_path = wait(&service, |s| s.exported_report.is_some())
+            .exported_report
+            .unwrap();
+        let first: serde_json::Value =
+            serde_json::from_slice(&fs::read(&first_path).unwrap()).unwrap();
+        let before: Vec<_> = fs::read_dir(path.parent().unwrap())
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.is_file())
+            .map(|p| {
+                let b = fs::read(&p).unwrap();
+                (p, b)
+            })
+            .collect();
+        snapshot.last_packet = Some(Instant::now());
+        snapshot.session.as_mut().unwrap().received = snapshot.last_packet.unwrap();
+        snapshot.counters.accepted += 1;
+        feed.observe(&snapshot, Instant::now());
+        thread::sleep(Duration::from_millis(45));
+        service.export_report().unwrap();
+        let repeated = wait(&service, |s| {
+            s.exported_report.as_ref().is_some_and(|p| p != &first_path)
+        });
+        let repeated_path = repeated.exported_report.unwrap();
+        let report: serde_json::Value =
+            serde_json::from_slice(&fs::read(&repeated_path).unwrap()).unwrap();
+        assert_ne!(first_path, repeated_path);
+        for key in [
+            "analysis",
+            "acquisition",
+            "acquisition_window",
+            "capture",
+            "capture_identity",
+            "analysis_build",
+        ] {
+            assert_eq!(first[key], report[key], "historical field {key}");
+        }
+        let recorder = &report["runtime_diagnostics"]["recorder"];
+        assert_eq!(recorder["applied_mode"], "Automatic");
+        assert_eq!(recorder["phase"], "Saved");
+        assert_eq!(recorder["automatic_suspended"], true);
+        assert_eq!(recorder["explicit_block"], true);
+        assert_eq!(recorder["blocked_key"], recorder["current_signal"]["key"]);
+        assert_eq!(
+            recorder["last_lifecycle_evaluation"]["observation_sequence"],
+            2
+        );
+        assert_eq!(recorder["captures_opened"], 1);
+        assert_eq!(recorder["lifecycle_start_attempts"], 1);
+        assert_eq!(recorder["selected_capture_id"], saved.capture_id.unwrap());
+        assert_eq!(report["recorder_commands"]["omitted_events"], 0);
+        assert!(
+            report["recorder_commands"]["events"]
+                .as_array()
+                .unwrap()
+                .len()
+                > first["recorder_commands"]["events"]
+                    .as_array()
+                    .unwrap()
+                    .len()
+        );
+        let events = report["recorder_commands"]["events"].as_array().unwrap();
+        let export_id = &events
+            .iter()
+            .rev()
+            .find(|e| e["detail"] == "Export" && e["stage"] == "requested")
+            .unwrap()["command_id"];
+        assert!(
+            events
+                .iter()
+                .any(|e| &e["command_id"] == export_id && e["stage"] == "worker_received")
+        );
+        for (original, bytes) in before {
+            assert_eq!(fs::read(original).unwrap(), bytes);
+        }
+        assert_eq!(service.status().capture_id, repeated.capture_id);
+        assert!(!service.status().recording);
+        let mut legacy = report.clone();
+        legacy
+            .as_object_mut()
+            .unwrap()
+            .remove("runtime_diagnostics");
+        assert_eq!(legacy["analysis"], report["analysis"]);
+        // Legacy field-oriented JSON readers continue to ignore the optional extension.
+        #[derive(Deserialize)]
+        struct LegacySelection {
+            capture: CaptureStats,
+        }
+        let old: LegacySelection = serde_json::from_value(legacy).unwrap();
+        let new: LegacySelection = serde_json::from_value(report).unwrap();
+        assert_eq!(
+            serde_json::to_value(old.capture).unwrap(),
+            serde_json::to_value(new.capture).unwrap()
+        );
+        service.finish().unwrap();
     }
 
     #[test]

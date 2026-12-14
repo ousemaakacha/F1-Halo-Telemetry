@@ -1,3 +1,5 @@
+pub mod diagnostics;
+
 use crate::{
     game_data::BatteryCatalog,
     intelligence::{self, Feed, Worker},
@@ -186,6 +188,7 @@ fn receive_loop(
     let mut sources = SourceManager::new(Instant::now());
     let mut last_fusion = Instant::now();
     let mut fast_socket = false;
+    let mut diagnostic = analysis.udp_diagnostics();
     loop {
         let wait = if is_demo {
             Duration::ZERO
@@ -211,6 +214,9 @@ fn receive_loop(
                 socket = None;
                 state = new_state(is_demo);
                 state.snapshot.source_epoch = epoch;
+                if let Some(observer) = &mut diagnostic {
+                    observer.source_reset(epoch, Instant::now());
+                }
                 catalog = None;
                 catalog_session = None;
                 sources = SourceManager::new(Instant::now());
@@ -258,6 +264,9 @@ fn receive_loop(
             continue;
         }
         let now = Instant::now();
+        if let Some(observer) = &mut diagnostic {
+            observer.tick(now);
+        }
         if catalog_job
             .as_ref()
             .is_some_and(|(_, job)| job.is_finished())
@@ -336,9 +345,15 @@ fn receive_loop(
                 let received = Instant::now();
                 analysis.datagram(&buffer[..size], received);
                 state.snapshot.counters.received += 1;
+                let mut accepted_header = None;
                 let changed = match parse(&buffer[..size]) {
                     Ok(packet) => {
+                        let header = packet.header();
+                        let accepted = state.snapshot.counters.accepted;
                         let changed = state.apply(packet, received);
+                        if state.snapshot.counters.accepted > accepted {
+                            accepted_header = Some(header);
+                        }
                         if changed {
                             state.snapshot.udp_local = sender.ip().is_loopback();
                         }
@@ -383,6 +398,14 @@ fn receive_loop(
                         true
                     }
                 };
+                if let Some(observer) = &mut diagnostic {
+                    observer.received_observed(
+                        &state.snapshot,
+                        accepted_header,
+                        received,
+                        Instant::now(),
+                    );
+                }
                 if changed {
                     let snapshot = &mut state.snapshot;
                     let class_known = snapshot.formula.is_some()
@@ -594,6 +617,95 @@ mod tests {
         assert!(report.analysis.diagnostics.frames > before);
         assert!(report.capture.is_none());
         assert_eq!(report.recording_error, None);
+    }
+
+    #[test]
+    fn receiver_diagnostics_observe_silence_rejections_and_return_without_synthetic_frames() {
+        use crate::intelligence::recorder_control::Mode;
+        use crate::telemetry::Packet;
+        use diagnostics::State;
+        let probe = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let port = probe.local_addr().unwrap().port();
+        drop(probe);
+        let root = std::env::temp_dir().join(format!(
+            "udp-diagnostics-{}-{}",
+            std::process::id(),
+            crate::runtime::unix_ms().unwrap()
+        ));
+        std::fs::create_dir(&root).unwrap();
+        let settings = Settings {
+            port,
+            recording_mode: Mode::Disabled,
+            recording_directory: root.clone(),
+            ..Default::default()
+        };
+        let mut receiver = Receiver::start(&settings, false, || ()).unwrap();
+        let trace = receiver
+            .intelligence
+            .recorder
+            .as_ref()
+            .unwrap()
+            .feed()
+            .udp_diagnostics;
+        let wait_for = |predicate: &dyn Fn() -> bool| {
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while !predicate() {
+                assert!(Instant::now() < deadline);
+                thread::sleep(Duration::from_millis(5));
+            }
+        };
+        wait_for(&|| receiver.shared.read().unwrap().source == Connection::Listening);
+        let sender = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let mut buffer = [0; 65535];
+        let packet = |frame| {
+            demo::sample(2.0 + frame as f32 * 0.1, frame)
+                .into_iter()
+                .find(|p| matches!(p, Packet::Telemetry(..)))
+                .unwrap()
+        };
+        let length = demo::encode(packet(120), &mut buffer);
+        sender
+            .send_to(&buffer[..length], ("127.0.0.1", port))
+            .unwrap();
+        wait_for(&|| trace.snapshot(Instant::now()).accepted == 1);
+        let before = trace.snapshot(Instant::now());
+        sender
+            .send_to(&buffer[..length], ("127.0.0.1", port))
+            .unwrap(); // duplicate
+        sender.send_to(&[1, 2, 3], ("127.0.0.1", port)).unwrap(); // malformed
+        wait_for(&|| trace.snapshot(Instant::now()).received == 3);
+        // Existing parser invalidations are analytical inputs. Isolate the subsequent silence.
+        thread::sleep(Duration::from_millis(40));
+        let analytical_frames = receiver.intelligence.status().analysis.frames;
+        wait_for(&|| trace.snapshot(Instant::now()).state == State::Stale);
+        let stale = trace.snapshot(Instant::now());
+        assert_eq!((stale.received, stale.accepted), (3, 1));
+        assert_eq!(stale.parser_network.duplicates, 1);
+        assert_eq!(stale.parser_network.malformed, 1);
+        assert_eq!(
+            stale.last_accepted.unwrap().received.monotonic_us,
+            before.last_accepted.unwrap().received.monotonic_us
+        );
+        assert_eq!(
+            receiver.intelligence.status().analysis.frames,
+            analytical_frames
+        );
+        let length = demo::encode(packet(121), &mut buffer);
+        sender
+            .send_to(&buffer[..length], ("127.0.0.1", port))
+            .unwrap();
+        wait_for(&|| trace.snapshot(Instant::now()).accepted == 2);
+        let returned = trace.snapshot(Instant::now());
+        assert_eq!(returned.state, State::Ready);
+        assert_eq!(returned.source_epoch, before.source_epoch);
+        let gap = returned.last_gap.unwrap();
+        assert!(gap.accepted_to_accepted_us > 500_000);
+        assert!(gap.same_session);
+        assert_eq!(returned.session_reset_count, 0);
+        assert!(receiver.finish().unwrap().capture.is_none());
+        drop(receiver);
+        assert_eq!(root.parent().unwrap(), std::env::temp_dir());
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
