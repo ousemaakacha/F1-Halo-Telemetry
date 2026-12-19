@@ -1,14 +1,19 @@
 [CmdletBinding()]
-param([switch]$SkipBuild)
+param([switch]$SkipBuild, [string]$Executable)
 
 $ErrorActionPreference = 'Stop'
 $workspace = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
-if (-not $SkipBuild) { & (Join-Path $PSScriptRoot 'Build.ps1') -Test }
+if (-not $SkipBuild) {
+    $buildResult = Join-Path $workspace ('.cache\package-build-' + [guid]::NewGuid().ToString('N') + '.json')
+    & (Join-Path $PSScriptRoot 'Build.ps1') -Test -Bench -Purpose 'release packaging' -ResultPath $buildResult
+    $Executable = (Get-Content -LiteralPath $buildResult -Raw | ConvertFrom-Json).executable
+} elseif ([string]::IsNullOrWhiteSpace($Executable)) { throw '-SkipBuild richiede -Executable: nessuna selezione implicita di un vecchio target.' }
+$releaseDirectory = Split-Path -Path (Resolve-Path -LiteralPath $Executable).Path -Parent
 $destination = Join-Path $workspace 'dist\F1-Halo-Telemetry'
 New-Item -ItemType Directory -Force -Path $destination | Out-Null
-Copy-Item -LiteralPath (Join-Path $workspace 'target\release\f1-halo-telemetry.exe') -Destination $destination -Force
-Copy-Item -LiteralPath (Join-Path $workspace 'target\release\race-intelligence.exe') -Destination $destination -Force
-Copy-Item -LiteralPath (Join-Path $workspace 'target\release\f1-telemetry-gateway.exe') -Destination $destination -Force
+Copy-Item -LiteralPath (Join-Path $releaseDirectory 'f1-halo-telemetry.exe') -Destination $destination -Force
+Copy-Item -LiteralPath (Join-Path $releaseDirectory 'race-intelligence.exe') -Destination $destination -Force
+Copy-Item -LiteralPath (Join-Path $releaseDirectory 'f1-telemetry-gateway.exe') -Destination $destination -Force
 Copy-Item -LiteralPath (Join-Path $workspace 'README.md') -Destination $destination -Force
 Copy-Item -LiteralPath (Join-Path $workspace 'LICENSE') -Destination $destination -Force
 Copy-Item -LiteralPath (Join-Path $workspace 'Avvia-registrazione.cmd') -Destination $destination -Force

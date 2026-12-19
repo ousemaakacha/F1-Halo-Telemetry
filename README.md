@@ -43,8 +43,14 @@ Provenienza e diritti del carattere: [font HUD](docs/FONTS.md).
 
 ## Avvio
 
-Aprire `dist/F1-Halo-Telemetry/f1-halo-telemetry.exe`, oppure l'eseguibile in
-`target/release` dopo la compilazione. Il pannello impostazioni compare all'avvio.
+Nel checkout di sviluppo aprire **`Avvia F1 ZEBBILEMETRY - Latest.lnk`** nella root:
+avvia la candidata esplicitamente selezionata, con working directory e profilo
+registrati. Per aggiornarla usare `Aggiorna-build-latest.cmd "percorso EXE"`;
+`-Status`, `-List` e `-Rollback` mostrano lo stato e le selezioni precedenti.
+[Workflow permanente e ricevute QA](builds/README.md).
+
+Nel pacchetto portabile aprire `dist/F1-Halo-Telemetry/f1-halo-telemetry.exe`.
+Il pannello impostazioni compare all'avvio.
 Se si è estratto il pacchetto portabile, l'eseguibile si trova accanto a questo README.
 È consentita una sola istanza per sessione Windows: un nuovo avvio richiama il
 pannello esistente senza duplicare gli overlay.
@@ -87,7 +93,7 @@ Fonte: [pagina ufficiale EA e revisioni della specifica](https://forums.ea.com/b
 ## Swofty Launcher e F1 25 moddato
 
 Per le nuove funzioni multi-sorgente usare il binario compilato da questo branch:
-`target/release/f1-halo-telemetry.exe`.
+il collegamento Latest nella root seleziona la candidata pubblicata per i test.
 
 Con UDP attivo, avviare il gioco da Swofty e usare la tabella sopra, con formato
 **2025** per il gioco base o **2026** per il Season Pack. Questo percorso continua
@@ -507,8 +513,11 @@ metadati Windows SDK. L'eseguibile usa le DLL DirectX di Windows.
 Da PowerShell 7, nella cartella del progetto:
 
 ```powershell
-.\scripts\Build.ps1 -Bootstrap -Test -Examples -Bench
-.\scripts\Package.ps1 -SkipBuild
+.\scripts\Build.ps1 -Bootstrap -Test -Examples -Bench -ResultPath .cache\build-result.json
+$rieBuild = Get-Content .cache\build-result.json -Raw | ConvertFrom-Json
+.\scripts\Package.ps1 -SkipBuild -Executable $rieBuild.executable
+# Promozione esplicita dopo la QA; conserva il contesto dell'ultimo Latest.
+.\Aggiorna-build-latest.cmd $rieBuild.executable
 ```
 
 `-Bootstrap` installa Rust in ambito utente quando manca, senza modificare il
@@ -527,7 +536,16 @@ cargo test --locked --features test-sources -- --test-threads=1
 cargo clippy --locked --all-targets -- -D warnings
 ```
 
-Il binario finale è `target/release/f1-halo-telemetry.exe`. Il pacchetto portabile
+`Build.ps1` usa una directory candidata nuova e isolata, registra le build che
+superano `-Test -Bench` e restituisce il percorso nel risultato JSON.
+`Build.ps1 -PublishLatest -Purpose "UI"` abilita tutti i controlli e pubblica
+soltanto al loro completamento; non avvia l'app. Alla prima pubblicazione serve
+`-WorkingDirectory`; `-ConfigPath` sceglie un profilo senza modificare gli settings
+attivi. [Registro e rollback](builds/README.md).
+
+La compilazione Cargo diretta usa ancora `target/release/f1-halo-telemetry.exe`;
+gli esempi manuali sotto con quel percorso si riferiscono a tale modalità.
+Il pacchetto portabile
 è `dist/F1-Halo-Telemetry.zip`. Nessuna installazione dell'app è necessaria.
 Il progetto completo è anche in `dist/F1-Halo-Telemetry-source.zip`.
 
@@ -535,8 +553,8 @@ Il progetto completo è anche in `dist/F1-Halo-Telemetry-source.zip`.
 
 ```powershell
 .\scripts\Measure.ps1 -Seconds 30
-.\scripts\Measure.ps1 -Seconds 120 -SkipBuild
-.\scripts\Measure.ps1 -Seconds 120 -Case udp-60 -SkipBuild
+.\scripts\Measure.ps1 -Seconds 120 -SkipBuild -Executable $rieBuild.executable
+.\scripts\Measure.ps1 -Seconds 120 -Case udp-60 -SkipBuild -Executable $rieBuild.executable
 ```
 
 Gli ultimi due comandi permettono un controllo più lungo della memoria. Gli scenari
@@ -606,7 +624,9 @@ offline, giri validi, confronto per distanza, microsettori, mediana/MAD e
 ricostruzione sperimentale della traiettoria da più giri. La pagina Diagnostics
 mostra giri ammessi/scartati, perdite della coda ed errori del recorder.
 
-Compilare questa versione dai sorgenti con `scripts/Build.ps1 -Test`.
+Compilare questa versione dai sorgenti con `scripts/Build.ps1 -Test` e usare la
+CLI nella directory restituita; gli esempi `target/release` richiedono invece
+la compilazione Cargo diretta indicata sopra.
 Per provare il percorso completo senza gioco:
 
 ```powershell

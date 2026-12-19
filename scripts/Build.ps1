@@ -3,15 +3,70 @@ param(
     [switch]$Bootstrap,
     [switch]$Test,
     [switch]$Examples,
-    [switch]$Bench
+    [switch]$Bench,
+    [switch]$PublishLatest,
+    [string]$Purpose = 'release',
+    [string]$WorkingDirectory,
+    [string]$ConfigPath,
+    [string]$TargetDirectory,
+    [string]$ResultPath
 )
 
 $ErrorActionPreference = 'Stop'
 $workspace = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $previousPath = $env:Path
 $previousFlags = $env:RUSTFLAGS
+$previousTarget = $env:CARGO_TARGET_DIR
+$candidateId = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+if ([string]::IsNullOrWhiteSpace($TargetDirectory)) {
+    $base = if ([string]::IsNullOrWhiteSpace($previousTarget)) { Join-Path $workspace '.cache\candidate-builds' } else { $previousTarget }
+    $TargetDirectory = Join-Path $base "$candidateId\target"
+}
+$TargetDirectory = [IO.Path]::GetFullPath($TargetDirectory)
+if (Test-Path -LiteralPath $TargetDirectory) { throw 'Usare una nuova TargetDirectory: nessun binario esistente viene sovrascritto.' }
+[IO.Directory]::CreateDirectory($TargetDirectory) | Out-Null
+$env:CARGO_TARGET_DIR = $TargetDirectory
+$qaDirectory = Join-Path ([IO.Path]::GetDirectoryName($TargetDirectory)) 'qa'
+[IO.Directory]::CreateDirectory($qaDirectory) | Out-Null
+$checks = [Collections.Generic.List[object]]::new()
+if ($PublishLatest) { $Test = $true; $Bench = $true }
+
+function Get-BuildInputDigest {
+    $files = foreach ($name in @('src','tests','examples','benches','scripts','addons','assets','build.rs','Cargo.toml','Cargo.lock','validation/protected-datasets-v7.3.json')) {
+        $path = Join-Path $workspace $name
+        if (Test-Path -LiteralPath $path -PathType Leaf) { Get-Item -LiteralPath $path }
+        elseif (Test-Path -LiteralPath $path -PathType Container) { Get-ChildItem -LiteralPath $path -File -Recurse | Where-Object { -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) } }
+    }
+    $lines = @($files | Sort-Object FullName | ForEach-Object { $_.FullName.Substring($workspace.Length) + ':' + (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash })
+    $algorithm = [Security.Cryptography.SHA256]::Create()
+    try { return ([BitConverter]::ToString($algorithm.ComputeHash([Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))))).Replace('-', '').ToLowerInvariant() }
+    finally { $algorithm.Dispose() }
+}
+
+function Invoke-CheckedCargo([string]$Phase, [string[]]$Arguments) {
+    $start = [Diagnostics.ProcessStartInfo]::new()
+    $start.FileName = (Get-Command cargo -ErrorAction Stop).Source
+    $start.Arguments = (@("+$toolchain") + $Arguments | ForEach-Object { '"' + $_.Replace('"', '\"') + '"' }) -join ' '
+    $start.WorkingDirectory = $workspace; $start.UseShellExecute = $false; $start.CreateNoWindow = $true
+    $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
+    $process = [Diagnostics.Process]::new(); $process.StartInfo = $start
+    $started = [DateTime]::UtcNow
+    try {
+        if (-not $process.Start()) { throw "Cargo non avviato: $Phase" }
+        $stdout = $process.StandardOutput.ReadToEndAsync(); $stderr = $process.StandardError.ReadToEndAsync()
+        $process.WaitForExit()
+        $output = $stdout.GetAwaiter().GetResult() + $stderr.GetAwaiter().GetResult()
+        $log = Join-Path $qaDirectory ($Phase.Replace(':', '-') + '.log')
+        [IO.File]::WriteAllText($log, $output, [Text.UTF8Encoding]::new($false))
+        if ($output.Length) { Write-Host $output }
+        $checks.Add([pscustomobject]@{ phase = $Phase; exit_code = $process.ExitCode; start = $started.ToString('o'); end = [DateTime]::UtcNow.ToString('o'); command = @('cargo', "+$toolchain") + $Arguments; log = $log })
+        if ($process.ExitCode -ne 0) { throw "Cargo $Phase fallito. Latest non pubblicato." }
+    } finally { $process.Dispose() }
+}
+
 Push-Location -LiteralPath $workspace
 try {
+    $inputDigest = Get-BuildInputDigest
     $cargoDirectory = Join-Path $env:USERPROFILE '.cargo\bin'
     $env:Path = $cargoDirectory + ';' + $env:Path
     $cacheDirectory = Join-Path $workspace '.cache'
@@ -60,36 +115,67 @@ try {
     if ($Test) {
         & rustup component add --toolchain $toolchain rustfmt clippy
         if ($LASTEXITCODE -ne 0) { throw 'Componenti di controllo Rust non disponibili.' }
-        & cargo "+$toolchain" fmt -- --check
-        if ($LASTEXITCODE -ne 0) { throw 'Formattazione Rust non valida.' }
-        & cargo "+$toolchain" check --locked --all-targets
-        if ($LASTEXITCODE -ne 0) { throw 'Cargo check fallito.' }
+        Invoke-CheckedCargo 'format' @('fmt', '--', '--check')
+        Invoke-CheckedCargo 'check' @('check', '--locked', '--all-targets')
         # Win32/GDI tests share process and desktop state; run every case without overlap.
-        & cargo "+$toolchain" test --locked --features test-sources -- --test-threads=1
-        if ($LASTEXITCODE -ne 0) { throw 'Test falliti.' }
-        & cargo "+$toolchain" clippy --locked --all-targets --all-features -- -D warnings
-        if ($LASTEXITCODE -ne 0) { throw 'Clippy fallito.' }
+        Invoke-CheckedCargo 'tests' @('test', '--locked', '--features', 'test-sources', '--', '--test-threads=1')
+        Invoke-CheckedCargo 'clippy' @('clippy', '--locked', '--all-targets', '--all-features', '--', '-D', 'warnings')
     }
-    & cargo "+$toolchain" build --locked --release
-    if ($LASTEXITCODE -ne 0) { throw 'Build Release fallita.' }
+    Invoke-CheckedCargo 'release' @('build', '--locked', '--release')
+    $compiledUtc = [DateTime]::UtcNow.ToString('o')
     if ($Examples) {
-        & cargo "+$toolchain" build --locked --release --examples
-        if ($LASTEXITCODE -ne 0) { throw 'Build strumenti di test fallita.' }
+        Invoke-CheckedCargo 'examples' @('build', '--locked', '--release', '--examples')
     }
     if ($Bench) {
         foreach ($benchmark in @('intelligence', 'intelligence_allocations', 'recording', 'sources', 'parser', 'gateway', 'storage')) {
-            & cargo "+$toolchain" bench --locked --bench $benchmark
-            if ($LASTEXITCODE -ne 0) { throw "Benchmark $benchmark fallito." }
+            Invoke-CheckedCargo "benchmark:$benchmark" @('bench', '--locked', '--bench', $benchmark)
         }
+        $checks.Add([pscustomobject]@{ phase = 'benchmark'; exit_code = 0; end = [DateTime]::UtcNow.ToString('o'); benchmarks = @('intelligence','intelligence_allocations','recording','sources','parser','gateway','storage') })
     }
-    $buildMetadata = & cargo "+$toolchain" metadata --locked --no-deps --format-version 1
-    if ($LASTEXITCODE -ne 0) { throw 'Impossibile determinare la directory dei binari Cargo.' }
-    $buildMetadata = $buildMetadata | ConvertFrom-Json
-    $releaseExecutable = Join-Path $buildMetadata.target_directory 'release\f1-halo-telemetry.exe'
+    if ((Get-BuildInputDigest) -ne $inputDigest) { throw 'Input compilati cambiati durante la QA. Latest non pubblicato.' }
+    $releaseDirectory = Join-Path $TargetDirectory 'release'
+    $releaseExecutable = Join-Path $releaseDirectory 'f1-halo-telemetry.exe'
     if (-not (Test-Path -LiteralPath $releaseExecutable)) { throw "Eseguibile Release non trovato: $releaseExecutable" }
+    $cli = Join-Path $releaseDirectory 'race-intelligence.exe'
+    $identityJson = & $cli build-info
+    if ($LASTEXITCODE -ne 0) { throw 'Identita build non disponibile. Latest non pubblicato.' }
+    $identity = $identityJson | ConvertFrom-Json
+    $binaries = [ordered]@{}
+    foreach ($name in @('f1-halo-telemetry.exe','race-intelligence.exe','f1-telemetry-gateway.exe')) {
+        $binary = Join-Path $releaseDirectory $name
+        $binaries[$name] = [ordered]@{ path = $binary; sha256 = (Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash.ToLowerInvariant(); bytes = (Get-Item -LiteralPath $binary).Length }
+    }
+    $validated = $Test -and $Bench
+    $receipt = [ordered]@{
+        schema_version = 1; kind = 'f1_candidate_validation'; status = if ($validated) { 'passed' } else { 'built_not_validated' }
+        purpose = $Purpose; compiled_utc = $compiledUtc; identity = $identity; binaries = $binaries
+        checks = @($checks.ToArray()); source_content_sha256 = $inputDigest
+    }
+    $receiptPath = Join-Path $releaseDirectory 'f1-halo-telemetry.validation.json'
+    [IO.File]::WriteAllText($receiptPath, ($receipt | ConvertTo-Json -Depth 32), [Text.UTF8Encoding]::new($false))
+    $buildResult = [ordered]@{ status = $receipt.status; executable = $releaseExecutable; validation_receipt = $receiptPath; target_directory = $TargetDirectory; publication_requested = [bool]$PublishLatest }
+    $buildResultPath = Join-Path $qaDirectory 'build-result.json'
+    [IO.File]::WriteAllText($buildResultPath, ($buildResult | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))
+    if (-not [string]::IsNullOrWhiteSpace($ResultPath)) {
+        $ResultPath = [IO.Path]::GetFullPath($ResultPath)
+        [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($ResultPath)) | Out-Null
+        [IO.File]::WriteAllText($ResultPath, ($buildResult | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))
+    }
+    if ($validated) {
+        Import-Module (Join-Path $PSScriptRoot 'BuildPublication.psm1') -Force
+        $publication = @{ RepositoryRoot = $workspace; Executable = $releaseExecutable; ValidationReceipt = $receiptPath; Purpose = $Purpose; RegisterOnly = (-not $PublishLatest) }
+        if ($PSBoundParameters.ContainsKey('WorkingDirectory')) { $publication.WorkingDirectory = $WorkingDirectory }
+        if ($PSBoundParameters.ContainsKey('ConfigPath')) { $publication.ConfigPath = $ConfigPath }
+        $record = Publish-F1Build @publication
+        Write-Host "Build registrata: $($record.build_id). Latest aggiornato: $PublishLatest"
+    }
     Write-Output $releaseExecutable
+} catch {
+    [IO.File]::WriteAllText((Join-Path $qaDirectory 'build-failed.json'), (@{ status = 'failed'; error = $_.Exception.Message; utc = [DateTime]::UtcNow.ToString('o'); latest_not_selected_by_build = $true } | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
+    throw
 } finally {
     $env:Path = $previousPath
     $env:RUSTFLAGS = $previousFlags
+    $env:CARGO_TARGET_DIR = $previousTarget
     Pop-Location
 }

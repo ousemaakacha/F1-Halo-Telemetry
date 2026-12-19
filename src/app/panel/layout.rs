@@ -8,6 +8,8 @@ pub struct ResponsiveLayout {
     pub width: i32,
     pub height: i32,
     pub content_height: i32,
+    pub content_top: i32,
+    pub viewport_left: i32,
     pub main_x: i32,
     pub main_width: i32,
     pub header_height: i32,
@@ -21,26 +23,22 @@ pub struct ResponsiveLayout {
     page: Page,
     scale_y: f32,
     body_shift: i32,
-    nav_columns: i32,
 }
 
 impl ResponsiveLayout {
     pub fn new(width: i32, height: i32, page: Page) -> Self {
         let width = width.max(320);
         let height = height.max(1);
-        let wide = width >= 1120;
-        let compact_nav = width < 850;
+        let wide = width >= 1180;
+        let compact_nav = width < 850 || height < 700;
         let main_x = if compact_nav { 24 } else { 244 };
-        let main_width = width - main_x - if wide { 316 } else { 24 };
+        // Reserve the viewport's native scrollbar, independently of the fixed chrome.
+        let main_width = width - main_x - if wide { 334 } else { 42 };
         let single_column = main_width < 580;
         let header_height = if compact_nav && width < 600 { 144 } else { 86 };
-        let nav_columns = if width >= 520 { 3 } else { 2 };
-        let page_top = if compact_nav {
-            header_height + 20 + ((Page::ALL.len() as i32 + nav_columns - 1) / nav_columns) * 54 - 8
-                + 28
-        } else {
-            114
-        };
+        let content_top = header_height + if compact_nav { 60 } else { 0 };
+        let viewport_left = if compact_nav { 0 } else { 216 };
+        let page_top = content_top + 28;
         let body_shift = page_top - 114 + if single_column { 12 } else { 0 };
         let extra = if single_column {
             match page {
@@ -51,33 +49,31 @@ impl ResponsiveLayout {
                 Page::Connection => 86,
                 Page::Diagnostics => 32,
                 Page::Shortcuts => 0,
-                Page::Recorder => 0,
-                Page::Storage => 0,
+                Page::Recorder => 384,
+                Page::Storage => 596,
             }
         } else {
-            0
+            if page == Page::Storage { 344 } else { 0 }
         };
         let general_top = 688 + body_shift + extra;
         let general_height = if main_width >= 560 { 400 } else { 628 };
         let content_height = if wide {
-            height.max(660)
+            (712 + body_shift + extra).max(content_top + 632)
         } else {
-            height.max(general_top + general_height + 258)
+            general_top + general_height + 24
         };
-        let scale_y = if wide {
-            ((content_height - 86) as f32 / 694.0).min(1.0)
-        } else {
-            1.0
-        };
-        let footer_top = if wide {
-            content_height - (80.0 * scale_y).round() as i32
-        } else {
-            content_height - 194
-        };
+        // Keep controls at their readable size; shorter windows scroll instead of squeezing.
+        let scale_y = 1.0;
+        let footer_columns = if width - viewport_left >= 800 { 4 } else { 2 };
+        let footer_count = if compact_nav { 5 } else { 4 };
+        let footer_rows = (footer_count + footer_columns - 1) / footer_columns;
+        let footer_top = height - (60 + footer_rows * 46);
         Self {
             width,
             height,
             content_height,
+            content_top,
+            viewport_left,
             main_x,
             main_width,
             header_height,
@@ -91,16 +87,11 @@ impl ResponsiveLayout {
             page,
             scale_y,
             body_shift,
-            nav_columns,
         }
     }
 
     fn y(&self, y: i32) -> i32 {
-        if y < 86 {
-            y
-        } else {
-            86 + ((y - 86) as f32 * self.scale_y).round() as i32
-        }
+        if y < 86 { y } else { y + self.body_shift }
     }
 
     fn main(&self, (x, y, w, h): Bounds) -> Bounds {
@@ -142,11 +133,14 @@ impl ResponsiveLayout {
 
     pub fn map(&self, bounds: Bounds) -> Bounds {
         let (x, y, w, h) = bounds;
+        if bounds == (24, 96, 272, 38) {
+            return (24, self.header_height + 8, self.width - 48, 150);
+        }
         if bounds == (0, 0, 216, 780) {
             return if self.compact_nav {
                 (0, 0, self.width, self.header_height)
             } else {
-                (0, 0, 216, self.content_height)
+                (0, 0, 216, self.height)
             };
         }
         if x == 0 && y == 85 {
@@ -156,12 +150,17 @@ impl ResponsiveLayout {
             return if self.compact_nav {
                 (0, 0, 0, 0)
             } else {
-                (216, 0, 0, self.content_height)
+                (216, 0, 0, self.height)
             };
         }
         if x == 892 && y == 86 {
             return if self.wide {
-                (self.width - 288, 86, w, self.content_height - 86)
+                (
+                    self.width - 306,
+                    self.content_top,
+                    w,
+                    self.content_height - self.content_top,
+                )
             } else if w == 0 {
                 (0, 0, 0, 0)
             } else {
@@ -174,52 +173,46 @@ impl ResponsiveLayout {
             };
         }
         if y == 724 {
-            if self.wide {
-                let (nx, nw) = if x < 216 {
-                    (x, w)
-                } else if x >= 892 {
-                    (self.width - 288 + x - 892, w)
-                } else {
-                    (
-                        self.main_x + (x - 244) * self.main_width / 620,
-                        w * self.main_width / 620,
-                    )
-                };
-                return (
-                    nx,
-                    self.footer_top + (24.0 * self.scale_y).round() as i32,
-                    nw,
-                    (h as f32 * self.scale_y).round() as i32,
-                );
+            if x < 216 && !self.compact_nav {
+                return (22, self.height - 54, 172, 38);
             }
-            let half = (self.main_width - 16) / 2;
-            return match x {
-                244 => (self.main_x, self.footer_top + 20, self.main_width, h),
-                434 => (self.main_x, self.footer_top + 74, half, h),
-                608 => (self.main_x + half + 16, self.footer_top + 74, half, h),
-                916 => (self.main_x, self.footer_top + 128, half, h),
-                _ => (self.main_x + half + 16, self.footer_top + 128, half, h),
+            let columns = if self.width - self.viewport_left >= 800 {
+                4
+            } else {
+                2
             };
+            let index = match x {
+                244 => 0,
+                434 => 1,
+                608 => 2,
+                916 => 3,
+                _ => 4,
+            };
+            let left = self.viewport_left + 24;
+            let inner = self.width - left - 24;
+            let cell = (inner - (columns - 1) * 12) / columns;
+            return (
+                left + index % columns * (cell + 12),
+                self.footer_top + 52 + index / columns * 46,
+                if index == 4 { inner } else { cell },
+                38,
+            );
         }
         if x < 216 {
-            if x == 16
-                && (148..148 + Page::ALL.len() as i32 * super::theme::NAV_STEP).contains(&y)
-                && self.compact_nav
+            if x == 16 && (148..148 + Page::ALL.len() as i32 * super::theme::NAV_STEP).contains(&y)
             {
                 let index = (y - 148) / super::theme::NAV_STEP;
-                let cell = (self.main_width - (self.nav_columns - 1) * 8) / self.nav_columns;
-                return (
-                    self.main_x + index % self.nav_columns * (cell + 8),
-                    self.header_height + 20 + index / self.nav_columns * 54,
-                    cell,
-                    46,
-                );
+                return if self.compact_nav {
+                    (0, 0, 0, 0)
+                } else {
+                    (16, 140 + index * 42, 184, 40)
+                };
             }
             if self.compact_nav && y >= 86 {
                 return (0, 0, 0, 0);
             }
             let ny = if y >= 615 {
-                self.footer_top + self.y(y) - self.y(700)
+                self.height - 142 + y - 638
             } else {
                 self.y(y)
             };
@@ -267,19 +260,10 @@ impl ResponsiveLayout {
         }
         if y == 654 {
             return (
-                self.main_x,
-                self.footer_top
-                    - if self.wide {
-                        (46.0 * self.scale_y).round() as i32
-                    } else {
-                        48
-                    },
-                self.main_width,
-                if self.wide {
-                    (h as f32 * self.scale_y).round() as i32
-                } else {
-                    h
-                },
+                self.viewport_left + 24,
+                self.footer_top + 6,
+                self.width - self.viewport_left - 48,
+                40,
             );
         }
         if y < 196 {
@@ -315,6 +299,12 @@ impl ResponsiveLayout {
                     h
                 },
             );
+        }
+        if self.page == Page::Storage {
+            return self.storage(bounds);
+        }
+        if self.page == Page::Recorder && self.single_column {
+            return self.recorder(bounds);
         }
         if !self.single_column {
             return self.main(bounds);
@@ -509,7 +499,7 @@ impl ResponsiveLayout {
     fn general(&self, (x, y, w, h): Bounds) -> Bounds {
         if self.wide {
             return (
-                self.width - 288 + x - 892,
+                self.width - 306 + x - 892,
                 self.y(y),
                 w,
                 (h as f32 * self.scale_y).round() as i32,
@@ -553,6 +543,104 @@ impl ResponsiveLayout {
             w * col / 240,
             h,
         )
+    }
+
+    fn storage(&self, bounds: Bounds) -> Bounds {
+        let (x, y, _, h) = bounds;
+        let mut mapped = self.main(bounds);
+        let top = self.body_shift;
+        if !self.single_column {
+            match y {
+                346 => mapped.3 = 618,
+                484 => mapped.3 = 288,
+                556 => {
+                    mapped.1 = 784 + top;
+                    mapped.3 = 110;
+                }
+                596 => mapped.1 = 910 + top,
+                _ => (),
+            }
+            return mapped;
+        }
+        let left = self.main_x + 20;
+        let inner = self.main_width - 40;
+        match y {
+            346 => (self.main_x, 346 + top, self.main_width, 914),
+            374 => (left, top + if x == 264 { 374 } else { 444 }, inner, h),
+            404 | 396 if x < 650 => (left, top + if x < 454 { 398 } else { 468 }, inner, h),
+            396 => (left, 514 + top, inner, h),
+            434 if x == 264 => (left, 564 + top, inner, h),
+            434 => {
+                let half = (inner - 12) / 2;
+                (
+                    left + if x == 650 { half + 12 } else { 0 },
+                    610 + top,
+                    half,
+                    h,
+                )
+            }
+            484 => (left, 662 + top, inner, 288),
+            556 => (left, 962 + top, inner, 132),
+            596 => (
+                left,
+                top + match x {
+                    264 => 1106,
+                    434 => 1156,
+                    _ => 1206,
+                },
+                inner,
+                h,
+            ),
+            _ => mapped,
+        }
+    }
+
+    fn recorder(&self, bounds: Bounds) -> Bounds {
+        let (x, y, _, h) = bounds;
+        let left = self.main_x + 20;
+        let inner = self.main_width - 40;
+        let top = self.body_shift;
+        if x == 244 {
+            return if y == 196 {
+                (self.main_x, y + top, self.main_width, 304)
+            } else {
+                (self.main_x, 520 + top, self.main_width, 500)
+            };
+        }
+        let ny = match y {
+            266 if x == 554 => 312,
+            315 => 362,
+            430 => 540,
+            454 | 462 => 564,
+            494 => {
+                if x == 264 {
+                    614
+                } else {
+                    688
+                }
+            }
+            518 | 526 => {
+                if x < 554 {
+                    638
+                } else {
+                    712
+                }
+            }
+            560 => match x {
+                264 => 762,
+                430 => 812,
+                _ => 862,
+            },
+            604 => {
+                if x == 264 {
+                    912
+                } else {
+                    962
+                }
+            }
+            _ => y,
+        };
+        (left, ny + top, inner, if y == 315 { 118 } else { h })
     }
 }
 
@@ -632,12 +720,20 @@ mod tests {
                         );
                     }
                 }
+                assert!(layout.content_top < layout.footer_top);
                 if !layout.wide {
-                    assert!(layout.general_top + layout.general_height < layout.footer_top - 48);
+                    assert!(layout.general_top + layout.general_height <= layout.content_height);
                 }
                 for x in [244, 434, 608, 916, 22] {
                     let (x, y, w, h) = layout.map((x, 724, 174, 38));
-                    assert!(x >= 0 && x + w <= width && y + h <= layout.content_height);
+                    assert!(
+                        x >= 0
+                            && x + w <= width
+                            && y >= layout.footer_top
+                            && y + h <= layout.height,
+                        "{page:?} footer at {width}x{height}: {:?}",
+                        (x, y, w, h)
+                    );
                 }
             }
         }

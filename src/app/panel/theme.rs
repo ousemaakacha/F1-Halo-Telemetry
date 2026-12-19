@@ -87,6 +87,9 @@ pub struct Theme {
     pub page: Cell<Page>,
     pub recorder_active: Cell<bool>,
     pub layout: Cell<ResponsiveLayout>,
+    root: Cell<HWND>,
+    viewport: Cell<HWND>,
+    pub page_scroll: Cell<[i32; 10]>,
     pub children: Vec<PositionedControl>,
     reflowing: Cell<bool>,
     hot: Cell<Option<HWND>>,
@@ -124,6 +127,9 @@ impl Theme {
             page: Cell::new(Page::Layout),
             recorder_active: Cell::new(false),
             layout: Cell::new(ResponsiveLayout::new(WIDTH, HEIGHT, Page::Layout)),
+            root: Cell::new(HWND::default()),
+            viewport: Cell::new(HWND::default()),
+            page_scroll: Cell::new([0; 10]),
             children: Vec::new(),
             reflowing: Cell::new(false),
             hot: Cell::new(None),
@@ -138,7 +144,30 @@ impl Theme {
         self.fonts[0]
     }
 
+    pub fn fixed((x, y, _, _): Bounds) -> bool {
+        x < 216 || y < 86 || y == 724 || (x == 244 && y == 654)
+    }
+
+    pub fn remember_scroll(&self) {
+        let index = Page::ALL
+            .iter()
+            .position(|p| *p == self.page.get())
+            .unwrap();
+        let mut positions = self.page_scroll.get();
+        positions[index] = unsafe {
+            MulDiv(
+                GetScrollPos(self.viewport.get(), SB_VERT),
+                96,
+                self.dpi as i32,
+            )
+        };
+        self.page_scroll.set(positions);
+    }
+
     pub fn resize(&self, hwnd: HWND) {
+        if hwnd != self.root.get() {
+            return;
+        }
         if self.reflowing.replace(true) {
             return;
         }
@@ -149,48 +178,60 @@ impl Theme {
                 self.reflowing.set(false);
                 return;
             }
-            for _ in 0..3 {
-                let _ = GetClientRect(hwnd, &mut client);
+            {
                 let layout = ResponsiveLayout::new(
                     client.right * 96 / self.dpi as i32,
                     client.bottom * 96 / self.dpi as i32,
                     self.page.get(),
                 );
                 self.layout.set(layout);
-                for (bar, full, page) in [
-                    (
-                        SB_VERT,
-                        MulDiv(layout.content_height, self.dpi as i32, 96),
-                        client.bottom,
-                    ),
-                    (
-                        SB_HORZ,
-                        MulDiv(layout.width, self.dpi as i32, 96),
-                        client.right,
-                    ),
-                ] {
+                let viewport = self.viewport.get();
+                let top = MulDiv(layout.content_top, self.dpi as i32, 96);
+                let left = MulDiv(layout.viewport_left, self.dpi as i32, 96);
+                let bottom = MulDiv(layout.footer_top, self.dpi as i32, 96);
+                let _ = SetWindowPos(
+                    viewport,
+                    None,
+                    left,
+                    top,
+                    client.right - left,
+                    (bottom - top).max(1),
+                    SWP_NOZORDER | SWP_NOACTIVATE,
+                );
+                let mut area = RECT::default();
+                let _ = GetClientRect(viewport, &mut area);
+                let full = MulDiv(
+                    layout.content_height - layout.content_top,
+                    self.dpi as i32,
+                    96,
+                );
+                let page = area.bottom;
+                let index = Page::ALL
+                    .iter()
+                    .position(|p| *p == self.page.get())
+                    .unwrap();
+                {
                     let info = SCROLLINFO {
                         cbSize: size_of::<SCROLLINFO>() as u32,
-                        fMask: SIF_RANGE | SIF_PAGE | SIF_POS,
+                        fMask: SIF_RANGE | SIF_PAGE | SIF_POS | SIF_DISABLENOSCROLL,
                         nMax: full - 1,
                         nPage: page as u32,
-                        nPos: GetScrollPos(hwnd, bar).clamp(0, (full - page).max(0)),
+                        nPos: MulDiv(self.page_scroll.get()[index], self.dpi as i32, 96)
+                            .clamp(0, (full - page).max(0)),
                         ..Default::default()
                     };
-                    SetScrollInfo(hwnd, bar, &info, true);
-                }
-                let mut after = RECT::default();
-                let _ = GetClientRect(hwnd, &mut after);
-                if after == client {
-                    break;
+                    SetScrollInfo(viewport, SB_VERT, &info, true);
                 }
             }
             let layout = self.layout.get();
-            let offset = GetScrollPos(hwnd, SB_VERT);
-            let offset_x = GetScrollPos(hwnd, SB_HORZ);
+            let offset = GetScrollPos(self.viewport.get(), SB_VERT);
             let mut moves = Vec::new();
             for &(child, bounds, page) in &self.children {
-                let visible = page.is_none_or(|page| page == self.page.get());
+                let id = GetDlgCtrlID(child) as u16;
+                let nav = (NAV..NAV + Page::ALL.len() as u16).contains(&id);
+                let visible = page.is_none_or(|page| page == self.page.get())
+                    && (!nav || !layout.compact_nav)
+                    && (id != PAGE_PICKER || layout.compact_nav);
                 let was_visible = GetWindowLongPtrW(child, GWL_STYLE) as u32 & WS_VISIBLE.0 != 0;
                 let mut flags = SWP_NOACTIVATE | SWP_NOZORDER;
                 if !visible {
@@ -215,38 +256,58 @@ impl Theme {
                     mapped = (x + 10, y + (h - inner_height) / 2, w - 20, inner_height);
                 }
                 let (x, y, w, h) = mapped;
+                let fixed = Self::fixed(bounds);
                 moves.push((
                     child,
                     (
-                        MulDiv(x, self.dpi as i32, 96) - offset_x,
-                        MulDiv(y, self.dpi as i32, 96) - offset,
+                        MulDiv(x, self.dpi as i32, 96)
+                            - if fixed {
+                                0
+                            } else {
+                                MulDiv(layout.viewport_left, self.dpi as i32, 96)
+                            },
+                        MulDiv(y, self.dpi as i32, 96)
+                            - if fixed {
+                                0
+                            } else {
+                                MulDiv(layout.content_top, self.dpi as i32, 96) + offset
+                            },
                         MulDiv(x + w, self.dpi as i32, 96) - MulDiv(x, self.dpi as i32, 96),
                         MulDiv(y + h, self.dpi as i32, 96) - MulDiv(y, self.dpi as i32, 96),
                     ),
                     flags,
                 ));
             }
-            let deferred = BeginDeferWindowPos(moves.len() as i32).and_then(|batch| {
-                let batch =
-                    moves
-                        .iter()
-                        .try_fold(batch, |batch, &(child, (x, y, w, h), flags)| {
-                            DeferWindowPos(batch, child, None, x, y, w, h, flags)
-                        })?;
-                EndDeferWindowPos(batch)
-            });
-            if deferred.is_err() {
-                for (child, (x, y, w, h), flags) in moves {
-                    let _ = SetWindowPos(child, None, x, y, w, h, flags);
+            // Win32 requires every window in one deferred batch to have the same parent.
+            for parent in [hwnd, self.viewport.get()] {
+                let moves: Vec<_> = moves
+                    .iter()
+                    .copied()
+                    .filter(|(child, _, _)| GetParent(*child).ok() == Some(parent))
+                    .collect();
+                let deferred = BeginDeferWindowPos(moves.len() as i32).and_then(|batch| {
+                    let batch =
+                        moves
+                            .iter()
+                            .try_fold(batch, |batch, &(child, (x, y, w, h), flags)| {
+                                DeferWindowPos(batch, child, None, x, y, w, h, flags)
+                            })?;
+                    EndDeferWindowPos(batch)
+                });
+                if deferred.is_err() {
+                    for (child, (x, y, w, h), flags) in moves {
+                        let _ = SetWindowPos(child, None, x, y, w, h, flags);
+                    }
                 }
             }
             let _ = InvalidateRect(Some(hwnd), None, false);
+            let _ = InvalidateRect(Some(self.viewport.get()), None, false);
         }
         self.reflowing.set(false);
     }
 
     fn ensure_visible(&self, parent: HWND, child: HWND) {
-        if self.reflowing.get() {
+        if self.reflowing.get() || parent != self.viewport.get() {
             return;
         }
         unsafe {
@@ -277,7 +338,7 @@ impl Theme {
                     client.right,
                 ),
             ] {
-                let delta = if start < 8 {
+                let delta = if end - start > page - 16 || start < 8 {
                     start - 8
                 } else if end > page - 8 {
                     end - page + 8
@@ -300,7 +361,8 @@ impl Theme {
                 }
             }
             if changed {
-                self.resize(parent);
+                self.remember_scroll();
+                self.resize(self.root.get());
             }
         }
     }
@@ -326,7 +388,8 @@ impl Theme {
                 .and_then(|i| Page::ALL.get(i as usize))
                 .copied();
             let selected = nav.is_some_and(|page| page == theme.page.get());
-            let primary = id == APPLY || selected;
+            let enabled = IsWindowEnabled(hwnd).as_bool();
+            let primary = enabled && (id == APPLY || selected);
             let checked = SendMessageW(hwnd, BM_GETCHECK, None, None).0 == 1;
             let toggle = matches!(
                 id,
@@ -341,9 +404,11 @@ impl Theme {
                     | STORAGE_LIMIT
             );
             let state = SendMessageW(hwnd, BM_GETSTATE, None, None).0;
-            let pressed = state & 4 != 0;
-            let hover = theme.hot.get() == Some(hwnd);
-            let fill = if primary {
+            let pressed = enabled && state & 4 != 0;
+            let hover = enabled && theme.hot.get() == Some(hwnd);
+            let fill = if !enabled {
+                INPUT
+            } else if primary {
                 if pressed {
                     0x45bbd9
                 } else if hover {
@@ -379,7 +444,13 @@ impl Theme {
             let mut buffer = [0u16; 256];
             let n = GetWindowTextW(hwnd, &mut buffer);
             let text = String::from_utf16_lossy(&buffer[..n.max(0) as usize]);
-            let colour = if primary { INPUT } else { TEXT };
+            let colour = if !enabled {
+                MUTED
+            } else if primary {
+                INPUT
+            } else {
+                TEXT
+            };
             let (left, reserved, alignment) = if nav.is_some() {
                 (48, 56, DT_LEFT)
             } else if toggle {
@@ -390,7 +461,11 @@ impl Theme {
             p.text(
                 &text,
                 (left, 0, width - reserved, height),
-                if nav.is_some() && width < 150 { 1 } else { 0 },
+                if nav.is_some() && (width < 150 || text.len() > 16) {
+                    1
+                } else {
+                    0
+                },
                 colour,
                 DT_SINGLELINE | DT_VCENTER | alignment,
             );
@@ -421,6 +496,69 @@ impl Theme {
                 let _ = InflateRect(&mut focus, -3, -3);
                 SetTextColor(dc, rgb(CYAN));
                 let _ = DrawFocusRect(dc, &focus);
+            }
+            let _ = RestoreDC(dc, saved);
+        }
+    }
+
+    fn draw_capture(&self, item: &windows::Win32::UI::Controls::DRAWITEMSTRUCT) {
+        use windows::Win32::UI::Controls::{ODS_FOCUS, ODS_SELECTED};
+        unsafe {
+            let dc = item.hDC;
+            let saved = SaveDC(dc);
+            let selected = item.itemState.0 & ODS_SELECTED.0 != 0;
+            let scale = |v| MulDiv(v, self.dpi as i32, 96);
+            SetDCBrushColor(dc, rgb(if selected { 0x355475 } else { INPUT }));
+            FillRect(dc, &item.rcItem, HBRUSH(GetStockObject(DC_BRUSH).0));
+            if selected {
+                let mut stripe = item.rcItem;
+                stripe.right = stripe.left + scale(4);
+                SetDCBrushColor(dc, rgb(CYAN));
+                FillRect(dc, &stripe, HBRUSH(GetStockObject(DC_BRUSH).0));
+            }
+            let length = SendMessageW(
+                item.hwndItem,
+                LB_GETTEXTLEN,
+                Some(WPARAM(item.itemID as usize)),
+                None,
+            )
+            .0;
+            if (0..=4096).contains(&length) {
+                let mut text = vec![0u16; length as usize + 1];
+                SendMessageW(
+                    item.hwndItem,
+                    LB_GETTEXT,
+                    Some(WPARAM(item.itemID as usize)),
+                    Some(LPARAM(text.as_mut_ptr() as isize)),
+                );
+                let text = String::from_utf16_lossy(&text[..length as usize]);
+                let mut lines = text.split('\n');
+                for (line, y, height, font, colour) in [
+                    (
+                        lines.next().unwrap_or(""),
+                        6,
+                        22,
+                        0,
+                        if selected { CYAN } else { TEXT },
+                    ),
+                    (lines.next().unwrap_or(""), 28, 20, 1, TEXT),
+                    (lines.next().unwrap_or(""), 48, 34, 1, MUTED),
+                ] {
+                    let mut line: Vec<u16> = line.encode_utf16().collect();
+                    let mut bounds = RECT {
+                        left: item.rcItem.left + scale(12),
+                        top: item.rcItem.top + scale(y),
+                        right: item.rcItem.right - scale(8),
+                        bottom: item.rcItem.top + scale(y + height),
+                    };
+                    SelectObject(dc, self.fonts[font].into());
+                    SetTextColor(dc, rgb(colour));
+                    SetBkMode(dc, TRANSPARENT);
+                    DrawTextW(dc, &mut line, &mut bounds, DT_WORDBREAK | DT_NOPREFIX);
+                }
+            }
+            if item.itemState.0 & ODS_FOCUS.0 != 0 {
+                let _ = DrawFocusRect(dc, &item.rcItem);
             }
             let _ = RestoreDC(dc, saved);
         }
@@ -463,10 +601,13 @@ impl Theme {
         }
     }
 
-    pub fn attach(&self, hwnd: HWND) {
+    pub fn attach(&self, hwnd: HWND, viewport: HWND) {
+        self.root.set(hwnd);
+        self.viewport.set(viewport);
         unsafe {
             // The Box stays at the same address until after DestroyWindow.
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, self as *const Self as isize);
+            SetWindowLongPtrW(viewport, GWLP_USERDATA, self as *const Self as isize);
             let enabled = 1i32;
             let _ = DwmSetWindowAttribute(
                 hwnd,
@@ -488,308 +629,331 @@ impl Theme {
         unsafe {
             let mut ps = PAINTSTRUCT::default();
             let dc = BeginPaint(hwnd, &mut ps);
+            self.paint_to(hwnd, dc);
+            let _ = EndPaint(hwnd, &ps);
+        }
+    }
+
+    fn paint_to(&self, hwnd: HWND, dc: HDC) {
+        unsafe {
             let saved = SaveDC(dc);
+            let content = hwnd == self.viewport.get();
+            let layout = self.layout.get();
             let p = Painter {
                 dc,
                 theme: self,
-                x: -GetScrollPos(hwnd, SB_HORZ),
-                y: -GetScrollPos(hwnd, SB_VERT),
+                x: if content {
+                    -MulDiv(layout.viewport_left, self.dpi as i32, 96)
+                } else {
+                    0
+                },
+                y: if content {
+                    -MulDiv(layout.content_top, self.dpi as i32, 96) - GetScrollPos(hwnd, SB_VERT)
+                } else {
+                    0
+                },
                 responsive: true,
             };
             let mut client = RECT::default();
             let _ = GetClientRect(hwnd, &mut client);
             SetDCBrushColor(dc, rgb(BACK));
             FillRect(dc, &client, HBRUSH(GetStockObject(DC_BRUSH).0));
-            p.fill((0, 0, 216, HEIGHT), SIDE);
-            p.fill((892, 86, 288, HEIGHT - 86), SIDE);
-            p.line(0, 85, WIDTH, 85, LINE);
-            p.line(216, 0, 216, HEIGHT, LINE);
-            p.line(892, 86, 892, HEIGHT, 0x30476c);
+            if !content {
+                p.fill((0, 0, 216, HEIGHT), SIDE);
+                p.line(0, 85, WIDTH, 85, LINE);
+                p.line(216, 0, 216, HEIGHT, LINE);
 
-            let logo = p.rect((10, 12, 60, 60));
-            let _ = DrawIconEx(
-                dc,
-                logo.left,
-                logo.top,
-                self.logo,
-                logo.right - logo.left,
-                logo.bottom - logo.top,
-                0,
-                None,
-                DI_NORMAL,
-            );
-            p.text("HALO", (72, 21, 124, 30), 4, TEXT, DT_SINGLELINE);
-            p.text("TELEMETRY", (73, 50, 122, 17), 1, MUTED, DT_SINGLELINE);
-            p.text(
-                "Software settings",
-                (244, 20, 580, 43),
-                3,
-                TEXT,
-                DT_SINGLELINE,
-            );
-            p.text(
-                "F1 25  /  2026 SEASON PACK",
-                (916, 33, 242, 23),
-                1,
-                MUTED,
-                DT_SINGLELINE,
-            );
-            p.text("WORKSPACE", (26, 112, 170, 20), 1, MUTED, DT_SINGLELINE);
-            p.text(
-                "Made for your cockpit.",
-                (26, 638, 172, 23),
-                0,
-                TEXT,
-                DT_SINGLELINE,
-            );
-            p.text(
-                "UDP 2025 / 2026",
-                (26, 669, 170, 22),
-                1,
-                MUTED,
-                DT_WORDBREAK,
-            );
-            p.line(22, 700, 194, 700, LINE);
-
-            let page = self.page.get();
-            p.text(page.title(), (244, 114, 620, 30), 2, TEXT, DT_SINGLELINE);
-            p.text(
-                page.description(),
-                (244, 153, 620, 24),
-                0,
-                MUTED,
-                DT_WORDBREAK,
-            );
-            match page {
-                Page::Turns => {
-                    let checked =
-                        GetDlgItem(Some(hwnd), TURNS as i32)
-                            .ok()
-                            .is_some_and(|control| {
-                                SendMessageW(control, BM_GETCHECK, None, None).0 == 1
-                            });
-                    p.round(
-                        (244, 196, 300, 238),
-                        CARD,
-                        if checked { CYAN } else { LINE },
-                        16,
-                    );
-                    p.card((564, 196, 300, 238), "Display example");
+                let logo = p.rect((10, 12, 60, 60));
+                let _ = DrawIconEx(
+                    dc,
+                    logo.left,
+                    logo.top,
+                    self.logo,
+                    logo.right - logo.left,
+                    logo.bottom - logo.top,
+                    0,
+                    None,
+                    DI_NORMAL,
+                );
+                p.text("HALO", (72, 21, 124, 30), 4, TEXT, DT_SINGLELINE);
+                p.text("TELEMETRY", (73, 50, 122, 17), 1, MUTED, DT_SINGLELINE);
+                p.text(
+                    "Software settings",
+                    (244, 20, 580, 43),
+                    3,
+                    TEXT,
+                    DT_SINGLELINE,
+                );
+                p.text(
+                    "F1 25  /  2026 SEASON PACK",
+                    (916, 33, 242, 23),
+                    1,
+                    MUTED,
+                    DT_SINGLELINE,
+                );
+                p.text("WORKSPACE", (26, 112, 170, 20), 1, MUTED, DT_SINGLELINE);
+                if !layout.compact_nav && layout.height >= 760 {
                     p.text(
-                        "TURN 8",
-                        (584, 258, 260, 42),
-                        3,
+                        "Made for your cockpit.",
+                        (26, 638, 172, 23),
+                        0,
                         TEXT,
-                        DT_CENTER | DT_SINGLELINE,
+                        DT_SINGLELINE,
                     );
                     p.text(
-                        "Woodcote",
-                        (584, 306, 260, 32),
-                        2,
-                        TEXT,
-                        DT_CENTER | DT_SINGLELINE,
-                    );
-                    p.text(
-                        "Transparent by default",
-                        (584, 374, 260, 30),
+                        "UDP 2025 / 2026",
+                        (26, 669, 170, 22),
                         1,
                         MUTED,
-                        DT_CENTER | DT_SINGLELINE,
+                        DT_WORDBREAK,
                     );
-                    p.card((244, 454, 620, 174), "Driving with corner names");
-                    p.text("24 standard F1 25 circuits. Unnamed corners show only TURN N.\nShort links keep the last corner; long straights hide the overlay.\nPits or stale data clear it. Edit Mode shows a positioning sample.\nEntry/exit positions are estimates; reverse and mod layouts are not mapped.", (264, 504, 580, 110), 0, MUTED, DT_WORDBREAK);
+                    p.line(22, 700, 194, 700, LINE);
                 }
-                Page::Radar => {
-                    let checked =
-                        GetDlgItem(Some(hwnd), RADAR as i32)
-                            .ok()
-                            .is_some_and(|control| {
-                                SendMessageW(control, BM_GETCHECK, None, None).0 == 1
-                            });
-                    p.round(
-                        (244, 196, 300, 238),
-                        CARD,
-                        if checked { CYAN } else { LINE },
-                        16,
-                    );
-                    p.card((564, 196, 300, 238), "Proximity & audio");
-                    p.card((244, 454, 620, 174), "Driving with the radar");
-                    p.text("Team colours identify cars. Rings mark close proximity.\nA soft chime warns within 8 m, then again when very close.\nVolume 0 mutes the chime. Edit Mode is silent.\nUse Apply and save to keep your changes.", (264, 504, 580, 104), 0, MUTED, DT_WORDBREAK);
-                }
-                Page::Layout => {
-                    for (x, id) in [(244, HALO), (564, TYRES)] {
+                p.line(244, 700, 864, 700, LINE);
+            }
+
+            if content {
+                p.fill((892, 86, 288, HEIGHT - 86), SIDE);
+                p.line(892, 86, 892, HEIGHT, 0x30476c);
+                let page = self.page.get();
+                p.text(page.title(), (244, 114, 620, 30), 2, TEXT, DT_SINGLELINE);
+                p.text(
+                    page.description(),
+                    (244, 153, 620, 24),
+                    0,
+                    MUTED,
+                    DT_WORDBREAK,
+                );
+                match page {
+                    Page::Turns => {
                         let checked =
-                            GetDlgItem(Some(hwnd), id as i32)
+                            GetDlgItem(Some(hwnd), TURNS as i32)
                                 .ok()
                                 .is_some_and(|control| {
                                     SendMessageW(control, BM_GETCHECK, None, None).0 == 1
                                 });
                         p.round(
-                            (x, 196, 300, 238),
+                            (244, 196, 300, 238),
                             CARD,
                             if checked { CYAN } else { LINE },
                             16,
                         );
+                        p.card((564, 196, 300, 238), "Display example");
+                        p.text(
+                            "TURN 8",
+                            (584, 258, 260, 42),
+                            3,
+                            TEXT,
+                            DT_CENTER | DT_SINGLELINE,
+                        );
+                        p.text(
+                            "Woodcote",
+                            (584, 306, 260, 32),
+                            2,
+                            TEXT,
+                            DT_CENTER | DT_SINGLELINE,
+                        );
+                        p.text(
+                            "Transparent by default",
+                            (584, 374, 260, 30),
+                            1,
+                            MUTED,
+                            DT_CENTER | DT_SINGLELINE,
+                        );
+                        p.card((244, 454, 620, 174), "Driving with corner names");
+                        p.text("24 standard F1 25 circuits. Unnamed corners show only TURN N.\nShort links keep the last corner; long straights hide the overlay.\nPits or stale data clear it. Edit Mode shows a positioning sample.\nEntry/exit positions are estimates; reverse and mod layouts are not mapped.", (264, 504, 580, 110), 0, MUTED, DT_WORDBREAK);
                     }
-                    p.round((244, 454, 620, 66), CARD, LINE, 10);
-                    p.round((244, 540, 620, 100), CARD, LINE, 10);
-                    p.text(
-                        "Position & scale",
-                        (660, 555, 184, 21),
-                        1,
-                        MUTED,
-                        DT_RIGHT | DT_SINGLELINE,
-                    );
-                }
-                Page::Tyres => {
-                    p.card((244, 196, 620, 110), "Temperature display");
-                    p.card((244, 326, 300, 236), "Temperature window");
-                    p.card((564, 326, 300, 236), "Wear alerts");
-                    p.text("°C", (490, 350, 34, 23), 0, CYAN, DT_RIGHT);
-                    p.text("%", (810, 350, 34, 23), 0, CYAN, DT_RIGHT);
-                    p.text(
-                        "Below minimum: cold\nAbove maximum: hot",
-                        (264, 580, 280, 44),
-                        1,
-                        MUTED,
-                        DT_WORDBREAK,
-                    );
-                    p.text(
-                        "0% wear = a new tyre",
-                        (584, 580, 278, 24),
-                        1,
-                        MUTED,
-                        DT_SINGLELINE,
-                    );
-                }
-                Page::Colours => {
-                    for (i, (title, note)) in [
-                        ("Accent", "Halo arcs & details"),
-                        ("Throttle", "Acceleration input"),
-                        ("Brake", "Braking input"),
-                        ("Cold", "Below the temperature window"),
-                        ("Optimal", "Inside the temperature window"),
-                        ("Hot", "Above the temperature window"),
-                    ]
-                    .into_iter()
-                    .enumerate()
-                    {
-                        let x = 244 + (i % 2) as i32 * 320;
-                        let y = 196 + (i / 2) as i32 * 146;
-                        p.card((x, y, 300, 126), title);
-                        p.text(note, (x + 20, y + 46, 264, 20), 1, MUTED, DT_SINGLELINE);
-                        let mut value = [0u16; 16];
-                        if let Ok(control) = GetDlgItem(Some(hwnd), (COLOUR + i as u16) as i32) {
-                            let n = GetWindowTextW(control, &mut value);
-                            if let Ok(colour) = u32::from_str_radix(
-                                String::from_utf16_lossy(&value[..n.max(0) as usize])
-                                    .trim()
-                                    .trim_start_matches('#'),
+                    Page::Radar => {
+                        let checked =
+                            GetDlgItem(Some(hwnd), RADAR as i32)
+                                .ok()
+                                .is_some_and(|control| {
+                                    SendMessageW(control, BM_GETCHECK, None, None).0 == 1
+                                });
+                        p.round(
+                            (244, 196, 300, 238),
+                            CARD,
+                            if checked { CYAN } else { LINE },
+                            16,
+                        );
+                        p.card((564, 196, 300, 238), "Proximity & audio");
+                        p.card((244, 454, 620, 174), "Driving with the radar");
+                        p.text("Team colours identify cars. Rings mark close proximity.\nA soft chime warns within 8 m, then again when very close.\nVolume 0 mutes the chime. Edit Mode is silent.\nUse Apply and save to keep your changes.", (264, 504, 580, 104), 0, MUTED, DT_WORDBREAK);
+                    }
+                    Page::Layout => {
+                        for (x, id) in [(244, HALO), (564, TYRES)] {
+                            let checked =
+                                GetDlgItem(Some(hwnd), id as i32)
+                                    .ok()
+                                    .is_some_and(|control| {
+                                        SendMessageW(control, BM_GETCHECK, None, None).0 == 1
+                                    });
+                            p.round(
+                                (x, 196, 300, 238),
+                                CARD,
+                                if checked { CYAN } else { LINE },
                                 16,
-                            ) {
-                                p.round((x + 20, y + 80, 32, 30), colour, LINE, 7);
+                            );
+                        }
+                        p.round((244, 454, 620, 66), CARD, LINE, 10);
+                        p.round((244, 540, 620, 100), CARD, LINE, 10);
+                        p.text(
+                            "Position & scale",
+                            (660, 555, 184, 21),
+                            1,
+                            MUTED,
+                            DT_RIGHT | DT_SINGLELINE,
+                        );
+                    }
+                    Page::Tyres => {
+                        p.card((244, 196, 620, 110), "Temperature display");
+                        p.card((244, 326, 300, 236), "Temperature window");
+                        p.card((564, 326, 300, 236), "Wear alerts");
+                        p.text("°C", (490, 350, 34, 23), 0, CYAN, DT_RIGHT);
+                        p.text("%", (810, 350, 34, 23), 0, CYAN, DT_RIGHT);
+                        p.text(
+                            "Below minimum: cold\nAbove maximum: hot",
+                            (264, 580, 280, 44),
+                            1,
+                            MUTED,
+                            DT_WORDBREAK,
+                        );
+                        p.text(
+                            "0% wear = a new tyre",
+                            (584, 580, 278, 24),
+                            1,
+                            MUTED,
+                            DT_SINGLELINE,
+                        );
+                    }
+                    Page::Colours => {
+                        for (i, (title, note)) in [
+                            ("Accent", "Halo arcs & details"),
+                            ("Throttle", "Acceleration input"),
+                            ("Brake", "Braking input"),
+                            ("Cold", "Below the temperature window"),
+                            ("Optimal", "Inside the temperature window"),
+                            ("Hot", "Above the temperature window"),
+                        ]
+                        .into_iter()
+                        .enumerate()
+                        {
+                            let x = 244 + (i % 2) as i32 * 320;
+                            let y = 196 + (i / 2) as i32 * 146;
+                            p.card((x, y, 300, 126), title);
+                            p.text(note, (x + 20, y + 46, 264, 20), 1, MUTED, DT_SINGLELINE);
+                            let mut value = [0u16; 16];
+                            if let Ok(control) = GetDlgItem(Some(hwnd), (COLOUR + i as u16) as i32)
+                            {
+                                let n = GetWindowTextW(control, &mut value);
+                                if let Ok(colour) = u32::from_str_radix(
+                                    String::from_utf16_lossy(&value[..n.max(0) as usize])
+                                        .trim()
+                                        .trim_start_matches('#'),
+                                    16,
+                                ) {
+                                    p.round((x + 20, y + 80, 32, 30), colour, LINE, 7);
+                                }
                             }
                         }
                     }
-                }
-                Page::Connection => {
-                    p.card((244, 196, 620, 154), "UDP receiver");
-                    p.card((244, 370, 620, 240), "Set these values in F1 25");
-                    for (i, (label, value)) in [
-                        ("UDP telemetry", "On"),
-                        ("Broadcast mode", "Off"),
-                        ("Send rate", "60 Hz"),
-                        ("UDP format", "2025 / 2026 (auto)"),
-                    ]
-                    .into_iter()
-                    .enumerate()
-                    {
-                        let y = 425 + i as i32 * 40;
-                        p.text(label, (264, y, 310, 24), 0, MUTED, DT_SINGLELINE);
-                        p.text(value, (660, y, 184, 24), 0, CYAN, DT_RIGHT | DT_SINGLELINE);
-                        if i < 3 {
-                            p.line(264, y + 30, 844, y + 30, 0x354d73);
+                    Page::Connection => {
+                        p.card((244, 196, 620, 154), "UDP receiver");
+                        p.card((244, 370, 620, 240), "Set these values in F1 25");
+                        for (i, (label, value)) in [
+                            ("UDP telemetry", "On"),
+                            ("Broadcast mode", "Off"),
+                            ("Send rate", "60 Hz"),
+                            ("UDP format", "2025 / 2026 (auto)"),
+                        ]
+                        .into_iter()
+                        .enumerate()
+                        {
+                            let y = 425 + i as i32 * 40;
+                            p.text(label, (264, y, 310, 24), 0, MUTED, DT_SINGLELINE);
+                            p.text(value, (660, y, 184, 24), 0, CYAN, DT_RIGHT | DT_SINGLELINE);
+                            if i < 3 {
+                                p.line(264, y + 30, 844, y + 30, 0x354d73);
+                            }
                         }
+                        p.text(
+                            "Use the receiver IP and port above as the game's UDP destination.",
+                            (244, 628, 620, 24),
+                            1,
+                            MUTED,
+                            DT_WORDBREAK,
+                        );
                     }
-                    p.text(
-                        "Use the receiver IP and port above as the game's UDP destination.",
-                        (244, 628, 620, 24),
-                        1,
-                        MUTED,
-                        DT_WORDBREAK,
-                    );
+                    Page::Shortcuts => {
+                        p.card((244, 196, 620, 166), "Edit / Race Mode");
+                        p.card((244, 382, 620, 166), "HUD visibility");
+                        p.card(
+                            (244, 568, 620, 74),
+                            "Telemetry Recorder · Manual start / Stop & Save",
+                        );
+                    }
+                    Page::Recorder => {
+                        p.card((244, 196, 620, 220), "Telemetry Recorder");
+                        p.text(
+                            if self.recorder_active.get() {
+                                "● REC"
+                            } else {
+                                "IDLE"
+                            },
+                            (744, 209, 100, 24),
+                            1,
+                            if self.recorder_active.get() {
+                                0xff505e
+                            } else {
+                                MUTED
+                            },
+                            DT_SINGLELINE,
+                        );
+                        p.card((244, 420, 620, 230), "");
+                    }
+                    Page::Storage => {
+                        p.card((244, 196, 620, 148), "Archive overview");
+                        p.card((244, 346, 620, 294), "");
+                    }
+                    Page::Diagnostics => {
+                        p.card((244, 196, 620, 138), "Automatic ERS capacity");
+                        p.card((244, 354, 620, 286), "Live diagnostics");
+                    }
                 }
-                Page::Shortcuts => {
-                    p.card((244, 196, 620, 166), "Edit / Race Mode");
-                    p.card((244, 382, 620, 166), "HUD visibility");
-                    p.card(
-                        (244, 568, 620, 74),
-                        "Telemetry Recorder · Manual start / Stop & Save",
-                    );
-                }
-                Page::Recorder => {
-                    p.card((244, 196, 620, 220), "Telemetry Recorder");
-                    p.text(
-                        if self.recorder_active.get() {
-                            "● REC"
-                        } else {
-                            "IDLE"
-                        },
-                        (744, 209, 100, 24),
-                        1,
-                        if self.recorder_active.get() {
-                            0xff505e
-                        } else {
-                            MUTED
-                        },
-                        DT_SINGLELINE,
-                    );
-                    p.card((244, 420, 620, 230), "");
-                }
-                Page::Storage => {
-                    p.card((244, 196, 620, 148), "Archive overview");
-                    p.card((244, 346, 620, 294), "");
-                }
-                Page::Diagnostics => {
-                    p.card((244, 196, 620, 138), "Automatic ERS capacity");
-                    p.card((244, 354, 620, 286), "Live diagnostics");
-                }
-            }
 
-            for &(control, bounds, page) in &self.inputs {
-                if page.is_none_or(|page| page == self.page.get()) {
-                    p.round(
-                        bounds,
-                        INPUT,
-                        if GetFocus() == control { CYAN } else { LINE },
-                        7,
-                    );
+                for &(control, bounds, page) in &self.inputs {
+                    if page.is_none_or(|page| page == self.page.get()) {
+                        p.round(
+                            bounds,
+                            INPUT,
+                            if GetFocus() == control { CYAN } else { LINE },
+                            7,
+                        );
+                    }
                 }
+                p.text(
+                    "General controls",
+                    (916, 115, 244, 31),
+                    2,
+                    TEXT,
+                    DT_SINGLELINE,
+                );
+                p.line(916, 157, 1156, 157, LINE);
+                p.text("OVERLAYS", (916, 180, 240, 20), 1, TEXT, DT_SINGLELINE);
+                p.text("Frame rate", (916, 264, 240, 22), 0, MUTED, DT_SINGLELINE);
+                p.line(916, 345, 1156, 345, LINE);
+                p.text("BEHAVIOUR", (916, 369, 240, 20), 1, TEXT, DT_SINGLELINE);
+                p.text(
+                    "View hiding saves immediately.\nUse Apply for other changes.",
+                    (916, 533, 242, 32),
+                    1,
+                    MUTED,
+                    DT_WORDBREAK,
+                );
+                p.line(916, 576, 1156, 576, LINE);
+                p.text("SESSION", (916, 590, 240, 20), 1, TEXT, DT_SINGLELINE);
             }
-            p.text(
-                "General controls",
-                (916, 115, 244, 31),
-                2,
-                TEXT,
-                DT_SINGLELINE,
-            );
-            p.line(916, 157, 1156, 157, LINE);
-            p.text("OVERLAYS", (916, 180, 240, 20), 1, TEXT, DT_SINGLELINE);
-            p.text("Frame rate", (916, 264, 240, 22), 0, MUTED, DT_SINGLELINE);
-            p.line(916, 345, 1156, 345, LINE);
-            p.text("BEHAVIOUR", (916, 369, 240, 20), 1, TEXT, DT_SINGLELINE);
-            p.text(
-                "View hiding saves immediately.\nUse Apply for other changes.",
-                (916, 533, 242, 32),
-                1,
-                MUTED,
-                DT_WORDBREAK,
-            );
-            p.line(916, 576, 1156, 576, LINE);
-            p.text("SESSION", (916, 590, 240, 20), 1, TEXT, DT_SINGLELINE);
-            p.line(244, 700, 864, 700, LINE);
             let _ = RestoreDC(dc, saved);
-            let _ = EndPaint(hwnd, &ps);
         }
     }
 }
@@ -993,6 +1157,10 @@ pub fn message(hwnd: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> Opti
             theme.paint(hwnd);
             Some(LRESULT(0))
         }
+        WM_PRINTCLIENT => {
+            theme.paint_to(hwnd, HDC(wparam.0 as *mut _));
+            Some(LRESULT(0))
+        }
         WM_ERASEBKGND => Some(LRESULT(1)),
         WM_CTLCOLOREDIT | WM_CTLCOLORLISTBOX | WM_CTLCOLORSTATIC => unsafe {
             let dc = HDC(wparam.0 as *mut _);
@@ -1022,6 +1190,10 @@ pub fn message(hwnd: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> Opti
             let item = &*(lparam.0 as *const windows::Win32::UI::Controls::DRAWITEMSTRUCT);
             if item.CtlType == windows::Win32::UI::Controls::ODT_BUTTON {
                 theme.draw_button(item.hwndItem, item.hDC);
+                return Some(LRESULT(1));
+            }
+            if item.CtlID == STORAGE_LIST as u32 && item.itemID != u32::MAX {
+                theme.draw_capture(item);
                 return Some(LRESULT(1));
             }
             if item.CtlType != windows::Win32::UI::Controls::ODT_COMBOBOX {

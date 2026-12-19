@@ -1,60 +1,115 @@
 # Stato Race Performance Intelligence
 
-## Stato corrente RIE v7.3 — V6-C Diagnostic Instrumentation, 13 dicembre 2026
+## Stato corrente RIE v7.3 — V6-C foreground diagnostic evidence, 18 dicembre 2026
 
-**Candidata diagnostica READY_FOR_CONTROLLED_REAL_V6C. Prova reale NOT_TESTED.
-V6-C storico PARTIAL. Validation Gate globale CLOSED; Fase 2 CLOSED.**
+**D INCONCLUSIVE. V6-C PARTIAL. Validation Gate globale e Fase 2 CLOSED.**
+Audit read-only dei quattro report F0/F0b/F1/F2 originali del caso
+18f2694d1700d7cc-3e18: Automatic/Saved/sospensione, stessa chiave completa,
+contatori 1/1 e nuovi accepted dopo F1 dimostrati. F2 conserva un segnale
+vecchio alla valutazione (1402717 us) e all'export (1436231 us); F0b è fresco
+ma precede F1. La pausa Alt+Tab dichiarata dal pilota è coerente col problema
+osservativo, senza prova indipendente del focus o degli orari gateway.
+Nessun criterio storico allentato e nessuna violazione Recorder dimostrata.
 
-Build isolata `rie-36e033e9e8cc-0.2.0-64b66b41be7078a3-release`,
-app 0.2.0, algoritmo `rie-deterministic-7.3`, Frame 2, test_sources=false.
-EXE: `.cache/rie-v7-3-v6c-diagnostics-20261213/target/release/f1-halo-telemetry.exe`.
-SHA-256: `4f195366017f9e454d0f5b707df2954e57199061aa4537200041a64f40f72a7b`.
-La release validata `rie-07bcea3df586-0.2.0-a50540438087317f-release` resta
-invariata e non sostituita. Nessun programma in uso avviato o riavviato.
+Implementato osservatore diagnostico opt-in --v6c-auto-export: legge la
+normale valutazione sul worker recorder, incorpora F0 fresco e F1 Stale,
+attende ritorno UDP reale/nuovo accepted/chiave bloccata/valutazione fresca,
+ricontrolla lo snapshot dopo I/O e scrive un solo normale report F2.
+Reason log separato e bounded, nessun comando o alterazione del journal.
+Start/close/lifecycle/update, SessionKey, engine, parser, UDP, replay, storage,
+UI preesistente e gateway invariati. Avvia-V6C-diagnostic.cmd abilita
+esplicitamente l'opzione sulla candidata Latest; -CheckOnly non avvia nulla.
+Il normale Latest mantiene la diagnostica disattivata e il profilo attuale
+Disabled: il pilota applicherà Automatic nella futura prova.
 
-**SessionKey corrente/bloccata/realmente valutata esportabile da Saved:**
-tupla completa source_epoch/session_uid/session_generation/live_source,
-mode applicato, phase, sospensione, Capture ID, explicit block e contatori
-Start Lifecycle/catture. Sequenza analitica monotona, origine EA opzionale,
-età/freschezza, ripubblicazione e contesto cached restano distinti. Il nuovo
-export osserva lo stato; non esegue lifecycle aggiuntivi o riarmo.
+**QA completa PASS: fmt/check, Clippy -D warnings, 442 test senza esclusioni,
+Release GNU e tutti i sette benchmark sintetici.** Otto test nuovi, incluso
+Saved sospeso su cattura temporanea protetta, assenza di seconda cattura,
+report unico, originali e journal invariati. Nessuna validazione reale nuova.
+Candidata isolata e promossa dopo verifica capability/hash/QA:
+rie-c7f03e870605-0.2.0-4a6d3c8fdd624843-release,
+SHA-256 app 489eaafb63d963b69200b2c8556ea40b0ada54aa077cd9ac7fd06e1176bbbb1b.
+EXE .cache/rie-v6c-foreground-20261218/candidate/target/release/f1-halo-telemetry.exe.
+Working directory e profilo Latest precedenti conservati. Build vecchie
+preservate; nessun avvio Halo/F1/gateway o interruzione dei processi attivi.
+Nessuna registrazione reale, modifica settings/dataset/Protected, Reset,
+commit/push o apertura gate. Audit storici e cronologia seguente invariati.
 
-**UDP Missing/Ready/Stale bounded:** 32 eventi, Instant originale accepted,
-deadline FAST_TTL 500 ms, transizioni osservate con Unix ms, primo accepted
-di ritorno e gap accepted-to-accepted. Received e accepted rimangono separati;
-Live/Official non attestano un ritorno EA. Il silenzio viene osservato senza
-pubblicare frame sintetici. Età pubblicazione, skip ed espulsioni sono espliciti.
-Journal originale a 128 eventi, aggiornato fino al nuovo Export. Analysis,
-acquisition, capture e sidecar storici non diventano dati runtime del nuovo export.
+Confrontati 1007 originali: 998 identici, sette modifiche autorizzate e
+due log UI attivi ruotati dal PID 15896, come documentato nel report.
+Dataset/Protected/settings/build storiche/gate invariati. Nessuna variazione
+inspiegata; 138 input della candidata identici durante e dopo QA.
 
-**427 test PASS / 0 FAIL / 0 ignored / 1 filtered**, inclusi 13 nuovi;
-serie mirata 16/0. Escluso soltanto il test preesistente che avvia l'EXE gateway,
-vietato dalla richiesta; non viene dichiarato PASS. Fmt, check all-targets,
-Clippy all-targets/all-features `-D warnings`, release e quattro benchmark PASS.
-**56 replay PASS / 0 FAIL / zero differenze nell'intera analysis** nella stessa
-modalità. Le differenze raw/normalizzato storiche restano documentate.
-Diagnostica UDP: zero allocazioni Rust su 100.000 receipt e poll sintetici.
-Prestazioni locali e limiti di misura sono nel report; nessuna prova FPS/gioco.
+Unico prossimo passo: il pilota raccoglie un nuovo F2 reale con il launcher
+opt-in, mantenendo F1 25 in foreground durante l'acquisizione automatica.
+[Audit, QA, build e procedura](RIE_V7_3_V6C_FINAL_EVIDENCE_AND_AUTO_EXPORT.md),
+[workflow permanente](../builds/README.md).
 
-**948 originali verificati; 323 file exports e dataset Protected invariati.**
-Cinque input compilati modificati, un file nuovo; 124 input originali invariati.
-Policy Signal/lifecycle, parser, SourceManager, normalizzazione, schema Frame,
-motore e storage invariati. Prefisso e cronologia successiva di questo documento
-conservati byte per byte. Certificazioni e snapshot gate storici immutati.
-Nessun cambio gateway/porte/Protected, cattura reale, Reset, cancellazione,
-migrazione, distribuzione, commit/push o sviluppo v7.4.
+### UI/UX e pubblicazione gia validate — stato documentato al 14 dicembre 2026
 
-Il Disabled volontario successivo del pilota resta chiarito, non un bug.
-Stop & Save e replay/integrità/protezione storici restano PASS; B PARTIAL,
-C/D INCONCLUSIVE nella certificazione V6-C, che non viene riscritta.
-Un solo prossimo passo prioritario: **eseguire il V6-C reale controllato sulla
-candidata, conservando i nuovi export E0/E1/E2 secondo il §15 del report**.
+**Fase E: Build publication & Latest launcher permanente.**
+Creato nella root `Avvia F1 ZEBBILEMETRY - Latest.lnk`, selezione esplicita della
+candidata UI `rie-c7f03e870605-0.2.0-e27cd52c15d8a4a6-release`,
+SHA-256 `e36cc09e85f54ff1839531a755a1cca51da7e9892e1f146f00686118ae91ef61`.
+Target EXE originale, working directory diagnostica conservata e profilo UI
+Disabled separato in builds/local; settings attivi e storage invariati.
+`Aggiorna-build-latest.cmd` verifica QA/hash/identita e pubblica senza avviare
+l'app; registro locale, rollback e recupero transazioni. Build.ps1 usa target
+isolati, registra le build validate e promuove soltanto con -PublishLatest;
+packaging/misure seguono il risultato esatto senza assumere target/release.
+90 verifiche distinte PASS: 50 publisher su PS5.1/PS7 e 40 workflow con stub
+solo in sandbox; nuova sintassi PowerShell e conservazione verificate.
+Workflow reale completo PASS: format/check, 434 test senza esclusioni, Clippy,
+Release e sette benchmark. Build `rie-c7f03e870605-0.2.0-56ad305258099b62-release`
+registrata automaticamente senza promozione; Latest UI e hash del link invariati.
+Nessun avvio Halo/F1; sorgenti Rust e originali invariati. Primo Latest reale,
+nessuna selezione precedente nel registro. Unico launcher Latest nella root.
+[Workflow permanente](../builds/README.md),
+[registro](../builds/local/registry.json),
+[report Fase E](RIE_V7_3_UI_USABILITY_STABILIZATION_REPORT.md#build-publication--latest-launcher).
+Validation Gate globale e Fase 2 CLOSED. Nessun commit/push.
 
-[Report diagnostico](RIE_V7_3_V6C_DIAGNOSTIC_INSTRUMENTATION_REPORT.md),
-[QA](../.cache/rie-v7-3-v6c-diagnostics-20261213/qa-summary.json),
-[build e hash](../.cache/rie-v7-3-v6c-diagnostics-20261213/candidate-build.json),
-[replay](../.cache/rie-v7-3-v6c-diagnostics-20261213/replays/results.json),
-[conservazione](../.cache/rie-v7-3-v6c-diagnostics-20261213/preservation-final.json).
+**Correzioni UI circoscritte verificate su controlli Win32 reali.**
+Scroll di Recorder/Storage conservato durante gli aggiornamenti; Diagnostics
+usa lo stesso percorso con selezione del testo preservata. Riproduzione nativa
+prima del fix: prima riga Recorder 2→0, dopo 2→2. Nessun refresh disattivato.
+Viewport indipendente da sidebar e footer, posizioni per pagina in DIP;
+reflow Recorder/Storage e selettore pagina nativo per finestre strette/basse.
+
+Lista Storage nativa a righe leggibili, ID in prima riga e highlight persistente,
+stato/MiB/data/frame senza scroll orizzontale. Refresh/ordinamento/Protect
+conservano gli ID selezionati e l'ancora della prima riga visibile; una cattura
+rimossa non seleziona un altro ID. Protect/Delete e relative protezioni,
+anteprime, token e conferma rimangono sul backend originale invariato.
+
+**434 test PASS, 0 falliti/ignorati/esclusi; 11 test UI/layout, sei nuovi.**
+800 aggiornamenti testo e 100 callback, 38 ricostruzioni catalogo, mouse/frecce/Tab,
+Protect e rifiuto Delete sul worker con sole fixture sintetiche. Tutte le dieci
+pagine su 12 combinazioni native, DPI 100/125/150/200%, inclusi 360×480 DIP.
+Render fuori schermo verificati. fmt/check/Clippy -D warnings, benchmark Storage
+sintetico e Release GNU PASS. Nessuna validazione in gioco o misura FPS aggiunta.
+
+Candidata isolata: `.cache/rie-v7-3-ui-usability-20261214/target/release/`.
+Build ID `rie-c7f03e870605-0.2.0-e27cd52c15d8a4a6-release`; test-sources=false, Frame 2.
+SHA-256 app `e36cc09e85f54ff1839531a755a1cca51da7e9892e1f146f00686118ae91ef61`.
+131 input censiti: tre file UI modificati, nuovo file test UI, 127 invariati.
+App principale candidata non avviata. Avviatore manuale con copia preferenze
+Disabled e archivio diagnostico esistente, senza modificare gli settings attivi.
+
+Conservati sorgenti di engine/parser/UDP/Recorder/Storage/replay/gateway,
+dataset/registri Protected, build precedenti e audit storici. Nessun Reset,
+comando mutante su dati reali, avvio F1, migrazione/cancellazione o commit/push.
+Prefisso e cronologia successiva di questo file byte-identici.
+
+**Validation Gate globale CLOSED. Fase 2 CLOSED.** Questa attività UI non
+rivaluta V6-C: G già risolto operativamente, assenza di protezione E0/E1/E2
+storica conservata, D ancora INCONCLUSIVE e V6-C PARTIAL secondo l'ultimo audit.
+Resta la procedura breve D già preparata; nessun PASS dedotto dai test sintetici.
+
+[Report UI e checklist](RIE_V7_3_UI_USABILITY_STABILIZATION_REPORT.md),
+[candidata e QA](../.cache/rie-v7-3-ui-usability-20261214/candidate-build.json),
+[conservazione](../.cache/rie-v7-3-ui-usability-20261214/preservation-final.json),
+[Protected e prova D](RIE_V7_3_V6C_PROTECTION_AND_FINAL_TEST_READINESS.md).
 
 ## Recorder e storage RIE v7.3 — 11 dicembre 2026
 

@@ -1,12 +1,18 @@
 [CmdletBinding()]
 param(
     [ValidateRange(5, 120)][int]$Seconds = 10,
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    [string]$Executable
 )
 $ErrorActionPreference = 'Stop'
 $workspace = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
-if (-not $SkipBuild) { & (Join-Path $PSScriptRoot 'Build.ps1') -Examples }
-$executable = Join-Path $workspace 'target\release\f1-halo-telemetry.exe'
+if (-not $SkipBuild) {
+    $buildResult = Join-Path $workspace ('.cache\measure-sources-build-' + [guid]::NewGuid().ToString('N') + '.json')
+    & (Join-Path $PSScriptRoot 'Build.ps1') -Examples -Purpose 'synthetic source measurement' -ResultPath $buildResult
+    $Executable = (Get-Content -LiteralPath $buildResult -Raw | ConvertFrom-Json).executable
+} elseif ([string]::IsNullOrWhiteSpace($Executable)) { throw '-SkipBuild richiede -Executable: specificare la build da misurare.' }
+$executable = (Resolve-Path -LiteralPath $Executable).Path
+$releaseDirectory = Split-Path -Path $executable -Parent
 $directory = Join-Path $workspace '.cache\swofty-engine-measure'
 New-Item -ItemType Directory -Force -Path $directory | Out-Null
 # The application has a single-instance mutex. Do not disturb a user's running HUD.
@@ -27,10 +33,10 @@ $results = foreach ($case in @('Waiting', 'Udp', 'Swofty', 'Mixed')) {
     try {
         if ($case -ne 'Waiting') {
             if ($case -eq 'Udp') {
-                $senderPath = Join-Path $workspace 'target\release\examples\udp_demo.exe'
+                $senderPath = Join-Path $releaseDirectory 'examples\udp_demo.exe'
                 $senderArguments = @("127.0.0.1:$port", '60', ($Seconds + 3).ToString())
             } else {
-                $senderPath = Join-Path $workspace 'target\release\examples\swofty_demo.exe'
+                $senderPath = Join-Path $releaseDirectory 'examples\swofty_demo.exe'
                 $senderArguments = @(($Seconds + 3).ToString())
                 if ($case -eq 'Mixed') { $senderArguments += "127.0.0.1:$port" }
             }

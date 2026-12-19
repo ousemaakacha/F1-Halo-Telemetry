@@ -42,18 +42,23 @@ pub struct Options {
     pub recorder_panel: bool,
     pub recording_options: Option<PathBuf>,
     pub intelligence_report: Option<PathBuf>,
+    pub v6c_auto_export: Option<PathBuf>,
     pub fps: Option<FpsLimit>,
     pub recreate_after: Option<Duration>,
 }
 
 impl Options {
     pub fn parse() -> Result<Self, String> {
+        Self::parse_arguments(std::env::args().skip(1))
+    }
+    fn parse_arguments(arguments: impl Iterator<Item = String>) -> Result<Self, String> {
         let mut options = Self::default();
-        let mut args = std::env::args().skip(1);
+        let mut args = arguments;
         while let Some(argument) = args.next() {
             match argument.as_str() {
                 "--demo" => options.demo = true,
                 "--recorder-panel" => options.recorder_panel = true,
+                "--v6c-auto-export" => options.v6c_auto_export = Some(args.next().ok_or("--v6c-auto-export requires a new reason-log path")?.into()),
                 "--edit" => options.edit = true,
                 "--no-settings" => options.no_settings = true,
                 "--config" => options.config = Some(args.next().ok_or("--config requires a path")?.into()),
@@ -71,9 +76,12 @@ impl Options {
                     Some("60") => FpsLimit::Fps60, Some("120") => FpsLimit::Fps120,
                     Some("adaptive") => FpsLimit::Adaptive, _ => return Err("--fps: use 60, 120 or adaptive".into()),
                 }),
-                "--help" | "-h" => return Err("F1 Halo Telemetry\n\n--demo\n--edit\n--no-settings\n--config <settings.json>\n--fps <60|120|adaptive>\n--quit-after <seconds>\n--diagnostics <output.json>\n--record-telemetry <new-capture.f1rie>\n--intelligence-report <new-report.json>\n--recorder-panel (opens controls; does not start recording)\n--recording-options <options.json>\n--recreate-device-after <seconds> (test resource recreation)".into()),
+                "--help" | "-h" => return Err("F1 Halo Telemetry\n\n--demo\n--edit\n--no-settings\n--config <settings.json>\n--fps <60|120|adaptive>\n--quit-after <seconds>\n--diagnostics <output.json>\n--record-telemetry <new-capture.f1rie>\n--intelligence-report <new-report.json>\n--v6c-auto-export <new-reason-log.jsonl> (opt-in V6-C observer)\n--recorder-panel (opens controls; does not start recording)\n--recording-options <options.json>\n--recreate-device-after <seconds> (test resource recreation)".into()),
                 _ => return Err(format!("Unknown option: {argument}")),
             }
+        }
+        if options.v6c_auto_export.is_some() && options.demo {
+            return Err("--v6c-auto-export requires real telemetry; --demo is incompatible".into());
         }
         Ok(options)
     }
@@ -175,6 +183,15 @@ pub fn run(options: Options) -> Result<(), String> {
         options.record_telemetry.clone(),
         move || worker_wake.set(),
     )?;
+    if let Some(path) = &options.v6c_auto_export {
+        receiver
+            .intelligence
+            .recorder
+            .as_ref()
+            .ok_or("V6-C recorder service unavailable")?
+            .enable_v6c_auto_export(path.clone())
+            .map_err(|error| error.to_string())?;
+    }
     let timer = FrameTimer::new().map_err(|e| e.to_string())?;
     let mut app = App {
         panel,
@@ -1754,5 +1771,26 @@ pub fn show_error(message: &str) {
             w!("F1 Halo Telemetry"),
             MB_OK | MB_ICONINFORMATION,
         );
+    }
+}
+
+#[cfg(test)]
+mod diagnostic_option_tests {
+    use super::Options;
+    #[test]
+    fn v6c_diagnostics_require_explicit_opt_in_path_and_real_source() {
+        let parse =
+            |arguments: &[&str]| Options::parse_arguments(arguments.iter().map(|s| s.to_string()));
+        assert!(parse(&[]).unwrap().v6c_auto_export.is_none());
+        assert_eq!(
+            parse(&["--v6c-auto-export", "C:\\path with spaces\\new.jsonl"])
+                .unwrap()
+                .v6c_auto_export
+                .unwrap()
+                .to_str(),
+            Some("C:\\path with spaces\\new.jsonl")
+        );
+        assert!(parse(&["--v6c-auto-export"]).is_err());
+        assert!(parse(&["--demo", "--v6c-auto-export", "new.jsonl"]).is_err());
     }
 }

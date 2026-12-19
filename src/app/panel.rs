@@ -1,5 +1,7 @@
 mod layout;
 mod theme;
+#[cfg(test)]
+mod usability_tests;
 
 use crate::{
     branding::Icon,
@@ -21,8 +23,8 @@ use windows::{
         System::LibraryLoader::GetModuleHandleW,
         UI::{
             Controls::{
-                EM_GETFIRSTVISIBLELINE, EM_LINESCROLL, EM_SETLIMITTEXT, SetScrollInfo,
-                SetWindowTheme,
+                EM_GETFIRSTVISIBLELINE, EM_GETSEL, EM_LINESCROLL, EM_SETLIMITTEXT, EM_SETSEL,
+                SetScrollInfo, SetWindowTheme,
             },
             HiDpi::*,
             Input::{HRAWINPUT, KeyboardAndMouse::EnableWindow},
@@ -92,6 +94,7 @@ const STORAGE_BUDGET: u16 = 238;
 const STORAGE_RESERVE: u16 = 239;
 const STORAGE_LIMIT: u16 = 240;
 const STORAGE_SORT: u16 = 241;
+const PAGE_PICKER: u16 = 242;
 pub const REC_MODE: u16 = 180;
 const REC_DIRECTORY: u16 = 181;
 const REC_SEGMENT: u16 = 182;
@@ -105,6 +108,7 @@ const CONNECTION_STATUS: u16 = 302;
 const RUNTIME_STATUS: u16 = 303;
 const TRAY_MESSAGE: u32 = WM_APP + 1;
 const CLASS_NAME: PCWSTR = w!("F1HaloSettings");
+const CONTENT_CLASS: PCWSTR = w!("F1HaloSettingsContent");
 type PositionedControl = (HWND, Bounds, Option<Page>);
 
 fn layout_decimal(text: &str, current: f32, label: &str) -> std::result::Result<f32, String> {
@@ -139,6 +143,7 @@ fn opacity_percent(text: &str, current: f32) -> std::result::Result<f32, String>
 
 pub struct Panel {
     pub hwnd: HWND,
+    viewport: HWND,
     controls: BTreeMap<u16, HWND>,
     theme: Box<Theme>,
     dpi: u32,
@@ -147,6 +152,7 @@ pub struct Panel {
     building_page: Option<Page>,
     storage_ids: RefCell<Vec<String>>,
     storage_revision: Cell<(u64, isize)>,
+    storage_root: RefCell<std::path::PathBuf>,
 }
 
 impl Panel {
@@ -172,11 +178,21 @@ impl Panel {
             hIconSm: icons[1].0,
             ..Default::default()
         };
-        if unsafe { RegisterClassExW(&class) } == 0 {
-            return Err(windows::core::Error::from_thread());
+        for class in [
+            class,
+            WNDCLASSEXW {
+                lpszClassName: CONTENT_CLASS,
+                ..class
+            },
+        ] {
+            if unsafe { RegisterClassExW(&class) } == 0
+                && unsafe { GetLastError() } != ERROR_CLASS_ALREADY_EXISTS
+            {
+                return Err(windows::core::Error::from_thread());
+            }
         }
         let factor = dpi as f32 / 96.0;
-        let style = WS_OVERLAPPEDWINDOW | WS_VSCROLL | WS_HSCROLL | WS_CLIPCHILDREN;
+        let style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
         let mut bounds = RECT {
             left: 0,
             top: 0,
@@ -222,8 +238,25 @@ impl Panel {
                 None,
             )?
         };
+        let viewport = unsafe {
+            CreateWindowExW(
+                WS_EX_CONTROLPARENT,
+                CONTENT_CLASS,
+                w!("Settings content"),
+                WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_CLIPCHILDREN,
+                216,
+                86,
+                900,
+                600,
+                Some(hwnd),
+                None,
+                Some(instance.into()),
+                None,
+            )?
+        };
         let mut panel = Self {
             hwnd,
+            viewport,
             controls: BTreeMap::new(),
             theme: Box::new(Theme::new(dpi, icons[2].0)),
             dpi,
@@ -232,9 +265,10 @@ impl Panel {
             building_page: None,
             storage_ids: RefCell::new(Vec::new()),
             storage_revision: Cell::new((u64::MAX, -1)),
+            storage_root: RefCell::new(std::path::PathBuf::new()),
         };
         panel.build()?;
-        panel.theme.attach(hwnd);
+        panel.theme.attach(hwnd, viewport);
         panel.reflow();
         panel.add_tray();
         Ok(panel)
@@ -268,7 +302,11 @@ impl Panel {
                 (y as f32 * factor) as i32,
                 (width as f32 * factor) as i32,
                 (height as f32 * factor) as i32,
-                Some(self.hwnd),
+                Some(if Theme::fixed(bounds) {
+                    self.hwnd
+                } else {
+                    self.viewport
+                }),
                 Some(HMENU(id as usize as *mut _)),
                 Some(GetModuleHandleW(None)?.into()),
                 None,
@@ -307,6 +345,14 @@ impl Panel {
                         CB_SETITEMHEIGHT,
                         Some(WPARAM(0)),
                         Some(LPARAM((30.0 * factor) as isize)),
+                    );
+                }
+                if id == STORAGE_LIST {
+                    SendMessageW(
+                        hwnd,
+                        LB_SETITEMHEIGHT,
+                        Some(WPARAM(0)),
+                        Some(LPARAM((84.0 * factor) as isize)),
                     );
                 }
             }
@@ -384,6 +430,16 @@ impl Panel {
     }
 
     fn build(&mut self) -> Result<()> {
+        self.combo(PAGE_PICKER, 24, 96, 272, &Page::ALL.map(Page::title))?;
+        // The picker is fixed chrome; the tuple is also used by the shared painter.
+        let picker = self.controls[&PAGE_PICKER];
+        self.theme
+            .children
+            .iter_mut()
+            .find(|c| c.0 == picker)
+            .unwrap()
+            .1 = (24, 96, 272, 38);
+        self.select(PAGE_PICKER, 0);
         for (i, page) in Page::ALL.into_iter().enumerate() {
             self.control(
                 w!("BUTTON"),
@@ -599,8 +655,13 @@ impl Panel {
             (264, 484, 580, 66),
             WS_TABSTOP
                 | WS_VSCROLL
-                | WS_HSCROLL
-                | WINDOW_STYLE((LBS_EXTENDEDSEL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT) as u32),
+                | WINDOW_STYLE(
+                    (LBS_EXTENDEDSEL
+                        | LBS_NOTIFY
+                        | LBS_NOINTEGRALHEIGHT
+                        | LBS_OWNERDRAWFIXED
+                        | LBS_HASSTRINGS) as u32,
+                ),
         )?;
         self.control(
             w!("EDIT"),
@@ -653,19 +714,10 @@ impl Panel {
             return false;
         };
         self.theme.page.set(page);
-        unsafe {
-            SetScrollInfo(
-                self.hwnd,
-                SB_VERT,
-                &SCROLLINFO {
-                    cbSize: size_of::<SCROLLINFO>() as u32,
-                    fMask: SIF_POS,
-                    nPos: 0,
-                    ..Default::default()
-                },
-                false,
-            );
-        }
+        self.select(
+            PAGE_PICKER,
+            Page::ALL.iter().position(|p| *p == page).unwrap(),
+        );
         self.reflow();
         true
     }
@@ -725,9 +777,44 @@ impl Panel {
     }
 
     pub fn set(&self, id: u16, text: &str) {
+        let control = self.controls[&id];
         let text = wide(text);
         unsafe {
-            let _ = SetWindowTextW(self.controls[&id], PCWSTR(text.as_ptr()));
+            let length = GetWindowTextLengthW(control).max(0) as usize;
+            let mut previous = vec![0u16; length + 1];
+            GetWindowTextW(control, &mut previous);
+            if previous == text {
+                return;
+            }
+            let readonly = matches!(
+                id,
+                REC_STATUS | STORAGE_SUMMARY | STORAGE_DETAIL | DIAGNOSTICS
+            );
+            let mut start = 0u32;
+            let mut end = 0u32;
+            let first = if readonly {
+                SendMessageW(
+                    control,
+                    EM_GETSEL,
+                    Some(WPARAM(&mut start as *mut _ as usize)),
+                    Some(LPARAM(&mut end as *mut _ as isize)),
+                );
+                SendMessageW(control, EM_GETFIRSTVISIBLELINE, None, None).0
+            } else {
+                0
+            };
+            let _ = SetWindowTextW(control, PCWSTR(text.as_ptr()));
+            if readonly {
+                let last = text.len().saturating_sub(1) as u32;
+                SendMessageW(
+                    control,
+                    EM_SETSEL,
+                    Some(WPARAM(start.min(last) as usize)),
+                    Some(LPARAM(end.min(last) as isize)),
+                );
+                let after = SendMessageW(control, EM_GETFIRSTVISIBLELINE, None, None).0;
+                SendMessageW(control, EM_LINESCROLL, None, Some(LPARAM(first - after)));
+            }
         }
     }
     pub fn text(&self, id: u16) -> String {
@@ -1017,10 +1104,17 @@ impl Panel {
         };
         self.set(STORAGE_SUMMARY,&format!("{}\r\nUsed: {} / {} · Free volume: {} · {} captures\r\nProtected: {} · Unprotected: {} · Incomplete: {}\r\nUnclassified: {} · Reclaimable logical files: {} · Capture budget: {}\r\n{warning} · Measured: {} · {}",
             catalog.root.display(),gib(catalog.used_bytes),catalog.budget_bytes.map(gib).unwrap_or_else(||"No global limit".into()),catalog.free_bytes.map(gib).unwrap_or_else(||"Unavailable".into()),catalog.sessions.len(),gib(catalog.protected_bytes),gib(catalog.unprotected_bytes),gib(catalog.incomplete_bytes),gib(catalog.unclassified_bytes),gib(catalog.reclaimable_bytes),gib(capture_budget),catalog.measured_unix_ms.map(crate::intelligence::storage::timestamp).unwrap_or_else(||"Pending".into()),status.result.as_deref().unwrap_or("")));
-        let selected = self.storage_selection();
+        let same_root = *self.storage_root.borrow() == catalog.root;
+        let selected = if same_root {
+            self.storage_selection()
+        } else {
+            Vec::new()
+        };
         let sort = self.selected(STORAGE_SORT);
-        if self.storage_revision.get() != (catalog.revision, sort) {
+        if !same_root || self.storage_revision.get() != (catalog.revision, sort) {
             let mut rows: Vec<_> = catalog.sessions.iter().collect();
+            // A stable tie-breaker is useful for equal names/timestamps, but identity is the ID.
+            rows.sort_by(|a, b| a.capture_id.cmp(&b.capture_id));
             match sort {
                 1 => rows.sort_by_key(|s| std::cmp::Reverse(s.bytes)),
                 2 => rows
@@ -1028,9 +1122,22 @@ impl Panel {
                 _ => rows.sort_by_key(|s| std::cmp::Reverse(s.created_unix_ms)),
             }
             let list = self.controls[&STORAGE_LIST];
+            let top = unsafe { SendMessageW(list, LB_GETTOPINDEX, None, None).0 }.max(0) as usize;
+            let caret = unsafe { SendMessageW(list, LB_GETCARETINDEX, None, None).0 };
+            let anchor = unsafe { SendMessageW(list, LB_GETANCHORINDEX, None, None).0 };
+            let old = self.storage_ids.borrow();
+            let top_id = same_root.then(|| old.get(top).cloned()).flatten();
+            let caret_id = same_root
+                .then(|| old.get(caret as usize).cloned())
+                .flatten();
+            let anchor_id = same_root
+                .then(|| old.get(anchor as usize).cloned())
+                .flatten();
+            drop(old);
             let mut ids = self.storage_ids.borrow_mut();
             ids.clear();
             unsafe {
+                SendMessageW(list, WM_SETREDRAW, Some(WPARAM(0)), None);
                 SendMessageW(list, LB_RESETCONTENT, None, None);
             }
             for row in rows {
@@ -1046,29 +1153,40 @@ impl Panel {
                     row.phase
                 };
                 let caption = wide(&format!(
-                    "{} · {:.1} MiB · {} frames · {}{} · {}",
-                    crate::intelligence::storage::timestamp(row.created_unix_ms),
-                    row.bytes as f64 / 1_048_576.0,
-                    frames,
+                    "{}\n{}{} · {:.1} MiB\n{} · {} frames",
+                    row.capture_id,
                     if row.protected {
                         "Protected"
                     } else if row.complete {
-                        "Complete"
+                        "Saved"
                     } else {
                         "Incomplete"
                     },
-                    phase.map(|p| format!(" / {p:?}")).unwrap_or_default(),
-                    row.capture_id
+                    phase
+                        .filter(|p| row.protected
+                            || !row.complete
+                            || *p != crate::intelligence::recorder_diagnostics::Phase::Saved)
+                        .map(|p| format!(" / {p:?}"))
+                        .unwrap_or_default(),
+                    row.bytes as f64 / 1_048_576.0,
+                    crate::intelligence::storage::timestamp(row.created_unix_ms),
+                    frames,
                 ));
                 let index = ids.len();
-                ids.push(row.capture_id.clone());
                 unsafe {
-                    SendMessageW(
+                    let inserted = SendMessageW(
                         list,
                         LB_ADDSTRING,
                         None,
                         Some(LPARAM(caption.as_ptr() as isize)),
                     );
+                    if inserted.0 != index as isize {
+                        // Fail closed rather than associate a command with the wrong row.
+                        SendMessageW(list, LB_RESETCONTENT, None, None);
+                        ids.clear();
+                        break;
+                    }
+                    ids.push(row.capture_id.clone());
                     if selected.contains(&row.capture_id) {
                         SendMessageW(
                             list,
@@ -1080,8 +1198,24 @@ impl Panel {
                 }
             }
             unsafe {
-                SendMessageW(list, LB_SETHORIZONTALEXTENT, Some(WPARAM(1400)), None);
+                for (id, message) in [(caret_id, LB_SETCARETINDEX), (anchor_id, LB_SETANCHORINDEX)]
+                {
+                    if let Some(index) = id.and_then(|id| ids.iter().position(|v| *v == id)) {
+                        SendMessageW(list, message, Some(WPARAM(index)), Some(LPARAM(0)));
+                    }
+                }
+                let top = top_id
+                    .and_then(|id| ids.iter().position(|v| *v == id))
+                    .unwrap_or(if same_root {
+                        top.min(ids.len().saturating_sub(1))
+                    } else {
+                        0
+                    });
+                SendMessageW(list, LB_SETTOPINDEX, Some(WPARAM(top)), None);
+                SendMessageW(list, WM_SETREDRAW, Some(WPARAM(1)), None);
+                let _ = InvalidateRect(Some(list), None, false);
             }
+            *self.storage_root.borrow_mut() = catalog.root.clone();
             self.storage_revision.set((catalog.revision, sort));
         }
         let selected = self.storage_selection();
@@ -1347,15 +1481,7 @@ impl Panel {
     }
     pub fn diagnostics(&self, text: &str) {
         if self.visible() {
-            let control = self.controls[&DIAGNOSTICS];
-            let first = unsafe { SendMessageW(control, EM_GETFIRSTVISIBLELINE, None, None).0 };
             self.set(DIAGNOSTICS, text);
-            let after = unsafe { SendMessageW(control, EM_GETFIRSTVISIBLELINE, None, None).0 };
-            if first != after {
-                unsafe {
-                    SendMessageW(control, EM_LINESCROLL, None, Some(LPARAM(first - after)));
-                }
-            }
         }
     }
     pub fn battery_status(&self, text: &str) {
@@ -1382,10 +1508,12 @@ impl Panel {
         let factor = self.dpi as f32 / 96.0;
         let mut theme = Box::new(Theme::new(self.dpi, self.icons[2].0));
         theme.page.set(self.theme.page.get());
+        theme.recorder_active.set(self.theme.recorder_active.get());
         theme.inputs.clone_from(&self.theme.inputs);
         theme.children.clone_from(&self.theme.children);
         theme.layout.set(self.theme.layout.get());
-        theme.attach(self.hwnd);
+        theme.page_scroll.set(self.theme.page_scroll.get());
+        theme.attach(self.hwnd, self.viewport);
         let old = std::mem::replace(&mut self.theme, theme);
         let work = overlay::work_area(POINT {
             x: suggested.left,
@@ -1444,6 +1572,14 @@ impl Panel {
                         Some(LPARAM(height)),
                     );
                 }
+                if GetDlgCtrlID(hwnd) as u16 == STORAGE_LIST {
+                    SendMessageW(
+                        hwnd,
+                        LB_SETITEMHEIGHT,
+                        Some(WPARAM(0)),
+                        Some(LPARAM((84.0 * factor) as isize)),
+                    );
+                }
             }
         }
         drop(old);
@@ -1453,14 +1589,14 @@ impl Panel {
     pub fn scroll(&self, vertical: bool, code: u16, position: u16) {
         unsafe {
             let mut client = RECT::default();
-            let _ = GetClientRect(self.hwnd, &mut client);
+            let _ = GetClientRect(self.viewport, &mut client);
             let bar = if vertical { SB_VERT } else { SB_HORZ };
             let page = if vertical {
                 client.bottom
             } else {
                 client.right
             };
-            let current = GetScrollPos(self.hwnd, bar);
+            let current = GetScrollPos(self.viewport, bar);
             let line = (32 * self.dpi / 96) as i32;
             let next = match code {
                 0 => current - line,
@@ -1473,7 +1609,7 @@ impl Panel {
                 _ => current,
             };
             SetScrollInfo(
-                self.hwnd,
+                self.viewport,
                 bar,
                 &SCROLLINFO {
                     cbSize: size_of::<SCROLLINFO>() as u32,
@@ -1484,6 +1620,7 @@ impl Panel {
                 true,
             );
         }
+        self.theme.remember_scroll();
         self.reflow();
     }
 
@@ -1622,6 +1759,16 @@ unsafe extern "system" fn panel_proc(
                 overlay::push(Action::ControllerRemoved(device));
             }
         }
+        WM_COMMAND
+            if wparam.0 as u16 == PAGE_PICKER && (wparam.0 >> 16) == CBN_SELCHANGE as usize =>
+        {
+            let index =
+                unsafe { SendMessageW(HWND(lparam.0 as *mut _), CB_GETCURSEL, None, None) }.0;
+            if (0..Page::ALL.len() as isize).contains(&index) {
+                overlay::push(Action::Command(theme::NAV + index as u16));
+            }
+            return LRESULT(0);
+        }
         WM_COMMAND if (wparam.0 >> 16) == BN_CLICKED as usize => {
             overlay::push(Action::Command((wparam.0 & 0xffff) as u16));
             return LRESULT(0);
@@ -1640,7 +1787,7 @@ unsafe extern "system" fn panel_proc(
                 let dpi = GetDpiForWindow(hwnd).max(96);
                 let mut minimum = RECT {
                     right: (360 * dpi / 96) as i32,
-                    bottom: (320 * dpi / 96) as i32,
+                    bottom: (480 * dpi / 96) as i32,
                     ..Default::default()
                 };
                 let _ = AdjustWindowRectExForDpi(
@@ -1669,6 +1816,10 @@ unsafe extern "system" fn panel_proc(
             return LRESULT(0);
         }
         WM_VSCROLL | WM_HSCROLL => {
+            // Only the viewport's own nonclient scrollbar scrolls the page.
+            if lparam.0 != 0 {
+                return unsafe { DefWindowProcW(hwnd, message, wparam, lparam) };
+            }
             overlay::push(Action::PanelScroll(
                 message == WM_VSCROLL,
                 (wparam.0 & 0xffff) as u16,
@@ -1822,13 +1973,17 @@ mod tests {
         }
         for (width, height, dpi) in [
             (1180, 780, 96),
+            (1180, 780, 192),
             (1920, 1040, 96),
             (1080, 1800, 96),
             (900, 1400, 96),
+            (960, 720, 120),
             (720, 1100, 144),
             (540, 960, 192),
             (1280, 600, 96),
             (360, 700, 96),
+            (360, 640, 144),
+            (360, 480, 96),
         ] {
             panel.change_dpi(dpi, overlay::window_rect(panel.hwnd));
             let mut outer = RECT {
@@ -1859,8 +2014,10 @@ mod tests {
                     GetClientRect(panel.hwnd, &mut client).unwrap();
                 }
                 let mut visible = Vec::new();
-                for &(child, _, owner) in &panel.theme.children {
-                    if owner.is_some_and(|owner| owner != page) {
+                for &(child, original, owner) in &panel.theme.children {
+                    if owner.is_some_and(|owner| owner != page)
+                        || unsafe { GetWindowLongPtrW(child, GWL_STYLE) as u32 & WS_VISIBLE.0 == 0 }
+                    {
                         continue;
                     }
                     let mut bounds = RECT::default();
@@ -1882,19 +2039,32 @@ mod tests {
                     );
                     let id = unsafe { GetDlgCtrlID(child) };
                     let (x, y, w, h) = rect;
+                    let fixed = Theme::fixed(original);
+                    let content_scroll = unsafe { GetScrollPos(panel.viewport, SB_VERT) };
+                    let (minimum_y, maximum_y) = if fixed {
+                        (0, client.bottom)
+                    } else {
+                        (
+                            (layout.content_top * dpi as i32) / 96 - content_scroll,
+                            (layout.content_height * dpi as i32 + 95) / 96 - content_scroll,
+                        )
+                    };
                     assert!(
                         x >= 0
                             && w > 0
                             && x + w <= client.right
-                            && y >= 0
+                            && y >= minimum_y
                             && h > 0
-                            && y + h <= (layout.content_height * dpi as i32 + 95) / 96,
+                            && y + h <= maximum_y,
                         "{page:?} at {width}x{height}/{dpi} DPI: control {id} escaped the layout: {rect:?}"
                     );
-                    visible.push((id, rect));
+                    visible.push((id, rect, fixed));
                 }
-                for (i, &(id, (x, y, w, h))) in visible.iter().enumerate() {
-                    for &(other, (rx, ry, rw, rh)) in &visible[i + 1..] {
+                for (i, &(id, (x, y, w, h), fixed)) in visible.iter().enumerate() {
+                    for &(other, (rx, ry, rw, rh), other_fixed) in &visible[i + 1..] {
+                        if fixed != other_fixed {
+                            continue;
+                        } // The viewport clips its own children.
                         assert!(
                             x + w <= rx || rx + rw <= x || y + h <= ry || ry + rh <= y,
                             "{page:?} at {width}x{height}/{dpi} DPI: controls {id} {other} overlap: {:?} {:?}",
@@ -1922,9 +2092,9 @@ mod tests {
                 x: bounds.left,
                 y: bounds.top,
             };
-            let _ = ScreenToClient(panel.hwnd, &mut origin);
+            let _ = ScreenToClient(panel.viewport, &mut origin);
             let mut client = RECT::default();
-            GetClientRect(panel.hwnd, &mut client).unwrap();
+            GetClientRect(panel.viewport, &mut client).unwrap();
             assert!(
                 origin.y >= 0 && origin.y + bounds.bottom - bounds.top <= client.bottom,
                 "Keyboard focus left the editable field outside the narrow viewport"
@@ -1993,7 +2163,15 @@ mod tests {
             for &(hwnd, _, owner) in &panel.theme.children {
                 let visible =
                     unsafe { GetWindowLongPtrW(hwnd, GWL_STYLE) as u32 & WS_VISIBLE.0 != 0 };
-                assert_eq!(visible, owner.is_none_or(|owner| owner == page));
+                let id = unsafe { GetDlgCtrlID(hwnd) } as u16;
+                let compact = panel.theme.layout.get().compact_nav;
+                assert_eq!(
+                    visible,
+                    owner.is_none_or(|owner| owner == page)
+                        && (!(theme::NAV..theme::NAV + Page::ALL.len() as u16).contains(&id)
+                            || !compact)
+                        && (id != PAGE_PICKER || compact)
+                );
             }
         }
         assert!(!panel.navigate(APPLY));

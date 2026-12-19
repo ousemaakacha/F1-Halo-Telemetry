@@ -26,7 +26,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let arguments: Vec<_> = std::env::args().skip(1).collect();
     match arguments.first().map(String::as_str) {
         Some("build-info") if arguments.len()==1 => {
-            println!("{}",serde_json::to_string_pretty(f1_halo_telemetry::runtime::identity())?);
+            let mut identity=serde_json::to_value(f1_halo_telemetry::runtime::identity())?;
+            identity["diagnostic_capabilities"]=serde_json::json!([f1_halo_telemetry::intelligence::recorder_control::v6c_auto_export::CAPABILITY]);
+            println!("{}",serde_json::to_string_pretty(&identity)?);
         }
         Some("storage-inventory") if arguments.len()==3=>{
             let inventory=f1_halo_telemetry::intelligence::storage::scan(Path::new(&arguments[1]),&Default::default(),1,None)?;

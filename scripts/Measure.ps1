@@ -2,14 +2,20 @@
 param(
     [ValidateRange(10, 3600)][int]$Seconds = 30,
     [ValidateSet('all', 'demo-60', 'udp-60', 'udp-120', 'idle', 'recreate-device', 'udp-disconnect')][string]$Case = 'all',
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    [string]$Executable
 )
 
 $ErrorActionPreference = 'Stop'
 $workspace = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
-if (-not $SkipBuild) { & (Join-Path $PSScriptRoot 'Build.ps1') -Test -Examples -Bench }
-$executable = Join-Path $workspace 'target\release\f1-halo-telemetry.exe'
-$senderExecutable = Join-Path $workspace 'target\release\examples\udp_demo.exe'
+if (-not $SkipBuild) {
+    $buildResult = Join-Path $workspace ('.cache\measure-build-' + [guid]::NewGuid().ToString('N') + '.json')
+    & (Join-Path $PSScriptRoot 'Build.ps1') -Test -Examples -Bench -Purpose 'synthetic measurement' -ResultPath $buildResult
+    $Executable = (Get-Content -LiteralPath $buildResult -Raw | ConvertFrom-Json).executable
+} elseif ([string]::IsNullOrWhiteSpace($Executable)) { throw '-SkipBuild richiede -Executable: specificare la build da misurare.' }
+$executable = (Resolve-Path -LiteralPath $Executable).Path
+$releaseDirectory = Split-Path -Path $executable -Parent
+$senderExecutable = Join-Path $releaseDirectory 'examples\udp_demo.exe'
 $resultsDirectory = Join-Path $workspace 'artifacts'
 New-Item -ItemType Directory -Force -Path $resultsDirectory | Out-Null
 $settingsDirectory = Join-Path $workspace '.cache\measure'

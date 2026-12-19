@@ -1,4 +1,5 @@
 //! Disk recording is independent of the receiver, renderer and live analysis worker.
+pub mod v6c_auto_export;
 use super::{
     AcquisitionDiagnostics, AcquisitionWindow, RunReport,
     analysis::{Config, Engine},
@@ -16,7 +17,7 @@ use std::{
     fs, io,
     path::{Path, PathBuf},
     sync::{
-        Arc, Mutex, RwLock,
+        Arc, Mutex, OnceLock, RwLock,
         atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering::SeqCst},
         mpsc::{self, Receiver, SyncSender},
     },
@@ -428,6 +429,7 @@ pub struct RecorderService {
     feed: RecorderFeed,
     status: Arc<RwLock<RecorderStatus>>,
     thread: Option<JoinHandle<io::Result<Option<CaptureStats>>>>,
+    v6c_request: Arc<OnceLock<PathBuf>>,
 }
 impl RecorderService {
     pub fn start(
@@ -442,6 +444,7 @@ impl RecorderService {
         let (commands, controls) = mpsc::sync_channel(16);
         let (ready, initialized) = mpsc::sync_channel(1);
         let journal = Journal::new(clock);
+        let v6c_request = Arc::new(OnceLock::new());
         let storage = super::storage::Service::start(
             preferences.directory.clone(),
             preferences.storage.clone(),
@@ -484,6 +487,9 @@ impl RecorderService {
             captures_opened: 0,
             lifecycle_start_attempts: 0,
             storage: storage.handle.clone(),
+            v6c_request: v6c_request.clone(),
+            v6c_observer: None,
+            v6c_finished: false,
         };
         let thread = thread::Builder::new()
             .name("f1-telemetry-recorder".into())
@@ -517,7 +523,15 @@ impl RecorderService {
             feed,
             status,
             thread: Some(thread),
+            v6c_request,
         })
+    }
+    /// One-shot diagnostics only. The disk worker opens the new reason log.
+    /// No settings, lifecycle state or command journal entries are changed.
+    pub fn enable_v6c_auto_export(&self, new_reason_log: PathBuf) -> io::Result<()> {
+        self.v6c_request
+            .set(new_reason_log)
+            .map_err(|_| io::Error::other("V6-C observer already requested"))
     }
     pub fn feed(&self) -> RecorderFeed {
         self.feed.clone()
@@ -747,6 +761,9 @@ struct Disk {
     captures_opened: u64,
     lifecycle_start_attempts: u64,
     storage: super::storage::Handle,
+    v6c_request: Arc<OnceLock<PathBuf>>,
+    v6c_observer: Option<v6c_auto_export::Observer>,
+    v6c_finished: bool,
 }
 fn command_event(
     id: u64,
@@ -1383,6 +1400,7 @@ impl Disk {
             "build": crate::runtime::identity(),
             "recorder": {
                 "applied_mode": self.preferences.mode, "phase": status.phase,
+                "verified": status.verified, "recording": status.recording, "finalizing": status.finalizing,
                 "automatic_suspended": status.automatic_suspended,
                 "selected_capture_id": status.capture_id,
                 "current_signal": current_signal,
@@ -1400,10 +1418,21 @@ impl Disk {
     }
     fn write_export(
         &self,
-        mut report: serde_json::Value,
+        report: serde_json::Value,
         capture_id: &str,
         finalized: bool,
     ) -> io::Result<()> {
+        self.write_export_observed(report, capture_id, finalized, None)
+            .map(|_| ())
+    }
+
+    fn write_export_observed(
+        &self,
+        mut report: serde_json::Value,
+        capture_id: &str,
+        finalized: bool,
+        mut observer: Option<&mut v6c_auto_export::Observer>,
+    ) -> io::Result<Option<PathBuf>> {
         let output = unique_path(&self.preferences.directory, "report.json");
         let _mutation = if self.current.is_none() {
             Some(self.storage.mutation()?)
@@ -1414,7 +1443,17 @@ impl Disk {
         report["export"] = serde_json::json!({"capture_id":capture_id,"exported_unix_ms":crate::runtime::unix_ms(),"exporting_build":crate::runtime::identity(),"finalized":finalized});
         report["recorder_commands"] = serde_json::to_value(self.journal.snapshot())?;
         report["runtime_diagnostics"] = self.runtime_diagnostics(Instant::now());
-        let bytes = serde_json::to_vec_pretty(&report)?.len() as u64;
+        if let Some(observer) = observer.as_mut() {
+            let Some(evidence) =
+                observer.prepare(&report["runtime_diagnostics"], &report["recorder_commands"])?
+            else {
+                return Ok(None);
+            };
+            report["v6c_diagnostic_export"] = evidence;
+        }
+        // Reserve headroom for the second snapshot, taken after storage I/O.
+        let bytes = serde_json::to_vec_pretty(&report)?.len() as u64
+            + if observer.is_some() { 65536 } else { 0 };
         if let Some(capture) = &self.current {
             if let Some(lease) = &capture.storage_lease {
                 lease.guard.check(capture.writer.bytes_written(), bytes)?;
@@ -1423,16 +1462,39 @@ impl Disk {
             self.storage
                 .artifact_space(&output, bytes, &self.preferences.storage)?;
         }
+        if let Some(observer) = observer.as_mut() {
+            report["runtime_diagnostics"] = self.runtime_diagnostics(Instant::now());
+            report["recorder_commands"] = serde_json::to_value(self.journal.snapshot())?;
+            let Some(evidence) =
+                observer.prepare(&report["runtime_diagnostics"], &report["recorder_commands"])?
+            else {
+                return Ok(None);
+            };
+            report["v6c_diagnostic_export"] = evidence;
+            report["export"]["exported_unix_ms"] = serde_json::json!(crate::runtime::unix_ms());
+            if serde_json::to_vec_pretty(&report)?.len() as u64 > bytes {
+                return Err(io::Error::other(
+                    "V6-C diagnostic report exceeded its storage reservation",
+                ));
+            }
+        }
         save_report(&output, &report)?;
+        if let Some(observer) = observer {
+            observer.completed(&output, &report["runtime_diagnostics"])?;
+        }
         let mut status = self.status.write().unwrap_or_else(|e| e.into_inner());
-        status.exported_report = Some(output);
+        status.exported_report = Some(output.clone());
         status.exported_capture_id = Some(capture_id.into());
         status.export_pending = false;
         status.export_error = None;
-        Ok(())
+        Ok(Some(output))
     }
 
     fn export_saved(&self, path: &Path, capture_id: &str) -> io::Result<()> {
+        self.write_export(Self::load_saved_report(path, capture_id)?, capture_id, true)
+    }
+
+    fn load_saved_report(path: &Path, capture_id: &str) -> io::Result<serde_json::Value> {
         let report: serde_json::Value =
             serde_json::from_slice(&fs::read(sidecar(path, ".run.json"))?)?;
         let diagnostic: serde_json::Value =
@@ -1459,7 +1521,59 @@ impl Disk {
                 "Report capture ID does not match the selected recording",
             ));
         }
-        self.write_export(report, capture_id, true)
+        Ok(report)
+    }
+
+    fn observe_v6c_export(&mut self) {
+        if self.v6c_finished {
+            return;
+        }
+        if self.v6c_observer.is_none() {
+            let Some(path) = self.v6c_request.get() else {
+                return;
+            };
+            match v6c_auto_export::Observer::open(path) {
+                Ok(observer) => self.v6c_observer = Some(observer),
+                Err(error) => {
+                    self.v6c_finished = true;
+                    self.status
+                        .write()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .export_error = Some(format!("V6-C reason log: {error}"));
+                    return;
+                }
+            }
+        }
+        let mut observer = self.v6c_observer.take().unwrap();
+        let runtime = self.runtime_diagnostics(Instant::now());
+        let result = (|| -> io::Result<()> {
+            if observer.poll(&runtime, &serde_json::to_value(self.journal.snapshot())?)? {
+                let status = self
+                    .status
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .clone();
+                let path = status
+                    .path
+                    .ok_or_else(|| io::Error::other("V6-C selected capture path unavailable"))?;
+                let id = status
+                    .capture_id
+                    .ok_or_else(|| io::Error::other("V6-C selected capture ID unavailable"))?;
+                let report = Self::load_saved_report(&path, &id)?;
+                self.write_export_observed(report, &id, true, Some(&mut observer))?;
+            }
+            Ok(())
+        })();
+        if let Err(error) = result {
+            observer.gate.terminal = true;
+            let _ = observer.note(&format!("diagnostic_error:{error}"), &runtime);
+            self.status
+                .write()
+                .unwrap_or_else(|e| e.into_inner())
+                .export_error = Some(format!("V6-C diagnostics: {error}"));
+        }
+        self.v6c_finished = observer.gate.terminal;
+        self.v6c_observer = Some(observer);
     }
 
     fn export(&mut self) -> io::Result<()> {
@@ -1655,6 +1769,8 @@ impl Disk {
                 break;
             }
             self.lifecycle(Instant::now());
+            // Observe the evaluation above; never invoke lifecycle on behalf of diagnostics.
+            self.observe_v6c_export();
             match self.inbox.recv_timeout(Duration::from_millis(20)) {
                 Ok(data) => {
                     if let Err(e) = self.data(data) {
@@ -2454,6 +2570,9 @@ mod tests {
             captures_opened: 0,
             lifecycle_start_attempts: 0,
             storage: service.storage.handle.clone(),
+            v6c_request: Arc::new(OnceLock::new()),
+            v6c_observer: None,
+            v6c_finished: false,
         }
     }
     fn finish_disk(disk: &mut Disk) {
@@ -2930,6 +3049,153 @@ mod tests {
         disk.lifecycle(now);
         assert_eq!(disk.last_evaluation.unwrap().sequence, 1);
         finish_disk(&mut disk);
+    }
+
+    #[test]
+    fn v6c_foreground_observer_exports_once_without_commands_or_capture_mutations() {
+        // All telemetry, capture and protection below belong to this temporary fixture.
+        let directory = Directory::new();
+        let mut service = directory.service(Mode::Automatic);
+        let log = directory.0.join("v6c-reasons.jsonl");
+        service.enable_v6c_auto_export(log.clone()).unwrap();
+        assert!(service.enable_v6c_auto_export(log.clone()).is_err());
+        let feed = service.feed();
+        let mut udp =
+            crate::udp::diagnostics::Observer::new(feed.udp_diagnostics.clone(), Instant::now());
+        let mut snapshot = signal(Instant::now());
+        snapshot.header.as_mut().unwrap().format = 2026;
+        snapshot.counters.accepted = 1;
+        snapshot.counters.received = 1;
+        udp.received(&snapshot, snapshot.header, snapshot.last_packet.unwrap());
+        feed.observe(&snapshot, Instant::now());
+        wait(&service, |s| s.recording);
+        feed.frame(synthetic::session()[0].clone());
+        service.stop_from(Origin::Hotkey).unwrap();
+        let saved = wait(&service, |s| s.phase == Phase::Saved && s.verified);
+        let path = saved.path.clone().unwrap();
+        let manifest = read_manifest(&super::super::segmented::manifest_path(&path)).unwrap();
+        service
+            .storage
+            .handle
+            .protect(vec![manifest.recording_id])
+            .unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !service
+            .storage
+            .handle
+            .status()
+            .catalog
+            .sessions
+            .iter()
+            .any(|s| s.protected)
+        {
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(2));
+        }
+        let original: Vec<_> = fs::read_dir(path.parent().unwrap())
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.is_file())
+            .map(|p| {
+                let b = fs::read(&p).unwrap();
+                (p, b)
+            })
+            .collect();
+        let journal_before = serde_json::to_value(service.command_diagnostics()).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            let now = Instant::now();
+            snapshot.last_packet = Some(now);
+            snapshot.session.as_mut().unwrap().received = now;
+            snapshot.counters.accepted += 1;
+            snapshot.counters.received += 1;
+            udp.received(&snapshot, snapshot.header, now);
+            feed.observe(&snapshot, now);
+            thread::sleep(Duration::from_millis(30));
+            if fs::read_to_string(&log)
+                .unwrap_or_default()
+                .contains("f0_captured")
+            {
+                break;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "F0 not observed: {}",
+                fs::read_to_string(&log).unwrap_or_default()
+            );
+        }
+        thread::sleep(Duration::from_millis(550)); // Fixture silence, never a live diagnostic timer.
+        udp.tick(Instant::now());
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !fs::read_to_string(&log).unwrap().contains("f1_captured") {
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(2));
+        }
+        assert!(service.status().exported_report.is_none());
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while service.status().exported_report.is_none() {
+            let now = Instant::now();
+            snapshot.last_packet = Some(now);
+            snapshot.session.as_mut().unwrap().received = now;
+            snapshot.counters.accepted += 1;
+            snapshot.counters.received += 1;
+            udp.received(&snapshot, snapshot.header, now);
+            feed.observe(&snapshot, now);
+            thread::sleep(Duration::from_millis(30));
+            assert!(
+                Instant::now() < deadline,
+                "F2 not observed: {}",
+                fs::read_to_string(&log).unwrap()
+            );
+        }
+        let status = service.status();
+        let output = status.exported_report.clone().unwrap();
+        let report: serde_json::Value =
+            serde_json::from_slice(&fs::read(&output).unwrap()).unwrap();
+        assert!(status.automatic_suspended && status.verified && !status.recording);
+        assert_eq!(status.phase, Phase::Saved);
+        assert_eq!(status.capture_id, saved.capture_id);
+        assert_eq!(status.exported_capture_id, saved.capture_id);
+        assert_eq!(
+            report["runtime_diagnostics"]["recorder"]["captures_opened"],
+            1
+        );
+        assert_eq!(
+            report["runtime_diagnostics"]["recorder"]["lifecycle_start_attempts"],
+            1
+        );
+        assert_eq!(
+            report["runtime_diagnostics"]["recorder"]["current_signal"]["ea_fresh_at_export"],
+            true
+        );
+        assert_eq!(report["v6c_diagnostic_export"]["phase"], "F2");
+        assert_eq!(report["recorder_commands"], journal_before);
+        assert_eq!(
+            serde_json::to_value(service.command_diagnostics()).unwrap(),
+            journal_before
+        );
+        for (p, bytes) in original {
+            assert_eq!(fs::read(p).unwrap(), bytes);
+        }
+        let count = || {
+            fs::read_dir(path.parent().unwrap())
+                .unwrap()
+                .filter_map(Result::ok)
+                .filter(|e| e.path().to_string_lossy().ends_with(".report.json"))
+                .count()
+        };
+        assert_eq!(count(), 1);
+        let now = Instant::now();
+        snapshot.last_packet = Some(now);
+        snapshot.session.as_mut().unwrap().received = now;
+        snapshot.counters.accepted += 1;
+        snapshot.counters.received += 1;
+        udp.received(&snapshot, snapshot.header, now);
+        feed.observe(&snapshot, now);
+        thread::sleep(Duration::from_millis(50));
+        assert_eq!(count(), 1);
+        assert_eq!(service.status().capture_id, saved.capture_id);
+        service.finish().unwrap();
     }
 
     #[test]
